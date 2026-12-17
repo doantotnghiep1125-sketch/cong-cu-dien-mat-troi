@@ -1,0 +1,17 @@
+{
+ "file": [
+  "xu_ly/api.py",
+  "xu_ly/ban_do.py",
+  "xu_ly/boc_tach/datasheet.py",
+  "xu_ly/boc_tach/doc_van_ban.py",
+  "xu_ly/boc_tach/hoa_don.py",
+  "xu_ly/boc_tach/mai_nha.py",
+  "xu_ly/chuan_hoa.py",
+  "xu_ly/du_lieu_tho.py",
+  "xu_ly/he_thong.py",
+  "xu_ly/tai_8760.py",
+  "xu_ly/tinh_cong_suat.py",
+  "xu_ly/trinh_duyet.py",
+  "du-lieu/thiet-bi.json"
+ ]
+}
