@@ -311,6 +311,9 @@ def _xep_tieu_chuan(m, kq, kt, nghieng_tam, nghieng_mai, goc, noc_dai, doc, khe,
     from .boc_tach import xep_mai
     p = kq["_mai"]
     loai, g, sua = tieu_chuan.gia_tri(m["tc"])
+    khe = g["khe"]
+    khe_hang = max(khe, khe_hang)
+    kieu_xep = m.get("xep") if m.get("xep") in tieu_chuan.KIEU_XEP else "dai" if loai == "ci" else "lien"
     huong = None if m.get("huong") in (None, "") else so(m, "huong", 180, -360, 720)
     bac, vi_do = so(m, "bac", 0, -360, 360), so(m, "vi_do", 16, -80, 80)
     n_canh = len(p.exterior.coords) - 1
@@ -326,7 +329,7 @@ def _xep_tieu_chuan(m, kq, kt, nghieng_tam, nghieng_mai, goc, noc_dai, doc, khe,
     if goc is None:
         goc = mai_nha._goc_canh_dai(p) + (0 if noc_dai else 90)
     k = xep_mai.xep(p, canh, g, sua, loai, vat, *kt, nghieng_tam, nghieng_mai, goc, doc, khe, khe_hang, hang, vi_do, bac,
-                    int(so(m, "can", 0, 0, 1_000_000)), huong if m.get("kieu") != "bang" else None)
+                    int(so(m, "can", 0, 0, 1_000_000)), huong if m.get("kieu") != "bang" else None, kieu_xep)
     kq.update(_vung=k["vung"], dung_duoc_m2=k["vung"].area / math.cos(math.radians(nghieng_mai)), _tc=(loai, g, sua, canh, vat, k, nghieng_mai))
     return k["o"], k["bo"]
 
@@ -337,11 +340,13 @@ def _bao_cao_tieu_chuan(y, kq, ds, bo, w, mpp):
     loai, g, sua, canh, vat, k, nghieng_mai = kq["_tc"]
     giu = [i for i in range(len(ds)) if i not in bo]
     nhom = xep_mai.tom_nhom(k, giu, w)
-    vong = lambda r: [[x / mpp, -v / mpp] for x, v in r.coords[:-1]]
+    ml = xep_mai.mang_loi(kq["_mai"], vat, g, k, giu)
+    vong = lambda r, bot=1: [[x / mpp, -v / mpp] for x, v in r.coords[:len(r.coords) - bot]]
     vong_ngoai = lambda s: [[vong(q.exterior), *map(vong, q.interiors)] for q in getattr(s, "geoms", [s]) if q.geom_type == "Polygon" and q.area > 0.01]
     dong = xep_mai.kiem_tra(kq["_mai"], canh, g, sua, loai, vat, k, nhom, giu, nghieng_mai,
-                            {"kieu": y.get("kieu"), "cao_mai": so(y, "cao_mai", 0, 0, 500), "vat_lieu": y.get("vat_lieu"), "phong": y.get("phong")}, int(so(y, "can", 0, 0, 1_000_000)))
-    return {"canh": canh, "tc": {"loai": loai, "gt": g, "sua": sorted(sua)}, "ghi": k["ghi"], "kiem": dong,
+                            {"kieu": y.get("kieu"), "cao_mai": so(y, "cao_mai", 0, 0, 500), "vat_lieu": y.get("vat_lieu"), "phong": y.get("phong")}, int(so(y, "can", 0, 0, 1_000_000)), ml)
+    return {"xep": k["kieu_xep"], "mang": [{"loai": x["loai"], "m": x["m"], "duong": vong(x["duong"], 0)} for x in ml["mang"]], "mang_m": ml["mang_m"],
+            "loi": vong_ngoai(ml["loi"]) if ml["loi"] is not None else [], "canh": canh, "tc": {"loai": loai, "gt": g, "sua": sorted(sua)}, "ghi": k["ghi"], "kiem": dong,
             "cam": vong_ngoai(kq["_mai"].difference(kq["_vung"])), "bong": vong_ngoai(k["bong"].intersection(kq["_mai"])) if k["bong"] is not None else [],
             "nhom": [{"tam": n["tam"], "kwp": n["kwp"], "dai": n["dai"], "rong": n["rong"], "khung": vong(n["khung"].exterior)} for n in nhom]}
 
@@ -465,7 +470,7 @@ def chia_chuoi(nhom, cac_inv, tam, t_min=10.0, t_max=70.0, co_dinh=0, dc_ac_max=
         for i in range(0, len(ds), p):
             phan.append(ds[i:i + p])
     trong = sum(m["mppt"] for m in may) - len(phan)
-    while trong > 0:                 # còn MPPT trống: tách phần nhiều chuỗi nhất
+    while trong > 0 and phan:        # còn MPPT trống: tách phần nhiều chuỗi nhất
         lon = max(phan, key=len)
         if len(lon) < 2:
             break
