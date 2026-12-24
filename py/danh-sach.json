@@ -9,9 +9,14 @@
   "xu_ly/chuan_hoa.py",
   "xu_ly/du_lieu_tho.py",
   "xu_ly/he_thong.py",
+  "xu_ly/homer.py",
+  "xu_ly/ket_qua_homer.py",
+  "xu_ly/khao_sat.py",
   "xu_ly/tai_8760.py",
   "xu_ly/tinh_cong_suat.py",
   "xu_ly/trinh_duyet.py",
-  "du-lieu/thiet-bi.json"
+  "du-lieu/thiet-bi.json",
+  "du-lieu/homer-mau.xml",
+  "du-lieu/homer-mau-pin.xml"
  ]
 }
