@@ -260,6 +260,19 @@
 
   <!-- ==================== 4. MÁI ==================== -->
   <section class="trang" id="trang-mai">
+    <div class="the" id="tc-o">
+      <h2>Tiêu chuẩn lắp đặt áp dụng</h2>
+      <div class="chon tc-loai" id="tc-loai">
+        <button data-v="dan_dung"><b>Dân dụng</b><small>Nhà ở, nhà phố, biệt thự, cửa hàng nhỏ</small></button>
+        <button data-v="ci"><b>C&amp;I</b><small>Nhà xưởng, kho, tòa nhà văn phòng, trung tâm thương mại</small></button>
+      </div>
+      <p class="ghi-chu" id="tc-tom" aria-live="polite"></p>
+      <details class="chi-tiet"><summary>Bảng khoảng cách và căn cứ (sửa được)</summary>
+        <div class="cuon"><table class="bang nhap" id="tc-bang"></table></div>
+        <p class="ghi-chu">Hướng dẫn PCCC là công văn của Cục Cảnh sát PCCC và CNCH viết cho công trình thuộc diện thẩm duyệt; nhà ở nhỏ thường không thuộc diện này nên được ghi là khuyến nghị. Việt Nam chưa có tiêu chuẩn riêng cho điện mặt trời mái nhà, nên những chỗ công văn không nêu con số thì dùng tham khảo quốc tế hoặc thông lệ. Hãy hỏi cảnh sát PCCC địa phương trước khi chốt thiết kế.</p>
+      </details>
+      <details class="chi-tiet"><summary>Việc phải xác nhận tại công trình <span id="tc-xn-dem"></span></summary><div id="tc-xn"></div></details>
+    </div>
     <div class="the">
       <h2>Bố trí tấm pin trên ảnh vệ tinh Google Maps</h2>
       <form id="bd-form" class="dong"><label class="rong">Địa chỉ, tọa độ hoặc link Google Maps<input id="bd-chu" maxlength="4000" placeholder="Ví dụ: 10.776889, 106.700806"></label><button class="nut chinh">Tìm</button><button class="nut" type="button" id="bd-toi">Vị trí của tôi</button></form>
@@ -267,7 +280,9 @@
       <div id="bd-ket-qua" class="ds-doc"></div>
       <div class="tk-cong-cu" id="tk-cong-cu">
         <button class="nut chinh" id="tk-ve-mai">Vẽ mái</button>
+        <button class="nut" id="tk-do-mai">Tự nhận diện mái</button>
         <button class="nut" id="tk-ve-vat">Vẽ vật cản</button>
+        <button class="nut" id="tk-do-vat">Gợi ý vật cản</button>
         <button class="nut" id="tk-xong">Xong</button>
         <button class="nut" id="tk-lui">Bỏ điểm cuối</button>
         <button class="nut" id="tk-huy">Hủy hình đang vẽ</button>
@@ -276,9 +291,10 @@
       </div>
       <p class="ghi-chu tk-huong-dan" id="tk-huong-dan" aria-live="polite"></p>
       <div id="tk-ban-do" aria-label="Bản đồ vệ tinh để vẽ mái và bố trí tấm pin"></div>
+      <div class="chu-giai tk-chu-giai" id="tk-chu-giai" hidden></div>
       <p class="ghi-chu" id="bd-toa-do"></p>
       <div class="hang-nut"><a class="nut" id="bd-google" target="_blank" rel="noopener">Mở trong Google Maps</a></div>
-      <p class="ghi-chu">Kéo và cuộn chuột để tìm đúng mái. Bấm "Vẽ mái" rồi bấm lần lượt từng góc mái, bấm lại góc đầu tiên hoặc nút Xong để khép hình. Chọn cách vẽ "Hình chữ nhật" thì chỉ cần bấm hai góc của một cạnh rồi rê chuột chọn bề rộng và bấm lần thứ ba. Chiều dài từng cạnh và diện tích hiện ngay trên bản đồ. Kéo các chấm tròn để sửa góc. Tấm pin được xếp tự động; bấm vào một tấm để bỏ hoặc lấy lại tấm đó. Địa chỉ bạn tìm được gửi tới Google và OpenStreetMap.</p>
+      <p class="ghi-chu">Kéo và cuộn chuột để tìm đúng mái. Bấm "Vẽ mái" rồi bấm lần lượt từng góc mái, bấm lại góc đầu tiên hoặc nút Xong để khép hình. Chọn cách vẽ "Hình chữ nhật" thì chỉ cần bấm hai góc của một cạnh rồi rê chuột chọn bề rộng và bấm lần thứ ba. Chiều dài từng cạnh và diện tích hiện ngay trên bản đồ. Kéo các chấm tròn để sửa góc. Tấm pin được xếp tự động; bấm vào một tấm để bỏ hoặc lấy lại tấm đó. "Tự nhận diện mái" và "Gợi ý vật cản" phân tích ảnh vệ tinh Esri ngay trong công cụ, kết quả chỉ là gợi ý để bạn sửa lại. Địa chỉ bạn tìm được gửi tới Google và OpenStreetMap.</p>
     </div>
     <div class="the" id="tk-o-mai" hidden>
       <h2 id="tk-tieu-de">Mái đang thiết kế</h2>
@@ -290,19 +306,37 @@
         <label>Hướng tấm pin<select id="tk-huong"></select></label>
         <label id="tk-o-huong-tay" hidden>Hướng nhập tay (° từ Bắc, Nam = 180)<input type="number" min="0" max="359" step="1" id="tk-huong-tay"></label>
         <label>Đặt tấm<select id="tk-doc"><option value="1">Dọc (cạnh dài theo chiều dốc)</option><option value="0">Ngang</option></select></label>
-        <label>Chừa mép mái (m)<input type="number" min="0" max="5" step="0.1" id="tk-lui"></label>
+        <label>Số tấm cần xếp<select id="tk-muc"><option value="can">Vừa đủ công suất ở tab 2</option><option value="kin">Phủ kín phần được phép</option></select></label>
+        <label id="tk-o-lui">Chừa mép mái (m)<input type="number" min="0" max="5" step="0.1" id="tk-lui"></label>
         <label>Khe giữa hai tấm (m)<input type="number" min="0" max="1" step="0.01" id="tk-khe"></label>
         <label>Khoảng hở giữa hai hàng (m), để trống là tự tính<input type="number" min="0" max="20" step="0.05" id="tk-khe-hang"></label>
-        <label>Số hàng giữa hai lối đi (0 là không chừa)<input type="number" min="0" max="50" step="1" id="tk-hang"></label>
+        <label>Số hàng giữa hai lối đi bảo trì (0 là không chừa)<input type="number" min="0" max="50" step="1" id="tk-hang"></label>
+        <label>Chiều cao từ đất đến diềm mái (m)<input type="number" min="0" max="500" step="0.5" id="tk-cao" placeholder="Chưa khai"></label>
+        <label>Vật liệu mái<select id="tk-vat-lieu"></select></label>
+        <label>Phòng bên dưới mái<select id="tk-phong"></select></label>
       </div>
       <div class="cot3" id="tk-o-cn" hidden>
         <label>Chiều dài cạnh thứ nhất (m)<input type="number" min="0.5" max="2000" step="0.01" id="tk-cn-dai"></label>
         <label>Chiều rộng (m)<input type="number" min="0.5" max="2000" step="0.01" id="tk-cn-rong"></label>
         <label>Hướng cạnh thứ nhất (° từ Bắc)<input type="number" min="0" max="360" step="0.5" id="tk-cn-goc"></label>
       </div>
+      <div class="hop vang" id="tk-mai-cu" hidden><p>Mái này lưu từ bản trước, chưa áp tiêu chuẩn lắp đặt nào. <button class="nut" id="tk-ap-tc">Áp tiêu chuẩn đang chọn</button></p></div>
+      <h3>Mép mái</h3>
+      <p class="ghi-chu">Chọn loại từng cạnh, hoặc bấm thẳng vào cạnh trên bản đồ để đổi. Chương trình chỉ đoán theo hướng dốc, bạn cần xem lại.</p>
       <div class="tk-kich" id="tk-kich"></div>
+      <div class="hang-nut" id="tk-o-tach"><button class="nut" id="tk-tach">Mái hai dốc: tách đôi ở nóc</button></div>
+      <div id="tk-o-vat" hidden>
+        <h3>Vật cản</h3>
+        <p class="ghi-chu" id="tk-goi-y" hidden></p>
+        <div class="cuon"><table class="bang nhap" id="tk-vat"></table></div>
+      </div>
       <p class="ghi-chu" id="tk-ghi"></p>
       <div class="cot2 the-so" id="tk-so"></div>
+      <div id="tk-o-kiem" hidden>
+        <h3>Đối chiếu tiêu chuẩn <span class="nho" id="tk-kiem-tom"></span></h3>
+        <div class="cuon" id="tk-kiem"></div>
+        <details class="chi-tiet"><summary>Các nhóm tấm pin</summary><div class="cuon"><table class="bang" id="tk-nhom"></table></div></details>
+      </div>
       <div class="hang-nut"><button class="nut chinh" id="tk-luu">Lưu mái này</button><button class="nut" id="tk-lay-lai">Lấy lại mọi tấm đã bỏ</button><button class="nut" id="tk-bo-mai" hidden>Xóa mái này</button></div>
     </div>
     <details class="the" id="mai-o-anh">
@@ -316,7 +350,8 @@
         </div>
         <p class="ghi-chu" id="mai-huong-dan"></p>
         <canvas id="mai-anh" aria-label="Ảnh vệ tinh để đo và khoanh mái"></canvas>
-        <div class="hang-nut"><button class="nut" id="mai-lui">Bỏ điểm cuối</button><button class="nut" id="mai-xong-vat">Xong vật cản</button><button class="nut" id="mai-xoa">Xóa hình đã khoanh</button></div>
+        <div class="hang-nut"><button class="nut" id="mai-lui">Bỏ điểm cuối</button><button class="nut" id="mai-xong-vat">Xong vật cản</button><button class="nut" id="mai-goi-y-vat">Gợi ý vật cản</button><button class="nut" id="mai-xoa">Xóa hình đã khoanh</button></div>
+        <div class="cot2" id="mai-o-loai-vat"><label>Loại vật cản<select id="mai-loai-vat"></select></label><label>Cao hơn mặt pin (m), để trống nếu chưa đo<input type="number" min="0" max="50" step="0.1" id="mai-cao-vat"></label></div>
         <label class="truot" id="mai-o-nhay">Độ nhạy khi tự khoanh<input type="range" min="4" max="40" step="1" value="14" id="mai-nhay"><output>14</output></label>
       </div>
       <div class="the">
@@ -333,14 +368,16 @@
         <h2>Thông tin mái</h2>
         <div class="cot2">
           <label>Độ nghiêng mái (°), không đo được từ ảnh vệ tinh<input type="number" min="0" max="60" data-s="nghieng"></label>
-          <label>Chừa mép mái (m)<input type="number" min="0" step="0.1" data-s="lui_bien"></label>
           <label>Nóc mái chạy theo<select data-s="noc"><option value="dai">Cạnh dài</option><option value="ngan">Cạnh ngắn</option></select></label>
           <label>Số hàng giữa hai lối đi (0 là không chừa)<input type="number" min="0" data-s="hang"></label>
           <label>Hướng Bắc lệch so với phía trên ảnh (°)<input type="number" min="-180" max="180" data-s="bac"></label>
         </div>
+        <p class="ghi-chu">Khoảng chừa mép mái, vật cản và giữa các nhóm lấy theo bộ tiêu chuẩn đang chọn ở đầu trang.</p>
+        <div class="tk-kich" id="mai-canh"></div>
       </div>
       <div id="mai-ket-qua" hidden>
         <div class="cot2 the-so" id="mai-so"></div>
+        <div class="cuon" id="mai-kiem"></div>
         <div class="the"><div class="cot2"><label>Tên mái<input id="mai-ten" maxlength="60"></label><label>Mái dốc về hướng<select id="mai-huong"></select></label></div><button class="nut chinh" id="mai-luu">Lưu mái này</button></div>
       </div>
     </div>
@@ -350,7 +387,8 @@
       <p class="ghi-chu">Bấm vào mái trên bản đồ để sửa. Các mái này được dùng để chia chuỗi ở tab 5.</p>
       <div class="cuon"><table class="bang" id="mai-ds"></table></div>
       <div id="mai-so-sanh"></div>
-      <div class="hang-nut"><button class="nut" id="mai-excel">Tải Excel</button><button class="nut" id="mai-gioi-han">Đặt số tấm theo sức chứa của mái</button></div>
+      <p class="ghi-chu" id="mai-xep-ghi" aria-live="polite"></p>
+      <div class="hang-nut"><button class="nut" id="mai-excel">Tải Excel</button><button class="nut" id="mai-xep-lai">Xếp lại mọi mái theo tiêu chuẩn và số tấm ở tab 2</button><button class="nut" id="mai-gioi-han">Đặt số tấm theo sức chứa của mái</button></div>
     </div>
   </section>
 
