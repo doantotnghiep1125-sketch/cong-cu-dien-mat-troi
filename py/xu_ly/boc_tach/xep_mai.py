@@ -8,8 +8,8 @@ import math
 import numpy as np
 import shapely
 from shapely import affinity
-from shapely.geometry import LineString, box
-from shapely.ops import unary_union
+from shapely.geometry import LineString, Point, box
+from shapely.ops import substring, unary_union
 
 from .. import tieu_chuan as TC
 from . import mai_nha
@@ -72,15 +72,21 @@ def _vung(p, canh, g, vat, vi_do, bac):
 
 
 # ---------- Lưới tấm có chia nhóm ----------
-def _truc(W, a, khe, gh, khe_nhom, hang=0, loi_di=0.6, it_nhat=1):
-    """Vị trí đầu mỗi tấm và số thứ tự nhóm trên một chiều dài W: nhiều tấm nhất, ít nhóm nhất, các nhóm gần bằng nhau."""
-    toi_da = int((W + khe + EPS) // (a + khe))
+def _truc(W, a, khe, gh, khe_nhom, them=lambda s, i: 0.0, it_nhat=1):
+    """Vị trí đầu mỗi tấm và số thứ tự nhóm trên một chiều dài W: nhiều tấm nhất, ít nhóm nhất, các nhóm gần bằng nhau.
+
+    them(s, i): phần lối đi cộng vào trước tấm thứ i của nhóm có s tấm.
+    """
+    L = [0.0]
+    while True:
+        s = len(L)
+        d = s * a + (s - 1) * khe + them(s, s - 1)
+        if d > W + EPS:
+            break
+        L.append(d)
+    toi_da = len(L) - 1
     if toi_da < 1:
         return [], []
-    buoc = [loi_di if hang and i % hang == 0 else khe for i in range(1, toi_da + 1)]
-    L = [0.0]
-    for i in range(toi_da):
-        L.append(L[-1] + a + (buoc[i - 1] if i else 0))
     moi = max(1, sum(1 for x in L[1:] if x <= gh + EPS))
     tot = (0, 0)
     k = it_nhat
@@ -106,33 +112,42 @@ def _truc(W, a, khe, gh, khe_nhom, hang=0, loi_di=0.6, it_nhat=1):
         if not s:
             continue
         for i in range(s):
-            vt.append(x + L[i + 1] - a)
+            vt.append(x + i * (a + khe) + them(s, i))
             nhom.append(j)
         x += L[s] + khe_nhom
     return vt, nhom
 
 
-def _xep(v, a, b, khe, khe_hang, g, gh_y, hang, chia=None):
+def _xep(v, a, b, khe, khe_hang, g, gh_y, lan, cap=1, len_nguoc=0, chia=None):
     """Lưới trên vùng v đã xoay cho hàng tấm nằm ngang. Trả về mảng tấm và (hàng, cột, nhóm) của từng tấm.
 
+    len_nguoc: phía có nóc mái (1: trên, -1: dưới), mảng pin đặt sát phía này để hai mặt dốc cân đối; 0: đặt giữa.
+    lan(s, i): lối đi dọc mái trong nhóm có s hàng; cap: số cột tấm liền nhau trong một dải (1: liền khối).
     chia: (bề rộng lối đi) nếu cần chẻ đôi mảng để có lối từ diềm lên nóc.
     """
     x0, y0, x1, y1 = v.bounds
     W, H = x1 - x0, y1 - y0
+    A = cap * a + (cap - 1) * khe
+    if A > W + EPS:                                             # mái hẹp hơn một dải
+        cap, A = 1, a
     if W * H / (a * b) > 200_000:
         raise ValueError("Vùng mái quá lớn so với tấm pin. Hãy kiểm tra lại tỉ lệ ảnh.")
     tot, tt = np.empty(0, object), None
 
-    def cac_lech(thu, dai, buoc):
+    def cot(d, khe_nhom, it_nhat):
+        vt, nh = _truc(d, A, g["khe_dai"] if cap > 1 else khe, g["nhom"], khe_nhom, it_nhat=it_nhat)
+        return [x + i * (a + khe) for x in vt for i in range(cap)], [j for j in nh for _ in range(cap)]
+
+    def cac_lech(thu, dai, cuoi, buoc, ti=0.5):
         """Các vị trí bắt đầu: mảng nằm giữa trước, sau đó dịch dần."""
         vt, nh = thu(dai)
-        giua = [((dai - vt[-1] - buoc) / 2, vt, nh)] if vt else []
+        giua = [((dai - vt[-1] - cuoi) * ti, vt, nh)] if vt else []
         return giua + [(d, *thu(dai - d)) for d in np.linspace(0, buoc, 5, endpoint=False)]
     mot_nhom = bool(chia) and W <= g["nhom"] + EPS              # hai nửa hai bên lối đi vẫn là một nhóm
     if chia and not mot_nhom:
         chia = max(chia, g["khe_nhom"])
-    ds_cot = cac_lech(lambda d: _truc(d, a, khe, g["nhom"], chia or g["khe_nhom"], it_nhat=2 if chia else 1), W, a)
-    for dy, ys, ny in cac_lech(lambda d: _truc(d, b, khe_hang, gh_y, g["khe_nhom"], hang), H, b):
+    ds_cot = cac_lech(lambda d: cot(d, chia or g["khe_nhom"], 2 if chia else 1), W, a, A)
+    for dy, ys, ny in cac_lech(lambda d: _truc(d, b, khe_hang, gh_y, g["khe_nhom"], lan), H, b, b, (len_nguoc + 1) / 2):
         if not ys:
             continue
         for dx, xs, nx in ds_cot:
@@ -141,7 +156,9 @@ def _xep(v, a, b, khe, khe_hang, g, gh_y, hang, chia=None):
             X, Y = np.meshgrid(np.asarray(xs) + x0 + dx, np.asarray(ys) + y0 + dy)
             o = shapely.box(X.ravel() + EPS, Y.ravel() + EPS, X.ravel() + a - EPS, Y.ravel() + b - EPS)
             giu = shapely.covers(v, o)
-            if giu.sum() > len(tot):
+            if cap > 1:                                         # mỗi dải luôn đủ cặp để mép mảng thẳng
+                giu = np.repeat(giu.reshape(-1, cap).all(1), cap)
+            if giu.sum() > len(tot) * 1.02:                     # chỉ lệch khỏi chính giữa khi được thêm trên 2% số tấm
                 C, R = np.meshgrid(np.arange(len(xs)), np.arange(len(ys)))
                 NX, NY = np.meshgrid(nx, ny)
                 if mot_nhom:
@@ -150,7 +167,7 @@ def _xep(v, a, b, khe, khe_hang, g, gh_y, hang, chia=None):
     return tot, tt
 
 
-def _chon(R, C, n, a, b, len_nguoc):
+def _chon(R, C, n, a, b, len_nguoc, cap=1):
     """Chọn n tấm liền khối trong một nhóm: chữ nhật cân đối, ít tấm lẻ, gần nóc mái. Trả về chỉ số tấm được chọn."""
     r0, c0 = R.min(), C.min()
     M = np.zeros((R.max() - r0 + 1, C.max() - c0 + 1), int)
@@ -170,7 +187,8 @@ def _chon(R, C, n, a, b, len_nguoc):
             thieu = h * w - dem[hop[:, 0], hop[:, 1]]
             xa = (M.shape[0] - h - hop[:, 0]) if len_nguoc > 0 else hop[:, 0]           # số hàng tính từ nóc
             giua = np.abs(hop[:, 1] + w / 2 - M.shape[1] / 2)
-            diem = (du > 0) * 1.2 + thieu * 0.4 + abs(math.log(w * a / (h * b) / 1.8)) + 0.03 * xa + 0.01 * giua
+            le = ((hop[:, 1] + c0) % cap > 0) + (w % cap > 0)                                   # cắt đôi một dải
+            diem = 0.6 * le + (du > 0) * 1.2 + thieu * 0.4 + abs(math.log(w * a / (h * b) / 1.8)) + 0.03 * xa + 0.01 * giua
             j = int(diem.argmin())
             if tot is None or diem[j] < tot - 1e-9:
                 tot, chon = diem[j], (hop[j][0], hop[j][1], h, w)
@@ -182,7 +200,7 @@ def _chon(R, C, n, a, b, len_nguoc):
     return ds[:n]
 
 
-def xep(p, canh, g, sua, loai, vat, dai, rong, nghieng_tam, nghieng_mai, goc, doc, khe, khe_hang, hang, vi_do, bac, can, huong_doc):
+def xep(p, canh, g, sua, loai, vat, dai, rong, nghieng_tam, nghieng_mai, goc, doc, khe, khe_hang, hang, vi_do, bac, can, huong_doc, kieu_xep="lien"):
     """Xếp tấm trên một mái. Trả về dict: tấm (thứ tự đi dây), nhóm của từng tấm, chỉ số tấm tự bỏ khi chỉ cần `can` tấm, vùng cấm…"""
     a, b = (rong, dai) if doc else (dai, rong)
     b *= math.cos(math.radians(nghieng_tam))
@@ -192,10 +210,6 @@ def xep(p, canh, g, sua, loai, vat, dai, rong, nghieng_tam, nghieng_mai, goc, do
     px = xoay(p)
     mx0, my0, mx1, my1 = px.bounds
     ghi, chuan = [], TC.goc_chuan(loai)
-    if loai == "ci" and "mep" not in sua and min(mx1 - mx0, my1 - my0) > TC.PHAN_LON:
-        g["mep"] = TC.MEP_LON
-        chuan["mep"] = TC.MEP_LON
-        ghi.append("Mái lớn hơn 76 m cả hai chiều nên lối quanh mép mái tự tăng từ 1,2 m lên 1,8 m (IFC 1204).")
 
     # Hướng đi lên nóc trong lưới đã xoay: +1 là phía trên
     len_nguoc = 0
@@ -204,6 +218,18 @@ def xep(p, canh, g, sua, loai, vat, dai, rong, nghieng_tam, nghieng_mai, goc, do
         r = math.radians(-goc)
         len_nguoc = 1 if math.sin(r) * math.sin(h) + math.cos(r) * math.cos(h) > 0 else -1
 
+    cap = TC.CAP if kieu_xep == "dai" else 1
+
+    def lan(s, i):
+        """Lối kỹ thuật dọc mái: một lối ở khoảng một phần ba chiều dốc tính từ nóc (mái bằng: ở giữa), hoặc cứ `hang` hàng một lối."""
+        du = max(0.0, g["loi_mang"] - khe_hang)
+        if hang:
+            return i // hang * du
+        if cap == 1 or s < 4:
+            return 0.0
+        tren = max(2, round(s / 3))
+        return du if i >= (s - tren if len_nguoc > 0 else tren if len_nguoc < 0 else s // 2) else 0.0
+
     def thu():
         vung, bong = _vung(p, canh, g, vat, vi_do, bac)
         trong = {"vung": vung, "bong": bong, "o": np.empty(0, object), "tt": None}
@@ -211,7 +237,7 @@ def xep(p, canh, g, sua, loai, vat, dai, rong, nghieng_tam, nghieng_mai, goc, do
             return trong
         v = xoay(vung)
         shapely.prepare(v)
-        tot = _xep(v, a, b, khe, khe_hang, g, g["nhom"] * cos_mai, hang)
+        tot = _xep(v, a, b, khe, khe_hang, g, g["nhom"] * cos_mai, lan, cap, len_nguoc)
         if g["loi_doc"] > 0 and nghieng_mai > TC.DOC_IFC and len(tot[0]) and _loi_doc(tot[0], px) < g["loi_doc"] - EPS:
             pa = []
             if px.area > 0.9 * (mx1 - mx0) * (my1 - my0):       # mái gần chữ nhật: lối đi sát một cạnh bên
@@ -219,8 +245,8 @@ def xep(p, canh, g, sua, loai, vat, dai, rong, nghieng_tam, nghieng_mai, goc, do
                     w = v.difference(cat)
                     if not w.is_empty:
                         shapely.prepare(w)
-                        pa.append(_xep(w, a, b, khe, khe_hang, g, g["nhom"] * cos_mai, hang))
-            pa.append(_xep(v, a, b, khe, khe_hang, g, g["nhom"] * cos_mai, hang, chia=g["loi_doc"]))
+                        pa.append(_xep(w, a, b, khe, khe_hang, g, g["nhom"] * cos_mai, lan, cap, len_nguoc))
+            pa.append(_xep(v, a, b, khe, khe_hang, g, g["nhom"] * cos_mai, lan, cap, len_nguoc, g["loi_doc"]))
             pa = [x for x in pa if len(x[0]) and _loi_doc(x[0], px) >= g["loi_doc"] - 1e-4]
             if pa:
                 tot = max(pa, key=lambda x: len(x[0]))
@@ -230,31 +256,50 @@ def xep(p, canh, g, sua, loai, vat, dai, rong, nghieng_tam, nghieng_mai, goc, do
     ty_le = lambda n: n * a * b / p.area
     if loai == "dan_dung" and "noc" not in sua and "noc" in canh and ty_le(min(can or 1e9, len(k["o"]))) > TC.TY_LE_NOC:
         g["noc"] = chuan["noc"] = TC.NOC_LON
-        ghi.append("Tấm pin phủ quá 33% diện tích mặt mái nên khoảng chừa nóc tự tăng từ 0,46 m lên 0,91 m (IFC 1204).")
+        ghi.append("Tấm pin phủ quá 33% diện tích mặt mái nên khoảng chừa nóc tự tăng lên 0,91 m (IFC 1204).")
         k = thu()
 
-    # Thứ tự đi dây: hết nhóm này sang nhóm khác, trong nhóm đi rắn bò từ trên xuống
+    # Thứ tự đi dây: hết nhóm này sang nhóm khác, trong nhóm đi rắn bò; xếp theo dải thì đi dọc từng dải để dây không băng qua lối đi
     o, tt, thu_tu, nhom = k["o"], k["tt"], [], []
     if len(o):
         for i_nhom, m in enumerate(sorted(set(tt[:, 2]), key=lambda x: (-(x // 1000), x % 1000))):
             idx = np.flatnonzero(tt[:, 2] == m)
-            for j, r in enumerate(sorted(set(tt[idx, 0]), reverse=True)):
-                hang_r = sorted((i for i in idx if tt[i, 0] == r), key=lambda i: tt[i, 1], reverse=bool(j % 2))
+            doc_dai = cap > 1
+            for j, r in enumerate(sorted(set(tt[idx, int(doc_dai)]), reverse=not doc_dai)):
+                hang_r = sorted((i for i in idx if tt[i, int(doc_dai)] == r), key=lambda i: tt[i, int(not doc_dai)], reverse=bool(j % 2) != doc_dai)
                 thu_tu += hang_r
                 nhom += [i_nhom] * len(hang_r)
         o, tt = o[thu_tu], tt[thu_tu]
     nhom = np.asarray(nhom, int)
 
     # Chỉ cần `can` tấm: lấy trọn các nhóm lớn trước, phần còn lại lấy một khối chữ nhật gọn trong nhóm nhỏ nhất đủ chỗ
+    # Xếp theo dải: lấy trọn từng dải từ một đầu mái, như vậy mảng pin vuông vức và phần mái trống dồn về một đầu
     bo = []
-    if can and can < len(o):
+    dai_ds = {}
+    if cap > 1 and can and can < len(o):
+        for i in range(len(o)):
+            dai_ds.setdefault(int(tt[i, 1]) // cap, []).append(i)
+    if dai_ds and can >= 3 * max(map(len, dai_ds.values())):
+        giu, truoc = [], 0
+        for c in sorted(dai_ds):
+            ds = sorted(dai_ds[c], key=lambda i: (-tt[i, 0] if (len_nguoc or 1) > 0 else tt[i, 0], tt[i, 1]))       # từ nóc xuống
+            con = can - len(giu)
+            if con < len(ds):
+                if con:
+                    ghi.append(f"Dải cuối mới có {con}/{len(ds)} tấm. Muốn mảng pin vuông vức hơn, hãy chọn cho mái này {can - con} hoặc {can - con + len(ds)} tấm.")
+                giu += ds[:con]
+                break
+            giu += ds
+        giu = set(giu)
+        bo = [i for i in range(len(o)) if i not in giu]
+    elif can and can < len(o):
         giu, con = set(), can
         cac = {j: np.flatnonzero(nhom == j) for j in range(nhom.max() + 1)}
         while con:
             du = [j for j in cac if len(cac[j]) >= con]
             if du:
                 idx = cac[min(du, key=lambda j: (len(cac[j]), j))]
-                c = _chon(tt[idx, 0], tt[idx, 1], con, a, b, len_nguoc or 1)
+                c = _chon(tt[idx, 0], tt[idx, 1], con, a, b, len_nguoc or 1, cap)
                 giu |= {int(idx[i]) for i in (c if c is not None else range(con))}
                 break
             j = max(cac, key=lambda j: (len(cac[j]), -j))
@@ -262,7 +307,7 @@ def xep(p, canh, g, sua, loai, vat, dai, rong, nghieng_tam, nghieng_mai, goc, do
             con = can - len(giu)
         bo = [i for i in range(len(o)) if i not in giu]
     return {"o": list(affinity_nhieu(o, goc, tam_xoay)), "nhom": nhom.tolist(), "bo": bo, "vung": k["vung"], "bong": k["bong"], "ghi": ghi, "chuan": chuan,
-            "xoay": xoay, "goc": goc, "tam_xoay": tam_xoay, "cos_mai": cos_mai}
+            "xoay": xoay, "goc": goc, "tam_xoay": tam_xoay, "cos_mai": cos_mai, "o_x": o, "tt": tt, "khe_hang": khe_hang, "len_nguoc": len_nguoc, "kieu_xep": kieu_xep}
 
 
 def affinity_nhieu(o, goc, tam):
@@ -281,6 +326,106 @@ def _loi_doc(o, px):
     return max(rong, x1 - den)
 
 
+# ---------- Máng DC và lối đi kỹ thuật ----------
+def _tranh(duong, can):
+    """Cho đường máng đi vòng theo mép các vật cản (đã nới rộng), theo phía ngắn hơn."""
+    for q in can:
+        gn = duong.intersection(q)
+        if gn.length < 0.05:
+            continue
+        moc = sorted((duong.project(Point(x)), x) for x in shapely.get_coordinates(duong.intersection(q.exterior)))
+        if len(moc) < 2:                                        # một đầu máng nằm trong vùng vật cản: cắt bỏ phần đó
+            con = duong.difference(q)
+            duong = max(getattr(con, "geoms", [con]), key=lambda x: x.length) if not con.is_empty else duong
+            continue
+        (d1, p1), (d2, p2) = moc[0], moc[-1]
+        v = LineString(q.exterior.coords)
+        s1, s2 = sorted((v.project(Point(p1)), v.project(Point(p2))))
+        trong, ngoai = substring(v, s1, s2), LineString([*substring(v, s2, v.length).coords, *substring(v, 0, s1).coords])
+        vong = list(min((trong, ngoai), key=lambda x: x.length).coords)
+        if Point(vong[0]).distance(Point(p1)) > Point(vong[-1]).distance(Point(p1)):
+            vong.reverse()
+        dau = list(substring(duong, 0, d1).coords) if d1 > 0 else []
+        cuoi = list(substring(duong, d2, duong.length).coords) if d2 < duong.length else []
+        duong = LineString([*dau, *vong, *cuoi])
+    return duong
+
+
+def mang_loi(p, vat, g, k, giu):
+    """Đường máng DC sơ bộ và các lối đi kỹ thuật cho những tấm đang giữ.
+
+    Mỗi hàng nhóm có một máng dọc mái, đặt trong lối kỹ thuật (không có lối thì sát mép dưới mảng pin). Một máng gom chạy
+    trong khe giữa hai nhóm, hoặc bên hông mảng pin, dẫn xuống mép mái phía diềm để vào inverter.
+    """
+    if not giu:
+        return {"mang": [], "loi": None, "mang_m": 0.0, "ngoai": 0.0, "trong_loi": False}
+    dau = -1 if k["len_nguoc"] < 0 else 1                        # lật lưới để nóc mái luôn ở phía trên
+    lat = lambda x: affinity.scale(x, 1, dau, origin=(0, 0))
+    ve = lambda x: affinity.rotate(lat(x), k["goc"], origin=k["tam_xoay"])
+    B = shapely.bounds(k["o_x"][giu])
+    if dau < 0:
+        B = np.stack([B[:, 0], -B[:, 3], B[:, 2], -B[:, 1]], axis=1)
+    px = lat(k["xoay"](p))
+    x0, y0, x1, y1 = B[:, 0].min(), B[:, 1].min(), B[:, 2].max(), B[:, 3].max()
+
+    def khoang(t, d, tu):
+        """Các khoảng trống rộng từ `tu` mét trên một chiều, nằm giữa những tấm đang giữ."""
+        ra, den = [], None
+        for c, e in sorted(set(zip(np.round(B[t, d], 4), np.round(B[t, d + 2], 4)))):
+            if den is not None and c - den >= tu - 1e-3:
+                ra.append((den, c))
+            den = e if den is None else max(den, e)
+        return ra
+    het = np.ones(len(B), bool)
+    rong = max(0.4, min(g["loi_mang"], k["khe_hang"] + 0.2)) if k["khe_hang"] < g["loi_mang"] else k["khe_hang"]
+    hang_nhom = k["tt"][giu, 2] // 1000
+
+    # Máng dọc mái, mỗi hàng nhóm một máng
+    ngang, loi_ngang, trong_loi = [], [], True
+    for j in sorted(set(hang_nhom)):
+        t = hang_nhom == j
+        a0, a1, b0, b1 = B[t, 0].min(), B[t, 2].max(), B[t, 1].min(), B[t, 3].max()
+        ds = khoang(t, 1, rong)
+        moc = b1 - (b1 - b0) / 3 if k["len_nguoc"] else (b0 + b1) / 2
+        if ds:
+            c, e = min(ds, key=lambda z: abs((z[0] + z[1]) / 2 - moc))
+            y = c + min(0.12, (e - c) / 2)                      # sát mép dưới của lối, chừa phần còn lại để đi
+            loi_ngang += [box(a0, *z[:1], a1, z[1]) for z in ds if z[1] - z[0] >= 0.55]
+        else:
+            y, trong_loi = b0 - 0.2, False
+        ngang.append((y, a0, a1))
+    loi_ngang += [box(x0, c, x1, e) for c, e in khoang(het, 1, 1.2)]
+    loi_doc = khoang(het, 0, 1.2)
+
+    # Máng gom: thử từng khe giữa các nhóm và hai bên hông, lấy phương án ngắn nhất, không đi ra ngoài mái
+    ne = unary_union([lat(k["xoay"](v)).buffer(1.5 if l == "loi_ra" else 0.15) for v, l, _ in vat]) if vat else None      # tránh lối ra mái và vật cản nếu có tuyến khác
+    tren, giua, tot = max(y for y, *_ in ngang), (x0 + x1) / 2, None
+    for x in [c + 0.2 for c, _ in loi_doc] + [x0 - 0.3, x1 + 0.3]:
+        thang = LineString([(x, tren), (x, px.bounds[1] - 1)]).intersection(px)
+        doan = [q for q in getattr(thang, "geoms", [thang]) if q.length > 0.05]
+        gan = [q for q in doan if q.distance(Point(x, tren)) < 0.05]
+        gom = LineString([(x, tren), (x, gan[0].bounds[1])]) if gan else LineString([(x, tren), (x, min(y for y, *_ in ngang) - 0.01)])
+        ds = [gom] + [LineString([(min(a0, x), y), (max(a1, x), y)]) for y, a0, a1 in ngang]
+        ngoai = sum(q.difference(px).length for q in ds) + (0 if gan else 50) + (0 if gom.bounds[1] <= min(y for y, *_ in ngang) + 0.01 else 50)
+        gia = sum(q.length for q in ds) + 50 * ngoai + 0.05 * abs(x - giua) + (20 * gom.intersection(ne).length if ne is not None else 0)
+        if tot is None or gia < tot[0]:
+            tot = (gia, ds, sum(q.difference(px).length for q in ds))
+    _, ds, ngoai = tot
+    can = [lat(k["xoay"](v)).buffer(0.15, join_style="mitre") for v, *_ in vat]
+    can = [q for q in getattr(unary_union(can), "geoms", [unary_union(can)]) if q.geom_type == "Polygon"] if can else []
+    ds = [_tranh(q, can) for q in ds]
+    that = lambda q: sum(math.hypot(u[0] - v[0], (u[1] - v[1]) / k["cos_mai"]) for u, v in zip(q.coords, q.coords[1:]))      # dài thật theo mặt mái
+    tam = unary_union([lat(x) for x in k["o_x"][giu]]) if vat or len(loi_doc) or loi_ngang else None
+    loi = None
+    if loi_doc or loi_ngang:
+        loi = unary_union([box(c, y0, e, y1) for c, e in loi_doc] + loi_ngang).intersection(px).difference(tam)
+        if vat:
+            loi = loi.difference(unary_union([lat(k["xoay"](v)) for v, *_ in vat]))
+        loi = ve(loi)
+    return {"mang": [{"loai": "gom" if i == 0 else "doc", "duong": ve(q), "m": that(q)} for i, q in enumerate(ds)], "loi": loi,
+            "mang_m": sum(map(that, ds)), "ngoai": ngoai, "trong_loi": trong_loi}
+
+
 # ---------- Đo lại phương án ----------
 def tom_nhom(k, giu, w):
     """Từng nhóm còn tấm: số tấm, kích thước thật (mét, dọc theo mặt mái), khung bao."""
@@ -297,7 +442,7 @@ def _vn(x, le=2):
     return f"{x:.{le}f}".rstrip("0").rstrip(".").replace(".", ",") if le else f"{x:.0f}"
 
 
-def kiem_tra(p, canh, g, sua, loai, vat, k, nhom, giu, nghieng_mai, m, can):
+def kiem_tra(p, canh, g, sua, loai, vat, k, nhom, giu, nghieng_mai, m, can, ml):
     """So phương án (các tấm đang giữ) với bộ tiêu chuẩn gốc. Mỗi dòng: muc = dat, xem (cần kiểm tra), sai."""
     chuan = k["chuan"]
     ra = []
@@ -307,7 +452,7 @@ def kiem_tra(p, canh, g, sua, loai, vat, k, nhom, giu, nghieng_mai, m, can):
         cc, ng = (t[3 if loai == "ci" else 2][1:]) if t else (can_cu or "pccc", nguon or "c07")
         ra.append({"muc": muc, "ten": ten, "chu": chu, "can_cu": cc, "nguon": ng})
     if not giu:
-        them("sai", "Chỗ đặt tấm pin", "Sau khi chừa các khoảng cách thì không còn chỗ đặt tấm nào. Xem lại loại mép mái, vật cản hoặc giảm các khoảng chừa không bắt buộc.", can_cu="thong_le", nguon="tl")
+        them("sai", "Chỗ đặt tấm pin", "Sau khi chừa các khoảng cách thì không còn chỗ đặt tấm nào. Mái hẹp dưới khoảng 6,5 m thì không đủ chỗ khi mỗi mép chừa 2 m. Xem lại loại từng cạnh (nóc, nối với mái khác), vật cản, hoặc sửa khoảng cách trong bảng ở đầu tab.", can_cu="thong_le", nguon="tl")
     pin = [k["o"][i] for i in giu]
     tat = unary_union(pin) if pin else None
 
@@ -321,19 +466,23 @@ def kiem_tra(p, canh, g, sua, loai, vat, k, nhom, giu, nghieng_mai, m, can):
             return
         d, y = tat.distance(unary_union(hinh)), chuan[khoa]
         thieu = d < y - 0.005
-        bat_buoc = TC.THAM_SO[khoa][3 if loai == "ci" else 2][1] == "pccc"
+        bat_buoc = TC.THAM_SO[khoa][3 if loai == "ci" else 2][1] in ("pccc", "du_an")
         them("dat" if not thieu else ("sai" if bat_buoc else "xem"), ten, f"Gần nhất {_vn(d)} m, yêu cầu từ {_vn(y)} m.", khoa)
 
+    q = list(p.exterior.coords)
+    cac_canh = {c: [LineString([a, b]) for a, b, x in zip(q, q[1:], canh) if x == c] for c in TC.CANH}
+    do("mep", "Từ mép mái đến tấm pin", cac_canh["tu_do"])
+    if len(giu) > 1:
+        o = k["o_x"][giu]
+        d = float(shapely.STRtree(o).query_nearest(o, exclusive=True, return_distance=True, all_matches=False)[1].min()) + 2 * EPS
+        them("dat" if d >= chuan["khe"] - 0.001 else "sai", "Khe giữa hai tấm pin", f"Nhỏ nhất {_vn(d * 100, 1)} cm, yêu cầu từ {_vn(chuan['khe'] * 100, 1)} cm.", "khe")
     if nhom:
         lon = max(max(n["dai"], n["rong"]) for n in nhom)
         them("dat" if lon <= chuan["nhom"] + 0.01 else "sai", "Kích thước nhóm tấm pin", f"{len(nhom)} nhóm, chiều lớn nhất {_vn(lon, 1)} m, giới hạn {_vn(chuan['nhom'])} × {_vn(chuan['nhom'])} m.", "nhom")
         if len(nhom) > 1:
             d = min(x["hop"].distance(y["hop"]) for i, x in enumerate(nhom) for y in nhom[i + 1:])
             them("dat" if d >= chuan["khe_nhom"] - 0.005 else "sai", "Khoảng cách giữa các nhóm", f"Gần nhất {_vn(d)} m, yêu cầu từ {_vn(chuan['khe_nhom'])} m.", "khe_nhom")
-    q = list(p.exterior.coords)
-    cac_canh = {c: [LineString([a, b]) for a, b, x in zip(q, q[1:], canh) if x == c] for c in TC.CANH}
-    do("lan_can", "Cách lan can, tường chắn mái", cac_canh["lan_can"], ("xem", "Chưa khai cạnh nào có lan can. Nếu mái có lan can, hãy đổi loại cạnh đó để chừa 2,5 m.") if loai == "ci" or m["kieu"] == "bang" else ("dat", "Mái không khai lan can: hướng dẫn PCCC không yêu cầu khoảng cách tới mép, chỉ chừa theo mức dưới đây."))
-    do("mep", "Cách mép mái không lan can", cac_canh["tu_do"])
+    do("lan_can", "Cách lan can, tường chắn mái", cac_canh["lan_can"], ("xem", "Chưa khai cạnh nào có lan can. Nếu mái có lan can, hãy đổi loại cạnh đó để chừa 2,5 m.") if loai == "ci" or m["kieu"] == "bang" else ("dat", "Mái không khai lan can: áp mức chừa mép mái ở trên."))
     do("noc", "Cách nóc mái", cac_canh["noc"])
     theo = {l: [v for v, x, _ in vat if x == l] for l in TC.VAT_CAN}
     do("loi_ra", "Cách lối ra mái, cửa sập", theo["loi_ra"], ("xem", "Chưa khai lối ra mái. Nếu có tum thang, cửa sập hay thang chữa cháy, hãy vẽ vào để chừa 3 m."))
@@ -342,6 +491,11 @@ def kiem_tra(p, canh, g, sua, loai, vat, k, nhom, giu, nghieng_mai, m, can):
     if tat is not None and chuan["loi_doc"] and nghieng_mai > TC.DOC_IFC:
         d = _loi_doc([k["xoay"](x) for x in pin], k["xoay"](p))
         them("dat" if d >= chuan["loi_doc"] - 0.005 else "xem", "Lối đi từ diềm lên nóc", f"Dải trống rộng nhất {_vn(d)} m, nên từ {_vn(chuan['loi_doc'])} m.", "loi_doc")
+    if ml["mang"]:
+        chu = f"Sơ bộ {_vn(ml['mang_m'], 0)} m máng: " + (f"máng dọc mái nằm trong lối kỹ thuật rộng {_vn(g['loi_mang'])} m" if ml["trong_loi"] else "máng dọc mái đặt sát mép dưới mảng pin") + ", máng gom dẫn xuống mép mái phía diềm."
+        if ml["ngoai"] > 0.1:
+            chu += f" Có {_vn(ml['ngoai'], 1)} m đi ra ngoài phần mái đã vẽ, cần chỉnh tuyến khi thiết kế chi tiết."
+        them("dat" if ml["ngoai"] <= 0.1 else "xem", "Máng DC và lối đi kỹ thuật", chu, can_cu="thong_le", nguon="tl")
     if nhom and theo["loi_ra"]:
         chan = [v for v, x, _ in vat if x != "loi_ra"]
         trong = p.difference(unary_union([tat.buffer(0.3, join_style="mitre"), *chan]))
