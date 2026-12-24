@@ -92,16 +92,21 @@ def tinh_mai(dinh, mpp, nghieng=0.0, vat_can=(), lui_bien=0.0):
 
 
 def xep_pin(kq, dai, rong, wp, nghieng=0.0, noc_canh_dai=True, doc_theo_doc=True,
-            khe=0.02, hang_moi_cum=0, loi_di=0.6):
+            khe=0.02, hang_moi_cum=0, loi_di=0.6, goc=None, khe_hang=None):
     """Xếp tấm pin thành lưới song song với nóc mái, thử nhiều vị trí bắt đầu và giữ phương án nhiều tấm nhất.
 
     doc_theo_doc: cạnh dài của tấm nằm theo chiều dốc. hang_moi_cum = 0: không chừa lối đi.
-    Trả về (số tấm, kWp, danh sách tấm theo mét).
+    goc: hướng của hàng tấm (độ so với hướng Đông, ngược chiều kim đồng hồ); None thì theo nóc mái.
+    khe_hang: khoảng hở giữa hai hàng (m), ví dụ để hàng trước không che hàng sau khi lắp khung nghiêng; None thì bằng khe.
+    Trả về (số tấm, kWp, danh sách tấm theo mét), tấm xếp theo đường rắn bò: hết hàng này quay đầu sang hàng kế tiếp,
+    để các tấm liền nhau trong danh sách nằm cạnh nhau trên mái (thứ tự đi dây của chuỗi).
     """
     vung = kq["_vung"]
     if vung.is_empty:
         return 0, 0.0, []
-    goc = _goc_canh_dai(kq["_mai"]) + (0 if noc_canh_dai else 90)
+    if goc is None:
+        goc = _goc_canh_dai(kq["_mai"]) + (0 if noc_canh_dai else 90)
+    khe_hang = khe if khe_hang is None else khe_hang
     tam = vung.centroid
     v = affinity.rotate(vung, -goc, origin=tam)
     a, b = (rong, dai) if doc_theo_doc else (dai, rong)
@@ -116,7 +121,7 @@ def xep_pin(kq, dai, rong, wp, nghieng=0.0, noc_canh_dai=True, doc_theo_doc=True
         while y + b <= y1:
             ys.append(y)
             n += 1
-            y += b + (loi_di if hang_moi_cum and n % hang_moi_cum == 0 else khe)
+            y += b + (loi_di if hang_moi_cum and n % hang_moi_cum == 0 else khe_hang)
         for dx in np.linspace(0, a, 5, endpoint=False):
             xs = np.arange(x0 + dx, x1 - a, a + khe)
             if not len(xs) or not ys:
@@ -126,8 +131,22 @@ def xep_pin(kq, dai, rong, wp, nghieng=0.0, noc_canh_dai=True, doc_theo_doc=True
             o = o[shapely.covers(v, o)]
             if len(o) > len(tot):
                 tot = o
-    tam_pin = [affinity.rotate(o, goc, origin=tam) for o in tot]
+    tam_pin = [affinity.rotate(o, goc, origin=tam) for o in _ran_bo(tot)]
     return len(tam_pin), len(tam_pin) * wp / 1000, tam_pin
+
+
+def _ran_bo(o):
+    """Sắp tấm (lưới chưa xoay) theo từng hàng từ trên xuống, hàng lẻ đi trái sang phải, hàng chẵn đi ngược lại."""
+    if not len(o):
+        return []
+    b = shapely.bounds(o)
+    hang = {}
+    for i, (x, y) in enumerate(zip(b[:, 0], b[:, 1])):
+        hang.setdefault(round(y, 4), []).append((x, i))
+    ra = []
+    for k, y in enumerate(sorted(hang, reverse=True)):
+        ra += [o[i] for _, i in sorted(hang[y], reverse=bool(k % 2))]
+    return ra
 
 
 def ve(anh_rgb, mpp=None, dinh=(), vat_can=(), tam_pin=(), thuoc=()):
