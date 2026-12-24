@@ -406,26 +406,121 @@ def gioi_han_chuoi(tam, inv, t_min=10.0, t_max=70.0):
             "chuoi_moi_mppt": max(1, theo_dong), "qua_dong": theo_dong < 1, "imax": imax, "isc_max": isc_max}
 
 
-def _do_dai_chuoi(n, lmin, lmax, co_dinh=0):
-    """Các chuỗi cho n tấm cùng hướng: ít chuỗi nhất, dài gần bằng nhau (chênh nhau tối đa một tấm), dùng hết tấm nếu được."""
-    if co_dinh:
-        return [co_dinh] * (n // co_dinh)
-    if n < lmin or lmax < lmin:
-        return []
-    k = math.ceil(n / lmax)
-    if n >= k * lmin:
-        return [n // k + (i < n % k) for i in range(k)]
-    k = n // lmin
-    return [lmax] * k if k * lmax <= n else [n // k + (i < n % k) for i in range(k)]
+NGAN_NHAT = 0.6          # để chia đều vào các MPPT, không rút chuỗi ngắn hơn 60% số tấm tối đa
 
 
-def chia_chuoi(nhom, cac_inv, tam, t_min=10.0, t_max=70.0, co_dinh=0, dc_ac_max=1.3):
-    """Chia chuỗi và gán vào MPPT như Huawei SmartDesign.
+def _chia_deu(k, m):
+    """k chuỗi vào m MPPT, chênh nhau tối đa một chuỗi."""
+    return [k // m + (i < k % m) for i in range(m)]
+
+
+def _so_tam_tung_mppt(n, co, lo, hi):
+    """Số tấm mỗi chuỗi cho từng MPPT (co: số chuỗi của từng MPPT) và số tấm còn thừa; None nếu chuỗi quá ngắn.
+
+    Mọi chuỗi trên một MPPT cùng số tấm; các MPPT chênh nhau tối đa một tấm mỗi chuỗi."""
+    k = sum(co)
+    goc = min(n // k, hi)
+    if goc < lo:
+        return None
+    du = n - k * goc
+    dai, them = [goc] * len(co), 0
+    if goc < hi and du:
+        nho = min(co)
+        lon = [i for i, c in enumerate(co) if c > nho]
+        be = [i for i, c in enumerate(co) if c == nho]
+        x, y = max(((x, min(len(be), (du - x * (nho + 1)) // nho)) for x in range(min(len(lon), du // (nho + 1)) + 1)),
+                   key=lambda t: t[0] * (nho + 1) + t[1] * nho)
+        for i in lon[:x] + be[:y]:
+            dai[i] += 1
+            them += co[i]
+    return dai, du - them
+
+
+def _phuong_an_chuoi(ds_n, m, p, lo, hi, lmax, so_may=0):
+    """Cách chia tốt nhất khi mỗi chuỗi dài từ lo đến hi tấm.
+
+    ds_n: số tấm từng nhóm cùng hướng; m: tổng số MPPT; p: số chuỗi tối đa mỗi MPPT;
+    so_may: số inverter khi mọi inverter cùng loại, 0 nếu khác loại.
+    Trả về (điểm, [(số chuỗi từng MPPT, số tấm mỗi chuỗi từng MPPT, tấm thừa)]) hoặc None. Điểm càng nhỏ càng tốt, xét lần lượt:
+    tấm không còn MPPT để đấu, tấm thừa quá mức, chuỗi bị rút quá ngắn, MPPT và inverter chênh số chuỗi, số chuỗi và tấm thừa (thừa 1% số tấm
+    tính bằng thêm 20% số chuỗi), số cỡ chuỗi."""
+    dung = [i for i, n in enumerate(ds_n) if n >= lo]
+    if not dung or hi < lo:
+        return None
+    nhieu = {i: ds_n[i] // lo for i in dung}
+    it = {i: min(math.ceil(ds_n[i] / hi), nhieu[i]) for i in dung}
+    ngan = {i: math.ceil(ds_n[i] / lmax) for i in dung}
+    thu = [dict(it)]
+    for q in range(1, p + 1):                    # thử cho mọi MPPT đều đúng q chuỗi, rồi cho mọi inverter cùng số chuỗi
+        k = {i: math.ceil(it[i] / q) * q for i in dung}
+        if any(k[i] > nhieu[i] for i in dung):
+            continue
+        tong = sum(k.values())
+        if q == 1 or tong == m * q:
+            thu.append(dict(k))
+        moc = {m * q} if q > 1 else set()
+        if so_may:
+            moc.add(math.ceil(tong / (so_may * q)) * so_may * q)
+        for dich in sorted(x for x in moc if tong < x <= m * p):
+            while tong < dich:                   # tách thêm chuỗi ở nhóm đang có chuỗi dài nhất
+                con = [i for i in dung if k[i] + q <= nhieu[i]]
+                if not con:
+                    break
+                i = max(con, key=lambda i: ds_n[i] / k[i])
+                k[i] += q
+                tong += q
+            if tong == dich:
+                thu.append(dict(k))
+    tot = None
+    for k in thu:
+        so_mppt = {i: math.ceil(k[i] / p) for i in dung}
+        while sum(so_mppt.values()) < m:
+            con = [i for i in dung if so_mppt[i] < k[i]]
+            if not con:
+                break
+            so_mppt[max(con, key=lambda i: k[i] / so_mppt[i])] += 1
+        ra, hong = [([], [], n) for n in ds_n], False
+        for i in dung:
+            co = _chia_deu(k[i], so_mppt[i])
+            d = _so_tam_tung_mppt(ds_n[i], co, lo, hi)
+            if d is None:
+                hong = True
+                break
+            ra[i] = (co, *d)
+        if hong:
+            continue
+        o = [(c, d) for co, dai, _ in ra for c, d in zip(co, dai)]
+        het = sum(sorted((c * d for c, d in o), reverse=True)[m:])
+        thua = sum(x[2] for x in ra)               # kể cả nhóm quá ít tấm cho cỡ chuỗi này
+        rut = sum(ds_n[i] for i in dung if k[i] > ngan[i] and ds_n[i] / k[i] < NGAN_NHAT * lmax)
+        lech = max(c for c, _ in o) - min(c for c, _ in o)
+        tong = sum(k.values())
+        if so_may and (tong // so_may) < 0.75 * math.ceil(tong / so_may):
+            lech += 1                            # có inverter nhận ít hơn inverter khác quá một phần tư số chuỗi
+        diem = (het and het + thua, max(0, thua - (p - 1) * len(dung)), rut, lech, round(tong / sum(ngan.values()) + 20 * thua / sum(ds_n), 6), len({d for _, d in o}))
+        if tot is None or diem < tot[0]:
+            tot = (diem, ra)
+    return tot
+
+
+def _mo_ta(pa):
+    """Tóm tắt một phương án: {số tấm: số chuỗi}, {số chuỗi mỗi MPPT: số MPPT}."""
+    cd, mp = {}, {}
+    for co, dai, _ in pa[1]:
+        for c, d in zip(co, dai):
+            cd[d] = cd.get(d, 0) + c
+            mp[c] = mp.get(c, 0) + 1
+    return {"chuoi": sorted(cd.items(), reverse=True), "mppt": sorted(mp.items(), reverse=True), "thua": sum(x[2] for x in pa[1]), "het_mppt": pa[0][0]}
+
+
+def chia_chuoi(nhom, cac_inv, tam, t_min=10.0, t_max=70.0, co_dinh=0, dc_ac_max=1.3, lech_mot=False):
+    """Chia chuỗi và gán vào MPPT.
 
     nhom: [{"ten", "n"}] mỗi nhóm là các tấm cùng hướng, cùng độ nghiêng (đã xếp theo thứ tự đi dây).
     cac_inv: [{"ten", "sl", "kw", "mppt", "day", "vdc", "mppt_tu", "mppt_den", "v_khoi_dong", "imax", "isc_max"}].
-    Quy tắc: chuỗi cùng một MPPT phải cùng số tấm và cùng hướng; các inverter được chia đều theo tỷ lệ DC/AC;
-    MPPT còn trống thì tách bớt để mỗi MPPT ít chuỗi hơn (dòng nhỏ hơn, ít ảnh hưởng nhau khi bị che).
+    co_dinh: số tấm mỗi chuỗi do người dùng chọn, 0 là tự đề xuất; lech_mot: cho một số chuỗi dài hơn co_dinh một tấm để dùng hết tấm.
+    Quy tắc: chuỗi cùng một MPPT phải cùng số tấm và cùng hướng; số chuỗi được chia đều cho các MPPT (2 và 2, không phải 3 và 1);
+    các inverter được chia đều theo tỷ lệ DC/AC.
     """
     w = so(tam, "w", 550, 50, 1500)
     may, gh = [], []
@@ -437,64 +532,118 @@ def chia_chuoi(nhom, cac_inv, tam, t_min=10.0, t_max=70.0, co_dinh=0, dc_ac_max=
                         "gh": g, "dung": [], "dc": 0.0})
     canh_bao = []
     if not may:
-        return {"gioi_han": [], "chuoi": [], "may": [], "khong_dau": [x["n"] for x in nhom], "canh_bao": ["Chưa chọn inverter ở tab 3."], "lmin": 0, "lmax": 0}
+        return {"gioi_han": [], "chuoi": [], "may": [], "khong_dau": [x["n"] for x in nhom], "canh_bao": ["Chưa chọn inverter ở tab 3."], "lmin": 0, "lmax": 0, "de_xuat": []}
     lmin, lmax = max(g["lmin"] for g in gh), min(g["lmax"] for g in gh)
     p = min(g["chuoi_moi_mppt"] for g in gh)
     if co_dinh and not lmin <= co_dinh <= lmax:
-        canh_bao.append(f"Số tấm mỗi chuỗi đặt tay ({co_dinh}) nằm ngoài khoảng cho phép {lmin} đến {lmax} tấm.")
+        canh_bao.append(f"Số tấm mỗi chuỗi đã chọn ({co_dinh}) nằm ngoài khoảng cho phép {lmin} đến {lmax} tấm.")
     if lmin > lmax:
         canh_bao.append(f"Tấm pin này không hợp với inverter đã chọn: cần ít nhất {lmin} tấm mỗi chuỗi để đủ điện áp MPPT, "
                         f"nhưng nhiều nhất chỉ {lmax} tấm để không vượt điện áp DC tối đa. Hãy chọn inverter khác.")
     if any(g["qua_dong"] for g in gh):
         canh_bao.append("Dòng của một chuỗi đã lớn hơn dòng vào tối đa của MPPT. Inverter sẽ cắt bớt công suất; nên chọn inverter có dòng vào lớn hơn.")
 
-    # 1. Chia chuỗi trong từng nhóm cùng hướng
-    chuoi, khong_dau = [], []
-    for gi, g in enumerate(nhom):
-        dd = sorted(_do_dai_chuoi(int(g["n"]), lmin, lmax, co_dinh), reverse=True)
-        bat_dau = 0
-        for L in dd:
-            chuoi.append({"id": len(chuoi), "nhom": gi, "tam": L, "tu": bat_dau, "kw": L * w / 1000})
-            bat_dau += L
-        khong_dau.append(int(g["n"]) - bat_dau)
-        if int(g["n"]) - bat_dau:
-            canh_bao.append(f"{g['ten']}: {int(g['n']) - bat_dau} tấm chưa đấu được vào chuỗi nào (một chuỗi cần {lmin} đến {lmax} tấm). "
-                            "Hãy bỏ bớt các tấm này ở tab 4 hoặc thêm tấm cho đủ một chuỗi.")
-
-    # 2. Gom chuỗi cùng nhóm, cùng số tấm thành từng phần cho một MPPT (tối đa p chuỗi)
-    loai = {}
-    for c in chuoi:
-        loai.setdefault((c["nhom"], c["tam"]), []).append(c)
-    phan = []
-    for ds in loai.values():
-        for i in range(0, len(ds), p):
-            phan.append(ds[i:i + p])
-    trong = sum(m["mppt"] for m in may) - len(phan)
-    while trong > 0 and phan:        # còn MPPT trống: tách phần nhiều chuỗi nhất
-        lon = max(phan, key=len)
-        if len(lon) < 2:
+    # 1. Các phương án: từng số tấm mỗi chuỗi, có hoặc không cho lệch một tấm; phương án điểm tốt nhất là đề xuất
+    ds_n, so_mppt = [int(g["n"]) for g in nhom], sum(m["mppt"] for m in may)
+    so_may = len(may) if len({(m["kw"], m["mppt"]) for m in may}) == 1 else 0
+    pas = []
+    for L in range(lmax, lmin - 1, -1):
+        for lech in (False, True) if L < lmax else (False,):
+            x = _phuong_an_chuoi(ds_n, so_mppt, p, L, L + lech, lmax, so_may)
+            if x:
+                pas.append((x[0], -L, lech, x))
+    x = _phuong_an_chuoi(ds_n, so_mppt, p, lmin, lmax, lmax, so_may)
+    if x:
+        pas.append((x[0], 0, False, x))
+    pas.sort(key=lambda t: t[:3])
+    if co_dinh:
+        chon = _phuong_an_chuoi(ds_n, so_mppt, p, co_dinh, co_dinh + (lech_mot and co_dinh < lmax), max(lmax, co_dinh), so_may)
+    else:
+        chon = pas[0][3] if pas else None
+    de_xuat, thay = [], set()
+    for i, (_, L, lech, x) in enumerate(pas):
+        mt = _mo_ta(x)
+        dau = str((mt["chuoi"], mt["mppt"], mt["thua"]))
+        if dau in thay or (i and (x[0][2] or mt["thua"] > 0.1 * sum(ds_n))):
+            continue
+        thay.add(dau)
+        cao = mt["chuoi"][0][0]
+        de_xuat.append({**mt, "L": -L if i else 0, "lech": bool(lech and i), "voc": cao * gh[0]["voc_lanh"], "vmp": mt["chuoi"][-1][0] * gh[0]["vmp"],
+                        "chon": chon is not None and mt == _mo_ta(chon)})
+        if len(de_xuat) == 6:
             break
-        phan.remove(lon)
-        phan += [lon[:len(lon) // 2 + len(lon) % 2], lon[len(lon) // 2 + len(lon) % 2:]]
-        trong -= 1
 
-    # 3. Gán từng phần vào inverter đang có tỷ lệ DC/AC thấp nhất và còn MPPT trống
-    for ph in sorted(phan, key=lambda x: (-sum(c["kw"] for c in x), x[0]["id"])):
-        kw = sum(c["kw"] for c in ph)
-        con = [m for m in may if len(m["dung"]) < m["mppt"]]
-        if not con:
+    # 2. Cắt chuỗi theo thứ tự đi dây: các chuỗi của một MPPT nằm cạnh nhau trên mái
+    chuoi, khong_dau, phan = [], [], []
+    for gi, g in enumerate(nhom):
+        co, dai, thua = chon[1][gi] if chon else ([], [], ds_n[gi])
+        bat_dau = 0
+        cac_loai = {}
+        for t in zip(co, dai):
+            cac_loai[t] = cac_loai.get(t, 0) + 1
+        rai = sorted(((j + 0.5) / n, -t[1], -t[0]) for t, n in cac_loai.items() for j in range(n))      # rải đều các cỡ dọc mái để inverter nào cũng nhận gần bằng nhau
+        for _, L, c in ((x, -b, -a) for x, b, a in rai):
+            ph = []
+            for _ in range(c):
+                ph.append({"id": len(chuoi), "nhom": gi, "tam": L, "tu": bat_dau, "kw": L * w / 1000})
+                chuoi.append(ph[-1])
+                bat_dau += L
+            phan.append(ph)
+        khong_dau.append(thua)
+        if thua and not co:
+            canh_bao.append(f"{g['ten']}: {thua} tấm chưa đủ một chuỗi (cần {co_dinh or lmin} đến {co_dinh or lmax} tấm). Hãy bỏ các tấm này ở tab 4 hoặc thêm tấm cho đủ.")
+        elif thua:
+            lo, hi = (co_dinh, co_dinh + (lech_mot and co_dinh < lmax)) if co_dinh else (lmin, lmax)
+            them = next((x for x in range(1, max(co) * 2 + 1) if (_so_tam_tung_mppt(ds_n[gi] + x, co, lo, hi) or (0, 1))[1] == 0), None)
+            canh_bao.append(f"{g['ten']}: thừa {thua} tấm khi chia đều. Hãy bỏ {thua} tấm này ở tab 4" + (f", hoặc thêm {them} tấm để đủ chuỗi." if them else
+                            (", hoặc chọn phương án khác trong bảng đề xuất.")))
+
+    # 3. Gán vào inverter. Ưu tiên phát lần lượt theo thứ tự trên mái để các chuỗi của một inverter nằm cạnh nhau;
+    #    nếu cách đó làm tỷ lệ DC/AC lệch nhiều thì giao từng phần cho inverter đang có tỷ lệ thấp nhất.
+    kw_ph = [sum(c["kw"] for c in ph) for ph in phan]
+
+    def lan_luot():
+        dem = [0] * len(may)
+        for _ in phan[:so_mppt]:
+            i = min((i for i, m in enumerate(may) if dem[i] < m["mppt"]), key=lambda i: ((dem[i] + 1) / may[i]["kw"], i))
+            dem[i] += 1
+        return [i for i, d in enumerate(dem) for _ in range(d)]
+
+    def can_bang():
+        dem, dc, ra = [0] * len(may), [0.0] * len(may), [None] * len(phan)
+        for j in sorted(range(len(phan)), key=lambda j: (-kw_ph[j], j)):
+            con = [i for i, m in enumerate(may) if dem[i] < m["mppt"]]
+            if not con:
+                break
+            i = min(con, key=lambda i: ((dc[i] + kw_ph[j]) / may[i]["kw"], i))
+            dem[i], dc[i], ra[j] = dem[i] + 1, dc[i] + kw_ph[j], i
+        return ra
+
+    def do_lech(gan):
+        dc = [0.0] * len(may)
+        for j, i in enumerate(gan):
+            if i is not None:
+                dc[i] += kw_ph[j]
+        tl = [d / m["kw"] for d, m in zip(dc, may)]
+        return max(tl) - min(tl)
+
+    gan, deu = lan_luot(), can_bang()
+    if len(phan) > so_mppt or do_lech(gan) > do_lech(deu) + 0.12:
+        gan = deu
+    for j, ph in enumerate(phan):
+        i = gan[j] if j < len(gan) else None
+        if i is None:
             for c in ph:
                 c["thua"] = True
-            continue
-        m = min(con, key=lambda m: ((m["dc"] + kw) / m["kw"], m["so"]))
-        m["dung"].append(ph)
-        m["dc"] += kw
+        else:
+            may[i]["dung"].append(ph)
+            may[i]["dc"] += kw_ph[j]
     thua = [c for c in chuoi if c.get("thua")]
     if thua:
         canh_bao.append(f"Còn {len(thua)} chuỗi ({sum(c['tam'] for c in thua)} tấm) không còn MPPT để đấu. Hãy thêm inverter hoặc chọn loại nhiều MPPT hơn.")
 
-    # 4. Đánh số như Huawei: inverter N, MPPT, đầu vào PV
-    ra_may = []
+    # 4. Đánh số: inverter N, MPPT, đầu vào PV
+    ra_may, qua_tai = [], {}
     for m in may:
         m["dung"].sort(key=lambda ph: (ph[0]["nhom"], ph[0]["tu"]))
         dsm = []
@@ -508,12 +657,18 @@ def chia_chuoi(nhom, cac_inv, tam, t_min=10.0, t_max=70.0, co_dinh=0, dc_ac_max=
                         "imp": len(ph) * m["gh"]["imp"], "isc": len(ph) * m["gh"]["isc"], "kw": sum(c["kw"] for c in ph)})
         ty_le = m["dc"] / m["kw"]
         if ty_le > dc_ac_max + 1e-9:
-            canh_bao.append(f"Inverter {m['so']} ({m['ten']}): dàn pin {m['dc']:.2f} kWp gấp {ty_le:.2f} lần công suất AC, vượt mức {dc_ac_max:g}.")
+            qua_tai.setdefault(m["ten"], []).append((ty_le, m["so"]))
         ra_may.append({"so": m["so"], "ten": m["ten"], "kw": m["kw"], "dc": m["dc"], "ty_le": ty_le, "so_mppt": m["mppt"], "mppt": dsm})
+    vn = lambda x: f"{x:.2f}".replace(".", ",")
+    for ten, ds in qua_tai.items():
+        thap, cao = vn(min(ds)[0]), vn(max(ds)[0])
+        canh_bao.append((f"{len(ds)} inverter {ten}" if len(ds) > 1 else f"Inverter {ds[0][1]} ({ten})") +
+                        f": công suất DC gấp {thap if thap == cao else thap + ' đến ' + cao} lần công suất AC, vượt mức {vn(dc_ac_max)}. Hãy tăng số inverter ở tab 3 hoặc bớt tấm.")
     for c in chuoi:
         c["voc"], c["vmp"] = c["tam"] * may[0]["gh"]["voc_lanh"], c["tam"] * may[0]["gh"]["vmp"]
         c.setdefault("nhan", f"Chuỗi {c['id'] + 1}")
-    return {"gioi_han": gh, "lmin": lmin, "lmax": lmax, "chuoi_moi_mppt": p, "chuoi": chuoi, "may": ra_may, "khong_dau": khong_dau, "canh_bao": canh_bao}
+    return {"gioi_han": gh, "lmin": lmin, "lmax": lmax, "chuoi_moi_mppt": p, "chuoi": chuoi, "may": ra_may, "khong_dau": khong_dau,
+            "canh_bao": canh_bao, "de_xuat": de_xuat}
 
 
 def _huong_mai(m):
@@ -579,7 +734,7 @@ def bo_tri(y):
                     "vdc": (toi_da + 0.5) * voc * 1.0001, "mppt_tu": 0, "mppt_den": 1e5}]
         tam = {**tam, "he_so_voc": 0, "voc": voc}
     t_min, t_max = so(y, "t_min", 10, -40, 40), so(y, "t_max", 70, 20, 100)
-    kq = chia_chuoi(nhom, cac_inv, tam, t_min, t_max, int(so(y, "tam_moi_chuoi", 0, 0, 100)), so(y, "dc_ac_max", 1.3, 0.5, 3))
+    kq = chia_chuoi(nhom, cac_inv, tam, t_min, t_max, int(so(y, "tam_moi_chuoi", 0, 0, 100)), so(y, "dc_ac_max", 1.3, 0.5, 3), bool(y.get("lech_mot")))
 
     # Tấm nào thuộc chuỗi nào: đi theo thứ tự rắn bò, hết mái này sang mái kế tiếp trong cùng nhóm
     cua_tam = {}

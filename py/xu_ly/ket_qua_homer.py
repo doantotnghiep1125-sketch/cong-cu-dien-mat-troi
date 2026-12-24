@@ -271,6 +271,9 @@ def _tien_thang(kwh_gio, thang, cn, bac, ho, gia, tou, vat):
     return _theo_thang(tien, thang) * (1 + vat)
 
 
+TRAN_BAN = 0.5      # điện dư bán lên lưới tối đa 50% sản lượng (Nghị định 58/2025, sửa bởi Nghị định 243/2026)
+
+
 def bao_cao(y):
     """Số liệu báo cáo khách hàng từ kết quả HOMER và biểu giá điện của khách."""
     h = y.get("homer") if isinstance(y.get("homer"), dict) else {}
@@ -326,7 +329,10 @@ def bao_cao(y):
         canh_bao.append(f"Công suất PV cao nhất trong Time Series ({pv_dinh:.1f} kW) vượt công suất tối đa của mái ({kwp_max:g} kWp). Hãy kiểm tra cấu hình PV trong HOMER.")
 
     truoc, sau = float(np.sum(t_truoc)), float(np.sum(t_sau))
-    ban_tien = n["ban"] * gia_ban
+    ban_tinh = min(n["ban"], TRAN_BAN * n["pv"]) if n["pv"] > 0 else n["ban"]
+    if gia_ban and ban_tinh < n["ban"] * 0.999:
+        canh_bao.append(f"HOMER bán {n['ban']:,.0f} kWh/năm, bằng {100 * n['ban'] / n['pv']:.0f}% sản lượng. Quy định chỉ cho bán tối đa {100 * TRAN_BAN:.0f}%, nên báo cáo chỉ tính tiền {ban_tinh:,.0f} kWh.".replace(",", "."))
+    ban_tien = ban_tinh * gia_ban
     loi_nam = truoc - sau + ban_tien
     von = so(y, "von", 0, 0, 1e13)
     sg, tg, so_nam = so(y, "suy_giam", 0.5, 0, 5) / 100, so(y, "tang_gia", 0, 0, 15) / 100, int(so(y, "so_nam", 25, 5, 40))

@@ -102,14 +102,16 @@ def _ds(v, kieu="decimal"):
 
 
 def _kich_thuoc(d, mac_dinh):
-    """Các cỡ công suất trong bảng tìm kiếm của HOMER: dải trang gửi lên, hoặc 0 và một cỡ."""
+    """Các cỡ trong Search Space của HOMER (kW, hoặc số bộ pin): dải trang gửi lên, hoặc 0 và một cỡ."""
     v = d.get("kich_thuoc")
     if not isinstance(v, list):
         return [0, mac_dinh]
     try:
-        v = sorted({round(float(x), 3) for x in v[:40]})
+        v = sorted({round(float(x), 3) for x in v})
     except (TypeError, ValueError):
         raise ValueError("Dải công suất có giá trị không phải là số.")
+    if len(v) > 40:
+        raise ValueError("Mỗi thành phần tối đa 40 cỡ trong Search Space.")
     if not v or not all(0 <= x <= 1e6 for x in v) or v[-1] <= 0:
         raise ValueError("Dải công suất không hợp lệ.")
     return v
@@ -252,14 +254,16 @@ def tao(y):
     if pin:
         kwh, v = so(pin, "kwh", 5, 0.1, 1e5), so(pin, "v", 51.2, 2, 2000)
         ah = kwh * 1000 / v
-        n = int(so(pin, "so_bo", 1, 1, 100000))
+        so_bo = _kich_thuoc(pin, int(so(pin, "so_bo", 1, 1, 100000)))
+        if any(x != int(x) for x in so_bo):
+            raise ValueError("Số bộ pin trong Search Space phải là số nguyên.")
         p = {
             "PIN_VIET_TAT": _chu(pin.get("viet_tat") or "BESS", 30), "PIN_HANG": _chu(pin.get("hang") or "Generic", 60), "PIN_TEN": _chu(pin.get("ten") or "Pin luu tru"),
             "PIN_GHI": _chu(pin.get("ghi"), 600), "PIN_DONG": _so(ah * so(pin, "c", 1, 0.1, 5), 3), "PIN_SOC_MIN": _so(100 - so(pin, "dod", 90, 10, 100), 2),
             "PIN_AH": _so(ah, 3), "PIN_V": _so(v, 2), "PIN_HS": _so(so(pin, "hs", 90, 50, 100), 2),
             "PIN_VON": _so(so(pin, "von", 0, 0, 1e12), 0), "PIN_THAY": _so(so(pin, "thay", 0, 0, 1e12), 0), "PIN_OM": _so(so(pin, "om", 0, 0, 1e12), 0),
             "PIN_TUOI": _so(so(pin, "tuoi", 10, 1, 100), 2), "PIN_THONG_LUONG": _so(so(pin, "thong_luong", kwh * 6000, 1, 1e12), 0),
-            "PIN_SO_BO": "".join(f"\n              <int>{x}</int>" for x in (0, n)),
+            "PIN_SO_BO": _ds(so_bo, "int"),
         }
         o["BESS"] = _dien((GOC / "homer-mau-pin.xml").read_text("utf-8"), p)
     else:
