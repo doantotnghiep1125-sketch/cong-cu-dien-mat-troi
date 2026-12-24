@@ -5,27 +5,52 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Công cụ tính toán điện mặt trời</title>
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div class="khung">
   <header class="khong-in">
-    <h1>Công cụ tính toán điện mặt trời</h1>
-    <p>Từ hóa đơn tiền điện đến công suất, báo giá, diện tích mái và sơ đồ bố trí tấm pin</p>
+    <div class="dau-trang">
+      <div>
+        <h1>Công cụ tính toán điện mặt trời</h1>
+        <p class="chi-nv">Dành cho nhân viên khảo sát: nhập phụ tải, vị trí, bố trí pin, chạy HOMER rồi xuất báo cáo cho khách hàng</p>
+        <p class="chi-khach">Báo cáo giải pháp điện mặt trời cho công trình của bạn</p>
+      </div>
+      <button class="nut" id="cd-doi" type="button" aria-pressed="false">Xem như khách hàng</button>
+    </div>
   </header>
 
   <nav class="tabs khong-in" role="tablist">
-    <button role="tab" data-tab="dien">1. Tiền điện và hóa đơn</button>
-    <button role="tab" data-tab="congsuat">2. Tính công suất</button>
-    <button role="tab" data-tab="baogia">3. Xây dựng báo giá</button>
-    <button role="tab" data-tab="mai">4. Diện tích mái</button>
-    <button role="tab" data-tab="botri">5. Bố trí tấm pin</button>
-    <button role="tab" data-tab="thuyetminh">6. Thuyết minh</button>
+    <div class="nhom-tab noi-bo">
+      <p class="ten-nhom">Phần nội bộ nhà máy <span>nhân viên khảo sát nhập, chỉnh; khách không thấy</span></p>
+      <div class="luoi-tab">
+        <button role="tab" data-tab="dien">1. Phụ tải, hóa đơn</button>
+        <button role="tab" data-tab="congsuat">2. Công suất sơ bộ</button>
+        <button role="tab" data-tab="baogia">3. Báo giá</button>
+        <button role="tab" data-tab="mai">4. Vị trí, bố trí pin</button>
+        <button role="tab" data-tab="botri">5. Chia chuỗi MPPT</button>
+        <button role="tab" data-tab="homer">6. Xử lý HOMER</button>
+      </div>
+    </div>
+    <div class="nhom-tab cho-khach">
+      <p class="ten-nhom">Phần đưa cho khách hàng <span>chỉ thông tin cơ bản, công suất theo HOMER</span></p>
+      <div class="luoi-tab"><button role="tab" data-tab="baocao">7. Báo cáo khách hàng</button></div>
+    </div>
   </nav>
   <div id="bao-loi" class="hop do khong-in" role="alert" hidden></div>
 
   <!-- ==================== 1. TIỀN ĐIỆN ==================== -->
   <section class="trang" id="trang-dien">
+    <div class="the" id="yc-the">
+      <h2>Yêu cầu khảo sát khách gửi <span class="nho" id="yc-dem"></span></h2>
+      <p class="ghi-chu">Khách tự điền ở trang <a id="yc-link" href="khao-sat.html" target="_blank" rel="noopener">khao-sat.html</a> (gửi link này cho khách). Mở một yêu cầu để nạp tiền điện, vị trí, loại mái và liên lạc của khách vào công cụ rồi làm tiếp các tab sau.</p>
+      <div class="hang-nut"><button class="nut" id="yc-tai">Xem danh sách yêu cầu</button><label class="nut tha-nho">Mở file yêu cầu (.json)<input type="file" id="yc-file" accept=".json,application/json" hidden></label></div>
+      <label id="yc-khoa-o" hidden>Khóa quản trị (máy chủ công khai)<input type="password" id="yc-khoa" autocomplete="off"></label>
+      <div id="yc-ds"></div>
+      <div id="yc-chi-tiet"></div>
+      <div id="yc-dang" class="hop xanh" hidden></div>
+    </div>
     <div class="the">
       <h2>Tiền điện hằng tháng</h2>
       <div class="chon" data-s="kieu">
@@ -34,11 +59,11 @@
         <button data-v="khung" data-khi="ba_gia">Nhập theo khung giờ</button>
       </div>
       <label data-hien="kieu=tien">Tiền điện phải trả mỗi tháng, đã gồm VAT (đ)<input data-s="tien" data-tien></label>
-      <label data-hien="kieu=kwh">Điện tiêu thụ mỗi tháng (kWh)<input type="number" min="0" data-s="kwh"></label>
+      <label data-hien="kieu=kwh">Điện tiêu thụ mỗi tháng (kWh)<input inputmode="numeric" data-s="kwh" data-tien></label>
       <div class="cot3" data-hien="kieu=khung">
-        <label>Bình thường (kWh/tháng)<input type="number" min="0" data-s="kwh_BT"></label>
-        <label>Cao điểm (kWh/tháng)<input type="number" min="0" data-s="kwh_CD"></label>
-        <label>Thấp điểm (kWh/tháng)<input type="number" min="0" data-s="kwh_TD"></label>
+        <label>Bình thường (kWh/tháng)<input inputmode="numeric" data-s="kwh_BT" data-tien></label>
+        <label>Cao điểm (kWh/tháng)<input inputmode="numeric" data-s="kwh_CD" data-tien></label>
+        <label>Thấp điểm (kWh/tháng)<input inputmode="numeric" data-s="kwh_TD" data-tien></label>
       </div>
       <p class="ghi-chu" id="tom-tat-dien"></p>
     </div>
@@ -114,7 +139,7 @@
         <label data-hien="loai=sinh_hoat">Số hộ dùng chung công tơ<input type="number" min="1" data-s="ho"></label>
         <label data-hien="loai!=sinh_hoat">Nhóm khách hàng<select data-s="nhom" id="cs-nhom"></select></label>
         <label data-hien="loai!=sinh_hoat" id="cs-o-cap">Cấp điện áp<select data-s="cap" id="cs-cap"></select></label>
-        <label id="cs-o-gia">Đơn giá chưa VAT (đ/kWh)<input type="number" min="100" data-s="gia_tu_nhap"></label>
+        <label id="cs-o-gia">Đơn giá chưa VAT (đ/kWh)<input inputmode="numeric" data-s="gia_tu_nhap" data-tien></label>
         <label data-hien="loai=ba_gia">Khung giờ trên công tơ<select data-s="khung"><option value="moi">Mới: cao điểm 17h30-22h30</option><option value="cu">Cũ: cao điểm 9h30-11h30 và 17h-20h</option></select></label>
       </div>
       <div id="cs-o-phan">
@@ -126,7 +151,7 @@
 
     <div class="cot2">
       <div class="hop xanh"><p>Công suất đề xuất</p><p class="to" id="cs-de-xuat">0 kWp</p><p class="nho" id="cs-ly-do"></p></div>
-      <div class="hop la"><p>Công suất lắp thực tế</p><p class="to" id="cs-lap">0 kWp</p><p class="nho" id="cs-cong-thuc"></p></div>
+      <div class="hop la"><p id="cs-lap-nhan">Công suất lắp tạm tính (chờ HOMER)</p><p class="to" id="cs-lap">0 kWp</p><p class="nho" id="cs-cong-thuc"></p></div>
     </div>
     <div class="chon" data-s="he"><button data-v="luoi">Hòa lưới (không lưu trữ)</button><button data-v="hybrid">Hybrid (có lưu trữ)</button></div>
     <div class="the mo" data-hien="he=luoi">
@@ -143,6 +168,7 @@
         <label>Số tấm lắp<input type="number" min="1" id="cs-so-tam"></label>
         <div class="canh-duoi"><button class="nut" id="cs-tam-tu-dong">Dùng số tấm đề xuất</button></div>
       </div>
+      <p class="ghi-chu" id="cs-homer-ghi"></p>
     </div>
 
     <div class="the mo">
@@ -163,7 +189,7 @@
       <div class="cuon"><table class="bang" id="cs-bang"></table></div>
       <div class="cot2">
         <label>VAT (%)<input type="number" min="0" max="30" data-s="vat"></label>
-        <label data-hien="cach=gio">Giá bán điện dư (đ/kWh), để 0 nếu không bán<input type="number" min="0" data-s="gia_ban"></label>
+        <label data-hien="cach=gio">Giá bán điện dư (đ/kWh), để 0 nếu không bán<input inputmode="numeric" data-s="gia_ban" data-tien></label>
       </div>
       <div class="cot2 the-so" id="cs-tien"></div>
     </div>
@@ -187,17 +213,36 @@
       <p class="ghi-chu" id="bg-bess-ghi"></p>
       <div class="hang-nut"><button class="nut" id="bg-bess-tu-dong">Dùng số bộ đề xuất</button><button class="nut" data-datasheet="Pin lưu trữ BESS">Thêm model từ datasheet</button><button class="nut" id="bg-bess-xoa" hidden>Xóa model này</button></div>
     </div>
-    <div class="the">
+    <div class="the" id="bg-vt">
       <h2>Vật tư và thi công</h2>
-      <label>Tủ điện<select id="bg-tu"></select></label>
+      <h3>Thi công</h3>
       <div class="cot2">
-        <label>Bán kính thi công<select data-s="ban_kinh"><option value="TC20">Dưới 20 km</option><option value="TC30">Dưới 30 km</option><option value="TC50">Dưới 50 km</option></select></label>
-        <label>Dây AC<select data-s="day_ac" id="bg-ac"></select></label>
-        <label>Chiều dài dây DC (m)<input type="number" min="0" data-s="dc_m"></label>
-        <label>Chiều dài dây AC (m)<input type="number" min="0" data-s="ac_m"></label>
+        <label>Bán kính thi công<select data-s="ban_kinh"><option value="TC20">Dưới 20 km</option><option value="TC30">Từ 20 đến 30 km</option><option value="TC50">Từ 30 đến 50 km</option><option value="TC100">Trên 50 đến 100 km</option><option value="TC500">Trên 100 đến 500 km</option><option value="TC500P">Trên 500 km</option></select></label>
+        <label>Đơn giá thi công, vận chuyển (đ/kWp)<input class="o-gia" inputmode="numeric" id="bg-tc-gia"></label>
       </div>
-      <p class="ghi-chu" id="bg-ac-ghi"></p>
-      <details><summary>Phụ kiện và thiết bị bổ sung</summary><div id="bg-phu-kien"></div></details>
+      <p class="ghi-chu" id="bg-tc-ghi"></p>
+
+      <h3>Dây dẫn</h3>
+      <div class="cot2">
+        <label>Dây DC (chuỗi pin)<select data-s="day_dc" id="bg-dc"></select></label>
+        <label>Dây AC (inverter đến điểm đấu nối)<select data-s="day_ac" id="bg-ac"></select></label>
+        <label>Tổng chiều dài dây DC, cả dây + và − (m)<input inputmode="numeric" data-s="dc_m" data-tien></label>
+        <label>Chiều dài tuyến dây AC (m)<input inputmode="numeric" data-s="ac_m" data-tien></label>
+        <label>Sụt áp cho phép phía DC (%)<input type="number" min="0.3" max="5" step="0.1" data-s="sut_dc"></label>
+        <label>Sụt áp cho phép phía AC (%)<input type="number" min="0.3" max="5" step="0.1" data-s="sut_ac"></label>
+      </div>
+      <div id="bg-day-ghi"></div>
+      <details><summary>Bảng tra nhanh: aptomat và dây AC theo công suất inverter</summary><p class="ghi-chu" id="bg-tra-ghi"></p><div class="cuon"><table class="bang" id="bg-tra"></table></div></details>
+
+      <h3>Tủ điện</h3>
+      <div class="dong"><label class="rong">Tủ điện<select id="bg-tu"></select></label><label>Đơn giá tủ (đ)<input class="o-gia" inputmode="numeric" id="bg-tu-gia"></label></div>
+      <label id="bg-tu-tn" hidden>Tên tủ điện<input id="bg-tu-ten" maxlength="120" placeholder="Ví dụ: Tủ AC/DC 3 pha 60 kWp, MCCB 125 A"></label>
+      <div id="bg-tu-ghi"></div>
+      <details open><summary>Thành phần tủ điện đề xuất theo công suất</summary><div class="cuon"><table class="bang" id="bg-tu-tp"></table></div></details>
+
+      <h3>Phụ kiện và thiết bị bổ sung</h3>
+      <p class="ghi-chu">Đánh dấu thiết bị trong danh mục, hoặc bấm "Thêm thiết bị" để nhập tên, số lượng và đơn giá. Ô đơn giá để trống thì dùng giá tham khảo (số mờ).</p>
+      <div id="bg-phu-kien"></div>
     </div>
     <div class="the">
       <h2>Bảng báo giá</h2>
@@ -216,20 +261,54 @@
   <!-- ==================== 4. MÁI ==================== -->
   <section class="trang" id="trang-mai">
     <div class="the">
-      <h2>Vị trí trên Google Maps</h2>
+      <h2>Bố trí tấm pin trên ảnh vệ tinh Google Maps</h2>
       <form id="bd-form" class="dong"><label class="rong">Địa chỉ, tọa độ hoặc link Google Maps<input id="bd-chu" maxlength="4000" placeholder="Ví dụ: 10.776889, 106.700806"></label><button class="nut chinh">Tìm</button><button class="nut" type="button" id="bd-toi">Vị trí của tôi</button></form>
       <p class="ghi-chu" id="bd-bao" aria-live="polite"></p>
       <div id="bd-ket-qua" class="ds-doc"></div>
-      <div id="bd-o"><iframe id="bd-khung" title="Google Maps ảnh vệ tinh" referrerpolicy="no-referrer-when-downgrade"></iframe><div id="bd-phu"></div><span id="bd-tam" hidden></span></div>
+      <div class="tk-cong-cu" id="tk-cong-cu">
+        <button class="nut chinh" id="tk-ve-mai">Vẽ mái</button>
+        <button class="nut" id="tk-ve-vat">Vẽ vật cản</button>
+        <button class="nut" id="tk-xong">Xong</button>
+        <button class="nut" id="tk-lui">Bỏ điểm cuối</button>
+        <button class="nut" id="tk-huy">Hủy hình đang vẽ</button>
+        <label class="tk-lop tk-cach">Cách vẽ<select id="tk-cach"><option value="goc">Từng góc (đa giác)</option><option value="cn">Hình chữ nhật (3 lần bấm)</option></select></label>
+        <label class="tk-lop">Ảnh nền<select id="tk-lop"><option value="g">Google vệ tinh</option><option value="gy">Google vệ tinh có tên đường</option><option value="esri">Esri vệ tinh (dự phòng)</option></select></label>
+      </div>
+      <p class="ghi-chu tk-huong-dan" id="tk-huong-dan" aria-live="polite"></p>
+      <div id="tk-ban-do" aria-label="Bản đồ vệ tinh để vẽ mái và bố trí tấm pin"></div>
       <p class="ghi-chu" id="bd-toa-do"></p>
-      <div class="hang-nut"><button class="nut chinh" id="bd-chup">Chụp vùng này để đo mái</button><button class="nut" id="bd-vao">Phóng to</button><button class="nut" id="bd-ra">Thu nhỏ</button><a class="nut" id="bd-google" target="_blank" rel="noopener">Mở trong Google Maps</a></div>
-      <p class="ghi-chu">Kéo bản đồ để đưa mái vào giữa, rồi bấm chụp và chọn chính thẻ này khi trình duyệt hỏi. Cách khác: nhấn Win + Shift + S để chụp vùng bản đồ rồi nhấn Ctrl + V tại đây. Địa chỉ bạn tìm được gửi tới Google và OpenStreetMap.</p>
+      <div class="hang-nut"><a class="nut" id="bd-google" target="_blank" rel="noopener">Mở trong Google Maps</a></div>
+      <p class="ghi-chu">Kéo và cuộn chuột để tìm đúng mái. Bấm "Vẽ mái" rồi bấm lần lượt từng góc mái, bấm lại góc đầu tiên hoặc nút Xong để khép hình. Chọn cách vẽ "Hình chữ nhật" thì chỉ cần bấm hai góc của một cạnh rồi rê chuột chọn bề rộng và bấm lần thứ ba. Chiều dài từng cạnh và diện tích hiện ngay trên bản đồ. Kéo các chấm tròn để sửa góc. Tấm pin được xếp tự động; bấm vào một tấm để bỏ hoặc lấy lại tấm đó. Địa chỉ bạn tìm được gửi tới Google và OpenStreetMap.</p>
     </div>
-    <div class="the">
-      <h2>Hoặc dùng ảnh có sẵn</h2>
-      <p class="ghi-chu">Dùng ảnh chụp thẳng từ trên xuống. Làm lần lượt: đo tỉ lệ, khoanh mái, rồi khoanh vật cản.</p>
+    <div class="the" id="tk-o-mai" hidden>
+      <h2 id="tk-tieu-de">Mái đang thiết kế</h2>
+      <div class="cot3">
+        <label>Tên mái<input id="tk-ten" maxlength="60"></label>
+        <label>Kiểu lắp<select id="tk-kieu"><option value="doc">Áp sát mái dốc (mái tôn, ngói)</option><option value="bang">Khung nghiêng trên mái bằng</option></select></label>
+        <label id="tk-o-nghieng">Độ nghiêng mái (°)<input type="number" min="0" max="60" step="1" id="tk-nghieng"></label>
+        <label id="tk-o-nghieng-tam" hidden>Góc nghiêng khung (°)<input type="number" min="0" max="60" step="1" id="tk-nghieng-tam"></label>
+        <label>Hướng tấm pin<select id="tk-huong"></select></label>
+        <label id="tk-o-huong-tay" hidden>Hướng nhập tay (° từ Bắc, Nam = 180)<input type="number" min="0" max="359" step="1" id="tk-huong-tay"></label>
+        <label>Đặt tấm<select id="tk-doc"><option value="1">Dọc (cạnh dài theo chiều dốc)</option><option value="0">Ngang</option></select></label>
+        <label>Chừa mép mái (m)<input type="number" min="0" max="5" step="0.1" id="tk-lui"></label>
+        <label>Khe giữa hai tấm (m)<input type="number" min="0" max="1" step="0.01" id="tk-khe"></label>
+        <label>Khoảng hở giữa hai hàng (m), để trống là tự tính<input type="number" min="0" max="20" step="0.05" id="tk-khe-hang"></label>
+        <label>Số hàng giữa hai lối đi (0 là không chừa)<input type="number" min="0" max="50" step="1" id="tk-hang"></label>
+      </div>
+      <div class="cot3" id="tk-o-cn" hidden>
+        <label>Chiều dài cạnh thứ nhất (m)<input type="number" min="0.5" max="2000" step="0.01" id="tk-cn-dai"></label>
+        <label>Chiều rộng (m)<input type="number" min="0.5" max="2000" step="0.01" id="tk-cn-rong"></label>
+        <label>Hướng cạnh thứ nhất (° từ Bắc)<input type="number" min="0" max="360" step="0.5" id="tk-cn-goc"></label>
+      </div>
+      <div class="tk-kich" id="tk-kich"></div>
+      <p class="ghi-chu" id="tk-ghi"></p>
+      <div class="cot2 the-so" id="tk-so"></div>
+      <div class="hang-nut"><button class="nut chinh" id="tk-luu">Lưu mái này</button><button class="nut" id="tk-lay-lai">Lấy lại mọi tấm đã bỏ</button><button class="nut" id="tk-bo-mai" hidden>Xóa mái này</button></div>
+    </div>
+    <details class="the" id="mai-o-anh">
+      <summary>Hoặc dùng ảnh có sẵn (ảnh chụp thẳng từ trên xuống)</summary>
+      <p class="ghi-chu">Làm lần lượt: đo tỉ lệ, khoanh mái, rồi khoanh vật cản.</p>
       <label class="tha" data-tha="mai-file">Bấm để chọn hoặc kéo thả ảnh JPG, PNG vào đây<input type="file" id="mai-file" accept=".jpg,.jpeg,.png"></label>
-    </div>
     <div id="mai-lam" hidden>
       <div class="the">
         <div class="chon" id="mai-cong-cu">
@@ -265,8 +344,10 @@
         <div class="the"><div class="cot2"><label>Tên mái<input id="mai-ten" maxlength="60"></label><label>Mái dốc về hướng<select id="mai-huong"></select></label></div><button class="nut chinh" id="mai-luu">Lưu mái này</button></div>
       </div>
     </div>
+    </details>
     <div class="the" id="mai-o-ds" hidden>
       <h2>Các mái đã lưu</h2>
+      <p class="ghi-chu">Bấm vào mái trên bản đồ để sửa. Các mái này được dùng để chia chuỗi ở tab 5.</p>
       <div class="cuon"><table class="bang" id="mai-ds"></table></div>
       <div id="mai-so-sanh"></div>
       <div class="hang-nut"><button class="nut" id="mai-excel">Tải Excel</button><button class="nut" id="mai-gioi-han">Đặt số tấm theo sức chứa của mái</button></div>
@@ -287,25 +368,93 @@
       <div id="ks-luoi-anh" class="luoi-anh"></div>
     </div>
     <div class="the">
-      <h2>Sơ đồ bố trí tấm pin</h2>
+      <h2>Thiết kế chuỗi và MPPT</h2>
+      <p class="ghi-chu">Cách tính như Huawei SmartDesign: số tấm mỗi chuỗi lấy theo điện áp hở mạch lúc trời lạnh nhất và điện áp làm việc lúc tấm nóng nhất; số chuỗi mỗi MPPT lấy theo dòng điện; chuỗi cùng một MPPT phải cùng hướng và cùng số tấm; các inverter được chia đều theo tỷ lệ DC/AC.</p>
       <div class="cot3">
-        <label>Số MPPT<input type="number" min="1" id="bt-mppt"></label>
-        <label>Số dây mỗi MPPT<input type="number" min="1" id="bt-day"></label>
-        <label>Số tấm tối đa mỗi dây<input type="number" min="1" id="bt-tam"></label>
+        <label>Nhiệt độ môi trường thấp nhất (°C)<input type="number" min="-40" max="40" step="1" id="bt-tmin"></label>
+        <label>Nhiệt độ tấm pin cao nhất (°C)<input type="number" min="20" max="100" step="1" id="bt-tmax"></label>
+        <label>Tỷ lệ DC/AC tối đa<input type="number" min="0.5" max="3" step="0.05" id="bt-dcac"></label>
+        <label>Số tấm mỗi chuỗi (0 là tự chọn)<input type="number" min="0" max="100" step="1" id="bt-L"></label>
+        <label>Số tấm đấu dây<select id="bt-theo"><option value="bo_tri">Mọi tấm đã bố trí ở tab 4</option><option value="so_tam">Đúng số tấm ở tab 2</option></select></label>
       </div>
-      <p class="ghi-chu" id="bt-nguon"></p>
-      <button class="nut" id="bt-tu-dong" hidden>Lấy lại theo inverter đã chọn</button>
+      <details class="chi-tiet" open>
+        <summary>Thông số điện của tấm pin và inverter (sửa theo datasheet)</summary>
+        <div class="cuon"><table class="bang nhap" id="bt-pin"></table></div>
+        <div class="cuon"><table class="bang nhap" id="bt-inv"></table></div>
+        <p class="ghi-chu" id="bt-inv-ghi"></p>
+      </details>
       <h3>Mặt mái</h3>
       <div id="bt-mai-luu"></div>
       <div id="bt-mai-tay"></div>
       <button class="nut" id="bt-them">Thêm mái nhập tay</button>
+    </div>
+    <div class="the">
+      <h2>Kết quả chia chuỗi</h2>
+      <div class="cot2 the-so" id="bt-dien"></div>
       <div id="bt-ket-qua"></div>
       <div id="bt-so-do"></div>
     </div>
   </section>
 
-  <!-- ==================== 6. THUYẾT MINH ==================== -->
-  <section class="trang" id="trang-thuyetminh">
+  <!-- ==================== 6. XỬ LÝ HOMER ==================== -->
+  <section class="trang" id="trang-homer">
+    <div class="the khong-in">
+      <h2>Xử lý kín bằng HOMER Pro</h2>
+      <p class="ghi-chu">Chỉ đưa vào HOMER khi đã có đủ ba thứ dưới đây. HOMER tìm công suất có lợi nhất nhưng không vượt sức chứa của mái; kết quả được đổi thành báo cáo dễ hiểu ở tab 7.</p>
+      <ul class="dieu-kien" id="hm-dk"></ul>
+      <label class="hep">Công suất tối đa lắp được (kWp), để trống thì lấy theo mái đã vẽ ở tab 4<input type="number" min="0" step="0.1" id="hm-kwp-tay"></label>
+      <h3>Bước 1. Xuất gói đầu vào cho HOMER</h3>
+      <div id="th-hm-o" hidden>
+        <p class="ghi-chu">Gói có file dự án <b>.homer</b> mở thẳng bằng HOMER Pro, đã khai sẵn tải 8760 giờ, tấm pin, inverter, pin lưu trữ (hệ hybrid), giá điện EVN, vị trí, bức xạ và chi phí từ báo giá tab 3. Ô để trống dùng số đề xuất (chữ mờ); nhập số vào ô để thay.</p>
+        <div id="th-hm-loi"></div>
+        <div class="cuon"><table class="bang nhap" id="th-hm-bang"></table></div>
+        <div class="cot3">
+          <label>Lãi suất chiết khấu danh nghĩa (%/năm)<input type="number" id="th-hm-lai" min="0" max="30" step="0.1"></label>
+          <label>Lạm phát (%/năm)<input type="number" id="th-hm-lp" min="0" max="30" step="0.1"></label>
+          <label>Vòng đời dự án (năm)<input type="number" id="th-hm-vd" min="5" max="40" step="1"></label>
+        </div>
+        <div class="hang-nut"><button class="nut nho-nut" id="th-hm-goc">Dùng lại số đề xuất</button></div>
+        <details class="chi-tiet"><summary>Giá điện ghi vào Grid</summary><div class="cuon"><table class="bang" id="th-hm-luoi"></table></div><p class="ghi-chu" id="th-hm-luoi-ghi"></p></details>
+        <details class="chi-tiet"><summary>Căn cứ của số đề xuất</summary><div id="th-hm-can-cu"></div></details>
+      </div>
+      <div class="hang-nut"><button class="nut" id="hm-thu-muc">Chọn thư mục trao đổi với HOMER</button><button class="nut chinh" id="hm-xuat">Xuất gói đầu vào HOMER</button><button class="nut" id="th-hm-tai" disabled>Chỉ tải file .homer</button></div>
+      <p class="ghi-chu" id="th-hm-ghi" aria-live="polite"></p>
+      <p class="ghi-chu" id="hm-thu-muc-ghi"></p>
+      <p class="ghi-chu">Khi tạo file .homer, trang gửi tọa độ ở tab 4 (chỉ tọa độ) tới NASA POWER để lấy bức xạ và nhiệt độ trung bình tháng, giống nút Download trong HOMER.</p>
+      <details class="chi-tiet" id="hm-nhap-o"><summary>Các số nhập vào HOMER (cũng có trong file hướng dẫn của gói)</summary><div class="cuon"><table class="bang" id="hm-nhap"></table></div></details>
+      <h3>Bước 2. Chạy trong HOMER Pro</h3>
+      <ol class="buoc-homer">
+        <li>Trong HOMER Pro bấm File > Open, chọn file <b>.homer</b> của gói đầu vào. Tải, PV, Converter, Grid (và pin nếu là hybrid) đã có sẵn.</li>
+        <li>Xem lại chi phí, giá điện và Search Space. Không để công suất PV vượt sức chứa của mái.</li>
+        <li>Bấm Calculate. Mở thẻ Tables, nhấp đúp phương án đầu bảng, bấm <b>Other... > Export...</b> ở góc dưới bên phải để lưu Time Series (CSV) vào thư mục trao đổi.</li>
+        <li>Nên xuất thêm bảng Optimization Results (nút <b>Export...</b> phía trên bảng ở thẻ Tables) vào cùng thư mục để báo cáo có công suất và chi phí HOMER chọn.</li>
+      </ol>
+      <details class="chi-tiet"><summary>Không mở được file .homer? Nhập tay</summary>
+        <ol class="buoc-tay">
+          <li>Tạo dự án mới tại tọa độ ở bảng trên, đặt đơn vị tiền tệ là VND (Project > Economics).</li>
+          <li>Load: Import file <b>1_phu_tai_8760.csv</b>.</li>
+          <li>PV: nhập Search Space, góc nghiêng, hướng, chi phí như bảng trên. Thêm Grid và Converter (và pin nếu là hybrid), rồi Calculate và Export như trên.</li>
+        </ol>
+      </details>
+      <h3>Bước 3. Nhận kết quả HOMER</h3>
+      <p class="vua" id="hm-trang-thai" aria-live="polite"></p>
+      <label class="tha" data-tha="hm-file">Hoặc bấm để chọn, kéo thả file kết quả HOMER (CSV hoặc Excel) vào đây<input type="file" id="hm-file" accept=".csv,.xlsx,.txt" multiple></label>
+      <div id="hm-da-nhan"></div>
+      <div id="hm-tham-so" hidden>
+        <h3>Thông số kinh tế cho báo cáo</h3>
+        <div class="cot3">
+          <label>Vốn đầu tư lấy theo<select id="hm-von-nguon"><option value="bao_gia">Báo giá ở tab 3</option><option value="homer">Initial capital của HOMER</option><option value="tay">Nhập tay</option></select></label>
+          <label id="hm-von-tay-o">Vốn đầu tư (đ)<input type="text" inputmode="numeric" id="hm-von-tay"></label>
+          <label id="hm-ty-gia-o">Tỷ giá (đ cho 1 đơn vị tiền của HOMER)<input inputmode="numeric" id="hm-ty-gia"></label>
+          <label>Tấm pin suy giảm mỗi năm (%)<input type="number" min="0" max="5" step="0.1" id="hm-suy-giam"></label>
+          <label>Giá điện tăng mỗi năm (%)<input type="number" min="0" max="15" step="0.5" id="hm-tang-gia"></label>
+          <label>Hệ số phát thải lưới (tCO2/MWh)<input type="number" min="0" max="2" step="0.001" id="hm-co2"></label>
+        </div>
+        <div class="cot2 the-so" id="hm-so"></div>
+        <div id="hm-canh-bao"></div>
+        <div class="hang-nut"><button class="nut chinh" id="hm-xem">Xem báo cáo khách hàng</button><button class="nut" id="hm-bo">Bỏ kết quả HOMER</button></div>
+      </div>
+    </div>
     <div class="the khong-in">
       <h2>Tải 8760 giờ cho HOMER Pro</h2>
       <div id="th-trong"></div>
@@ -325,7 +474,7 @@
           <div class="cot2">
             <label>Cách dựng tải từ số đo<select id="th-cach"><option value="mau_thu">Mẫu 24 giờ theo từng thứ (giống cách xử lý tay trong Excel)</option><option value="chuan">Ngày điển hình đã chuẩn hóa theo tháng</option><option value="ghep">Ghép ngày đo thật (giữ dao động và đỉnh thật)</option></select></label>
             <label>Bước 5: hiệu chỉnh theo hóa đơn<select id="th-hc"><option value="khong">Không hiệu chỉnh, giữ đúng số đo</option><option value="nam">Cho tổng cả năm bằng hóa đơn</option><option value="thang">Cho từng tháng bằng điện năng hóa đơn từng tháng</option></select></label>
-            <label id="th-dc-o">Điện năng theo hóa đơn (kWh/tháng)<input type="number" id="th-dc-kwh" min="0" step="1"></label>
+            <label id="th-dc-o">Điện năng theo hóa đơn (kWh/tháng)<input inputmode="numeric" id="th-dc-kwh"></label>
             <label>Ngày đo không dùng (ngày/tháng/năm, cách nhau dấu phẩy)<input type="text" id="th-bo" placeholder="11/12/2021, 12/12/2021"></label>
           </div>
           <div id="th-dc-thang-o" hidden>
@@ -351,7 +500,23 @@
         <p class="ghi-chu">Dạng ngày, mùa, dao động và ngày nắng hay mây là giả định, nên công suất đỉnh chỉ là ước tính. Có số đo thật thì nên dùng số đo.</p>
       </div>
     </div>
-    <button class="nut chinh khong-in" id="tm-in">In hoặc lưu thành PDF</button>
+  </section>
+
+  <!-- ==================== 7. BÁO CÁO KHÁCH HÀNG ==================== -->
+  <section class="trang" id="trang-baocao">
+    <div class="the khong-in chi-nv">
+      <h2>Thông tin in trên báo cáo</h2>
+      <div class="cot3">
+        <label>Tên khách hàng<input id="kh-ten" maxlength="120"></label>
+        <label>Địa chỉ công trình<input id="kh-dia-chi" maxlength="200"></label>
+        <label>Đơn vị lập báo cáo<input id="kh-don-vi" maxlength="120"></label>
+        <label>Số điện thoại khách<input id="kh-sdt" maxlength="20"></label>
+        <label>Email khách<input id="kh-email" maxlength="120"></label>
+      </div>
+      <div class="hang-nut" id="kh-gui"></div>
+      <p class="ghi-chu" id="bc-nguon"></p>
+    </div>
+    <div class="hang-nut khong-in"><button class="nut chinh" id="tm-in">In hoặc lưu thành PDF</button><button class="nut chi-nv" id="tm-html">Tải trang báo cáo gửi khách (HTML)</button></div>
     <article id="tm-noi-dung"></article>
   </section>
 </div>
@@ -372,6 +537,7 @@
     <details><summary>Xem chữ máy đọc được</summary><pre id="ds-chu"></pre></details>
   </div>
 </dialog>
+<script src="vendor/leaflet/leaflet.js"></script>
 <script type="module" src="js/chinh.js"></script>
 </body>
 </html>

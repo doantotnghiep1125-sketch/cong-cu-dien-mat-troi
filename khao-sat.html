@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html data-che-do="trinh-duyet" lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đăng ký khảo sát điện mặt trời miễn phí</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="trang-khach">
+<div class="khung">
+  <header>
+    <p class="don-vi" id="ks-don-vi"></p>
+    <h1>Đăng ký khảo sát điện mặt trời miễn phí</h1>
+    <p>Điền vài thông tin dưới đây, khoảng 3 phút. Kỹ sư của chúng tôi sẽ tính toán chi tiết cho căn nhà của bạn và gửi báo cáo: nên lắp bao nhiêu, tiết kiệm bao nhiêu, bao lâu hoàn vốn.</p>
+  </header>
+
+  <form id="ks-form" novalidate>
+    <div class="the">
+      <h2><span class="so-buoc">1</span>Thông tin liên hệ</h2>
+      <div class="cot2">
+        <label>Họ và tên *<input id="f-ten" maxlength="80" autocomplete="name" required></label>
+        <label>Số điện thoại *<input id="f-sdt" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" required></label>
+        <label>Email (để nhận báo cáo)<input id="f-email" type="email" maxlength="120" autocomplete="email"></label>
+        <label>Muốn nhận báo cáo qua<select id="f-nhan"><option value="zalo">Zalo (theo số điện thoại)</option><option value="email">Email</option><option value="goi">Gọi điện tư vấn</option></select></label>
+      </div>
+    </div>
+
+    <div class="the">
+      <h2><span class="so-buoc">2</span>Công trình</h2>
+      <div class="chon" data-o="loai"><button type="button" data-v="nha_o">Nhà ở</button><button type="button" data-v="kinh_doanh">Kinh doanh, cửa hàng</button><button type="button" data-v="san_xuat">Nhà xưởng</button><button type="button" data-v="cong_cong">Trường học, bệnh viện, cơ quan</button></div>
+      <label>Địa chỉ công trình *<input id="f-dia-chi" maxlength="250" autocomplete="street-address" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh"></label>
+    </div>
+
+    <div class="the">
+      <h2><span class="so-buoc">3</span>Vị trí mái nhà trên bản đồ</h2>
+      <p class="ghi-chu">Tìm địa chỉ hoặc bấm "Vị trí của tôi", rồi phóng to và <b>chạm vào mái nhà của bạn</b>. Nếu muốn, khoanh thêm phần mái có thể lắp pin để chúng tôi ước tính diện tích.</p>
+      <div class="dong"><label class="rong">Tìm địa chỉ hoặc dán tọa độ<input id="f-tim" maxlength="300" placeholder="Ví dụ: 12 Lê Lợi, Quận 1 hoặc 10.7769, 106.7009"></label><button type="button" class="nut" id="f-tim-nut">Tìm</button><button type="button" class="nut" id="f-toi">Vị trí của tôi</button></div>
+      <div id="f-ket-qua" class="ds-doc"></div>
+      <div class="chon" data-o="che"><button type="button" data-v="nha">Đánh dấu nhà tôi</button><button type="button" data-v="mai">Khoanh mái (không bắt buộc)</button></div>
+      <div id="f-ban-do"></div>
+      <div class="hang-nut"><button type="button" class="nut" id="f-lui">Bỏ góc cuối</button><button type="button" class="nut" id="f-xoa-mai">Xóa phần khoanh</button></div>
+      <p class="vua" id="f-vi-tri" aria-live="polite"></p>
+    </div>
+
+    <div class="the">
+      <h2><span class="so-buoc">4</span>Tiền điện</h2>
+      <div class="cot2">
+        <label>Tiền điện trung bình mỗi tháng (đồng) *<input id="f-tien" inputmode="numeric" maxlength="16" placeholder="Ví dụ: 2.500.000"></label>
+        <label>Hoặc số điện mỗi tháng (kWh)<input id="f-kwh" type="number" min="0" step="1" placeholder="Ví dụ: 800"></label>
+      </div>
+      <p class="ghi-chu">Nhà bạn dùng điện nhiều vào lúc nào?</p>
+      <div class="chon" data-o="gio_dung"><button type="button" data-v="ngay">Ban ngày nhiều</button><button type="button" data-v="deu">Đều cả ngày</button><button type="button" data-v="toi">Buổi tối nhiều</button></div>
+      <label class="tha" data-tha="f-anh-hd">Chụp hoặc chọn ảnh hóa đơn tiền điện (không bắt buộc, giúp tính chính xác hơn)<input type="file" id="f-anh-hd" accept="image/*" multiple></label>
+    </div>
+
+    <div class="the">
+      <h2><span class="so-buoc">5</span>Mái nhà và nhu cầu</h2>
+      <div class="chon" data-o="loai_mai"><button type="button" data-v="ton">Mái tôn</button><button type="button" data-v="be_tong">Mái bê tông</button><button type="button" data-v="ngoi">Mái ngói</button><button type="button" data-v="khac">Khác</button></div>
+      <label class="tha" data-tha="f-anh-mai">Ảnh chụp mái nhà (không bắt buộc)<input type="file" id="f-anh-mai" accept="image/*" multiple></label>
+      <div id="f-anh" class="luoi-anh"></div>
+      <p class="ghi-chu">Bạn muốn hệ thống điện mặt trời để làm gì?</p>
+      <div class="chon" data-o="nhu_cau"><button type="button" data-v="luoi">Giảm tiền điện</button><button type="button" data-v="luu_tru">Có điện cả khi mất điện</button><button type="button" data-v="chua_ro">Chưa rõ, cần tư vấn</button></div>
+      <label>Ghi chú thêm<textarea id="f-ghi-chu" maxlength="1000" rows="3" placeholder="Ví dụ: mái có bồn nước, thời gian tiện liên hệ..."></textarea></label>
+    </div>
+
+    <div class="the">
+      <label class="danh-dau"><input type="checkbox" id="f-dong-y"><span>Tôi đồng ý để đơn vị khảo sát dùng thông tin trên để tính toán và liên hệ gửi báo cáo cho tôi.</span></label>
+      <div id="f-loi" class="hop do" role="alert" hidden></div>
+      <button class="nut chinh to-nut" id="f-gui">Gửi yêu cầu khảo sát</button>
+    </div>
+  </form>
+
+  <div class="the" id="ks-xong" hidden>
+    <h2>Đã nhận yêu cầu của bạn</h2>
+    <p class="vua" id="ks-ma"></p>
+    <p id="ks-loi-cam-on"></p>
+  </div>
+</div>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="js/khao-sat.js"></script>
+</body>
+</html>
