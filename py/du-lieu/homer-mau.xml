@@ -471,7 +471,7 @@
     <AugustCapacityOptimization z:Id="i55" />
     <ConnectionRates>{{LUOI_GIA}}
     </ConnectionRates>
-    <ConsiderSystemsWithoutGrid>true</ConsiderSystemsWithoutGrid>
+    <ConsiderSystemsWithoutGrid>false</ConsiderSystemsWithoutGrid>
     <DecemberCapacityOptimization z:Id="i68" />
     <DemandRates>
       <GridDemandRate z:Id="i69">
