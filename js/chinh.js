@@ -5,6 +5,7 @@ import * as duLieuTho from './du-lieu-tho.js';
 import * as congSuat from './cong-suat.js';
 import * as baoGia from './bao-gia.js';
 import * as datasheet from './datasheet.js';
+import * as tieuChuan from './tieu-chuan.js';
 import * as mai from './mai.js';
 import * as banDo from './ban-do.js';
 import * as taiHomer from './tai-homer.js';
@@ -37,7 +38,7 @@ try {
   Object.assign(DM, await layDanhMuc());
   for (const k of ['tam_pin', 'inverter', 'bess']) S.rieng[k] ||= [];
   khiCoKetQua(r => { $('bg-kwp').dataset.kwp = r.kwp || 0; });
-  for (const m of [yeuCau, hoaDon, duLieuTho, congSuat, baoGia, datasheet, mai, banDo, boTri, taiHomer, homer, thuyetMinh]) m.khoiTao();
+  for (const m of [yeuCau, hoaDon, duLieuTho, congSuat, baoGia, datasheet, tieuChuan, mai, banDo, boTri, taiHomer, homer, thuyetMinh]) m.khoiTao();
   congSuat.danhSachChon();
   noiONhap();
   document.querySelector('.tabs').addEventListener('click', e => { if (e.target.dataset.tab) moTab(e.target.dataset.tab); });

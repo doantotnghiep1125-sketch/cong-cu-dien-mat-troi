@@ -1,6 +1,7 @@
 // Tab 5: khảo sát, ảnh công trình, chia chuỗi và gán MPPT cho inverter (cách tính như Huawei SmartDesign)
 import { $, S, KQ, esc, so, gon, goi, tamPin, dienPin, canhBao, the, luu, khiCoKetQua } from './chung.js';
 import { invDangChon } from './bao-gia.js';
+import { tcHienTai } from './tieu-chuan.js';
 
 const VIEC = ['Đo chiều dài, chiều rộng từng mặt mái', 'Ghi hướng và độ dốc của mái', 'Tìm vật che nắng: cây, nhà cao, bồn nước, ăng-ten', 'Xem loại mái, kết cấu đỡ, chỗ rỉ sét hoặc dột',
   'Chọn chỗ đặt inverter, tủ điện và đo khoảng cách lên mái', 'Xác định điểm đấu nối và vị trí công tơ', 'Đo đường vận chuyển vật tư lên mái', 'Hỏi kế hoạch dùng điện sắp tới: xe điện, mở rộng sản xuất', 'Chụp ảnh mái, công tơ, tủ điện và tuyến dây'];
@@ -175,7 +176,7 @@ export function khoiTao() {
   });
   $('bt-inv').addEventListener('click', e => { const ma = e.target.dataset.lai; if (ma) { delete S.dien_inv[ma]; luu(); ve(); } });
   $('bt-mai-luu').addEventListener('change', e => { S.ds_mai[e.target.dataset.i].dung = e.target.checked; luu(); tinh(); });
-  $('bt-them').onclick = () => { S.mai_tay.push({ ten: 'Mái ' + (S.ds_mai.length + S.mai_tay.length + 1), dai: 10, rong: 6 }); luu(); veMaiTay(); tinh(); };
+  $('bt-them').onclick = () => { S.mai_tay.push({ ten: 'Mái ' + (S.ds_mai.length + S.mai_tay.length + 1), dai: 10, rong: 6, tc: tcHienTai() }); luu(); veMaiTay(); tinh(); };
   $('bt-mai-tay').addEventListener('input', e => {
     const { i, k } = e.target.dataset, v = k === 'ten' ? e.target.value : Number(e.target.value);
     if (k !== 'ten' && !(v >= .5)) return;

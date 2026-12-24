@@ -5,6 +5,7 @@ import { bangTietKiem, thongSoPin } from './cong-suat.js';
 import { BAO_GIA, VAT_TU, hoanVon, thieuGia, invDangChon } from './bao-gia.js';
 import { nhanDay } from './vat-tu.js';
 import { SO_DO } from './bo-tri.js';
+import { baoCaoTieuChuan } from './tieu-chuan.js';
 import { TAI, bieuDoTai, nguonTai, duong, khung, truc, MAU } from './tai-homer.js';
 import { BC, phuongAn, kwpToiDa, maiDung } from './homer.js';
 import { danhDau } from './yeu-cau.js';
@@ -74,6 +75,7 @@ function baoCaoHomer() {
       p.bao_hanh && ['Bảo hành tấm pin', p.bao_hanh]])}
     ${maiDung().length ? `<p class="ghi-chu">Diện tích mái sử dụng: ${so(maiDung().reduce((a, m) => a + (m.dung_duoc_m2 || 0), 0))} m² trên ${maiDung().length} mặt mái.</p>` : ''}
     ${SO_DO ? `<h3>Sơ đồ bố trí tấm pin</h3>${SO_DO.html}` : ''}
+    ${baoCaoTieuChuan()}
 
     <h2>3. Điện mặt trời tạo ra và sử dụng</h2>
     ${hang([['Điện mặt trời sản xuất cả năm', so(n.pv) + ' kWh'], ['Phần nhà mình dùng trực tiếp', `${so(n.tu_dung)} kWh, đáp ứng ${so(n.dap_ung_pct)}% nhu cầu điện`], ['Vẫn mua từ lưới EVN', so(n.mua) + ' kWh/năm'], n.ban > 1 && ['Điện dư phát lên lưới', so(n.ban) + ' kWh/năm']])}
@@ -125,6 +127,7 @@ function soBo() {
     ${hang([['Loại hệ thống', hy ? 'Hybrid, có pin lưu trữ' : 'Hòa lưới, không lưu trữ'], ['Công suất lắp đặt', `${so(r.kwp, 2)} kWp`], ['Tấm pin', `${so(r.tam)} tấm ${p.ten}`], ['Thông số tấm pin', thongSoPin(p)], ['Inverter', invDangChon().map(x => `${x.sl} × ${x.v.ten}`).join('; ') || 'Chưa chọn'],
       hy && b && ['Pin lưu trữ', `${S.bess_sl} × ${b.ten}, dùng được ${so(r.pin_dung, 1)} kWh`], ...dayDan(), ['Sản lượng dự kiến', so(c.san_luong) + ' kWh/tháng'], ['Tự dùng được', so(c.tu_dung) + ' kWh/tháng']])}
     ${SO_DO ? `<h3>Sơ đồ bố trí tấm pin</h3>${SO_DO.html}` : ''}
+    ${baoCaoTieuChuan()}
     <h2>3. Nguyên lý vận hành</h2>
     <p>Tấm pin tạo ra điện, inverter đổi thành điện dùng được trong nhà. Khi trời nắng, nhà dùng điện mặt trời trước; phần thiếu lấy từ lưới EVN, việc chuyển đổi diễn ra tự động.</p>
     <p>${hy ? 'Điện dư ban ngày được nạp vào pin rồi dùng khi hết nắng.' : 'Hệ thống không có pin lưu trữ nên không cấp điện khi mất điện lưới.'}</p>

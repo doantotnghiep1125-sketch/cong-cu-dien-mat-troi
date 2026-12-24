@@ -52,7 +52,7 @@ async function moYeuCau(y, tuMayChu) {
   const lh = y.lien_he, ct = y.cong_trinh, d = y.dien, bg = DM.bieu_gia;
   const cu_don_vi = S.kh?.don_vi || '';
   Object.assign(S, {
-    ds_mai: [], mai_tay: [], hd_thang: [], so_tam: null, tho: null, nguon_tai: 'hoa_don', inv_tay: false, bess_tay: false, bt: null, khao_sat: {},
+    ds_mai: [], mai_tay: [], hd_thang: [], so_tam: null, tho: null, nguon_tai: 'hoa_don', inv_tay: false, bess_tay: false, bt: null, khao_sat: {}, tc_loai: ct.loai === 'nha_o' ? 'dan_dung' : 'ci', tc_sua: {}, tc_xn: {},
     homer: { ...(S.homer || {}), gio: null, toi_uu: null, chon: 0, da_doc: {}, kwp_tay: null, xuat_luc: 0 },
     hm: Object.fromEntries(['lai', 'lp', 'vd'].filter(k => S.hm?.[k] != null).map(k => [k, S.hm[k]])),      // chi phí HOMER nhập tay là của khách trước
     kieu: d.tien ? 'tien' : 'kwh', tien: d.tien || S.tien, kwh: d.kwh || S.kwh,

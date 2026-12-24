@@ -1,7 +1,8 @@
 // Tab 4: tìm vị trí, vẽ mái và bố trí tấm pin trực tiếp trên ảnh vệ tinh Google Maps (thư viện bản đồ Leaflet).
 // Tọa độ đỉnh mái được đổi ra mét quanh góc mái đầu tiên, nên không cần chụp màn hình hay đo tỉ lệ.
-import { $, S, KQ, esc, so, gon, goi, luu, doi, tamPin, the, canhBao, tuyChon, khiCoKetQua } from './chung.js';
+import { $, S, DM, KQ, esc, so, gon, goi, guiFile, luu, doi, tamPin, the, tuyChon, khiCoKetQua } from './chung.js';
 import { moAnh } from './mai.js';
+import { MAU_CANH, bangKiem, chonCanh, chonVat, tcHienTai, tenVat, tomKiem } from './tieu-chuan.js';
 
 const R = 6378137;
 const LOP = {
@@ -15,9 +16,9 @@ const homer = a => ((a - 180 + 540) % 360) - 180;          // HOMER: 0 là Nam, 
 const kc = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
 
 let map = null, nen = null, lopLuu, lopDang, lopTam, veO;
-let che = null;           // 'mai': đang chấm góc mái, 'vat': đang chấm vật cản
+let che = null;           // 'mai': đang chấm góc mái, 'vat': đang chấm vật cản, 'do': chờ bấm vào giữa mái để tự nhận diện
 let D = null;             // mái đang thiết kế
-let hen, luot = 0;
+let hen, luot = 0, luotDo = 0;
 const bao = t => { $('bd-bao').textContent = t; };
 const L = () => window.L;
 
@@ -35,13 +36,13 @@ function dienTichM(ll) {
 const giua = ll => [ll.reduce((s, p) => s + p[0], 0) / ll.length, ll.reduce((s, p) => s + p[1], 0) / ll.length];
 const nhan = (p, chu, lop = '') => L().marker(p, { interactive: false, keyboard: false, icon: L().divIcon({ className: 'tk-nhan ' + lop, html: `<span>${chu}</span>`, iconSize: null }) });
 /** Ghi chiều dài từng cạnh lên giữa cạnh, và diện tích mặt bằng ở giữa hình nếu đã khép. */
-function veKichThuoc(ll, kin, lop, kieu = '') {
+function veKichThuoc(ll, kin, lop, kieu = '', danh_so = false) {
   const n = ll.length;
   for (let i = 0; i < (kin ? n : n - 1); i++) {
     const a = ll[i], b = ll[(i + 1) % n];
-    nhan([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], so(doDai(a, b), 2) + ' m', kieu).addTo(lop);
+    nhan([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], (danh_so ? `${i + 1}: ` : '') + so(doDai(a, b), 2) + ' m', kieu).addTo(lop);
   }
-  if (kin && n >= 3) nhan(giua(ll), so(dienTichM(ll), 1) + ' m²', kieu + ' dt').addTo(lop);
+  if (kin && n >= 3 && !danh_so) nhan(giua(ll), so(dienTichM(ll), 1) + ' m²', kieu + ' dt').addTo(lop);
 }
 /** Bốn góc hình chữ nhật: góc a, cạnh thứ nhất dài `dai` theo hướng `goc` (độ từ Bắc), bề rộng `rong` về phía `ben` (1: bên phải, -1: bên trái). */
 function chuNhatTu(a, dai, rong, goc, ben) {
@@ -61,7 +62,7 @@ const cachVe = () => $('tk-cach').value;
 /** Hình xem trước theo con trỏ chuột khi đang vẽ: đoạn đang kéo và chiều dài, hoặc hình chữ nhật và kích thước. */
 function veTam(c) {
   lopTam.clearLayers();
-  if (!che || !D) return;
+  if (!che || che === 'do' || !D) return;
   const ds = che === 'mai' ? D.ll : D.vat_dang, mau = che === 'mai' ? '#ffab00' : '#e62828', kieu = che === 'mai' ? 'tam' : 'vat';
   if (!ds.length || !c) return;
   const p = [c.lat, c.lng];
@@ -85,14 +86,23 @@ function veTam(c) {
 
 function maiMoi() {
   return { sua: null, ll: [], dong: false, vat: [], vat_dang: [], ten: 'Mái ' + (S.ds_mai.length + 1), kieu: 'doc', nghieng: S.nghieng ?? 10, nghieng_tam: 10,
-    huong: null, huong_tay: false, doc: true, chu_nhat: null, lui_bien: S.lui_bien ?? 0.5, khe: 0.02, khe_hang: '', hang: 0, bo: [], kq: null };
+    huong: null, huong_tay: false, doc: true, chu_nhat: null, lui_bien: S.lui_bien ?? 0.5, khe: 0.02, khe_hang: '', hang: 0, bo: [], bo_tay: false, kq: null,
+    co_tc: true, canh: null, vat_tt: [], goi_y: [], con_lai: null, da_tach: false, muc: 'can', can: 0, cao_mai: '', vat_lieu: '', phong: '' };
 }
+/** Số tấm mái đang thiết kế cần có: số tấm ở tab 2 trừ phần các mái khác đã xếp. 0: phủ kín phần được phép. */
+function canCho(d) {
+  if (d.muc !== 'can' || !KQ.r || KQ.r.trong) return 0;
+  return Math.max(0, KQ.r.tam - S.ds_mai.reduce((a, m, i) => a + (i === d.sua || m.dung === false ? 0 : m.tam), 0));
+}
+/** Đổi thông số thì xếp lại từ đầu, bỏ các tấm đã chọn tay. */
+const xepLai = () => { D.bo = []; D.bo_tay = false; tinh(); };
 
 /** Dữ liệu gửi đi để tính một mái vẽ trên bản đồ. */
 function yeuCauMai(m) {
   const g = m.ll[0];
   return { dinh: m.ll.map(p => raM(g, p)), vat_can: (m.vat ?? m.vat_ll ?? []).map(v => v.map(p => raM(g, p))), mpp: 1, bac: 0, noc: 'dai', vi_do: g[0],
     nghieng: m.kieu === 'bang' ? 0 : m.nghieng, kieu: m.kieu, nghieng_tam: m.nghieng_tam, huong: m.huong, doc: m.doc,
+    ...(m.tc ? { tc: m.tc, canh: m.canh, vat_tt: m.vat_tt, can: m.bo_tay && !m.bo.length ? 0 : m.can, cao_mai: m.cao_mai, vat_lieu: m.vat_lieu, phong: m.phong } : {}),
     lui_bien: m.lui_bien, khe: m.khe, khe_hang: m.khe_hang === '' ? null : m.khe_hang, hang: m.hang, bo: m.bo };
 }
 
@@ -132,23 +142,41 @@ function veDang() {
   lopDang.clearLayers();
   lopTam?.clearLayers();
   if (!D) return;
-  const goc = D.ll[0];
+  const goc = D.ll[0], hinh = v => v.map(r => r.map(p => raLL(goc, p)));
   if (D.dong && D.kq) {
+    D.kq.cam?.forEach(v => L().polygon(hinh(v), { renderer: veO, stroke: false, fillColor: '#ff5252', fillOpacity: 0.28, interactive: false }).addTo(lopDang));
+    D.kq.bong?.forEach(v => L().polygon(hinh(v), { renderer: veO, stroke: false, fillColor: '#102027', fillOpacity: 0.45, interactive: false }).addTo(lopDang));
     D.kq.o.forEach((o, j) => {
       const bo = D.bo.includes(j);
       L().polygon(o.map(p => raLL(goc, p)), bo
         ? { renderer: veO, color: '#ffffff', weight: 1, dashArray: '3 3', fillColor: '#ffffff', fillOpacity: 0.12 }
         : { renderer: veO, color: '#c4dbff', weight: 0.8, fillColor: '#1d3f8f', fillOpacity: 0.85 })
-        .on('click', e => { L().DomEvent.stopPropagation(e); if (che) return themDiem(e.latlng); D.bo = bo ? D.bo.filter(x => x !== j) : [...D.bo, j]; tinh(); })
+        .on('click', e => { L().DomEvent.stopPropagation(e); if (che) return themDiem(e.latlng); D.bo = bo ? D.bo.filter(x => x !== j) : [...D.bo, j]; D.bo_tay = true; tinh(); })
         .addTo(lopDang);
+    });
+    if (D.kq.nhom) D.kq.nhom.forEach((n, i) => {
+      const k = n.khung.map(p => raLL(goc, p));
+      L().polygon(k, { color: '#fff', weight: 1.5, dashArray: '6 4', fill: false, interactive: false }).addTo(lopDang);
+      if (D.kq.nhom.length <= 60) nhan(giua(k), `Nhóm ${i + 1}: ${so(n.tam)} tấm`, 'nhom').addTo(lopDang);
     });
   }
   if (D.ll.length > 1) (D.dong ? L().polygon : L().polyline)(D.ll, { color: '#ffab00', weight: 2.5, fillOpacity: 0.05, interactive: false }).addTo(lopDang);
-  if (D.ll.length > 1) veKichThuoc(D.ll, D.dong, lopDang);
+  if (D.dong && D.kq?.canh?.length === D.ll.length) D.ll.forEach((a, k) => {
+    const c = D.kq.canh[k];
+    L().polyline([a, D.ll[(k + 1) % D.ll.length]], { color: MAU_CANH[c], weight: 6, opacity: 0.95 })
+      .bindTooltip(`Cạnh ${k + 1}: ${esc(DM.tieu_chuan.canh[c].toLowerCase())}. Bấm để đổi.`, { sticky: true })
+      .on('click', e => { L().DomEvent.stopPropagation(e); if (che) return themDiem(e.latlng); const ds = Object.keys(MAU_CANH); doiCanh(k, ds[(ds.indexOf(c) + 1) % ds.length]); })
+      .addTo(lopDang);
+  });
+  if (D.ll.length > 1) veKichThuoc(D.ll, D.dong, lopDang, '', D.dong && D.co_tc);
+  D.goi_y.forEach((v, k) => L().polygon(v.ll, { color: '#e040fb', weight: 2, dashArray: '4 3', fillOpacity: 0.25 })
+    .bindTooltip(`Gợi ý: ${so(v.m2, 1)} m²${v.toi ? ', mảng tối, có thể chỉ là bóng đổ' : ''}. Bấm để nhận là vật cản.`, { sticky: true })
+    .on('click', e => { L().DomEvent.stopPropagation(e); if (che) return themDiem(e.latlng); nhanGoiY([k]); })
+    .addTo(lopDang));
   D.vat.forEach(v => veKichThuoc(v, true, lopDang, 'vat'));
   D.vat.forEach((v, k) => L().polygon(v, { color: '#e62828', weight: 1.5, fillOpacity: 0.45 })
-    .bindTooltip('Vật cản. Bấm để xóa.', { sticky: true })
-    .on('click', e => { L().DomEvent.stopPropagation(e); if (che) return themDiem(e.latlng); D.vat.splice(k, 1); D.bo = []; tinh(); })
+    .bindTooltip(`${esc(tenVat(D.vat_tt[k]?.loai))}. Bấm để xóa.`, { sticky: true })
+    .on('click', e => { L().DomEvent.stopPropagation(e); if (che) return themDiem(e.latlng); xoaVat(k); })
     .addTo(lopDang));
   if (D.vat_dang.length) L().polyline(D.vat_dang, { color: '#e62828', weight: 2, interactive: false }).addTo(lopDang);
   D.vat_dang.forEach(p => L().circleMarker(p, { radius: 4, color: '#e62828', fillOpacity: 1, interactive: false }).addTo(lopDang));
@@ -162,33 +190,124 @@ function veDang() {
     m.on('dragend', () => {
       const q = m.getLatLng();
       D.ll[k] = [q.lat, q.lng];
-      D.bo = []; D.chu_nhat = null;
-      if (D.dong) tinh(); else veDang();
+      D.chu_nhat = null;
+      if (D.dong) xepLai(); else veDang();
     });
   });
 }
 
+// ---------- Mép mái, vật cản ----------
+function doiCanh(k, v) { D.canh = [...D.kq.canh]; D.canh[k] = v; xepLai(); }
+function xoaVat(k) { D.vat.splice(k, 1); D.vat_tt.splice(k, 1); xepLai(); }
+/** Mái bốn cạnh có nóc chạy giữa, dọc cạnh dài: tách thành hai mặt dốc, thiết kế mặt gần hướng Nam trước, mặt kia mở ra sau khi lưu. */
+function tachDoi() {
+  const p = D.ll, g = p[0], tb = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const ngang = doDai(p[0], p[1]) + doDai(p[2], p[3]) >= doDai(p[1], p[2]) + doDai(p[3], p[0]);
+  const [n1, n2] = ngang ? [tb(p[1], p[2]), tb(p[3], p[0])] : [tb(p[0], p[1]), tb(p[2], p[3])];
+  const mat = (ll, diem) => {                                   // hướng dốc: vuông góc với nóc, đi về phía diềm
+    const a = raM(g, n1), b = raM(g, n2), d = raM(g, diem), n = [b[1] - a[1], a[0] - b[0]], phia = n[0] * (d[0] - a[0]) + n[1] * (d[1] - a[1]) < 0 ? -1 : 1;
+    const vat = D.vat.map((v, i) => [v, D.vat_tt[i]]).filter(([v]) => [giua(v), ...v].some(q => trongHinh(ll, q)));
+    return { ll, huong: Math.round((Math.atan2(phia * n[0], -phia * n[1]) * 180 / Math.PI + 360) % 360 * 10) / 10 % 360, vat: vat.map(x => x[0]), vat_tt: vat.map(x => ({ ...x[1] })) };
+  };
+  const hai = (ngang ? [mat([p[0], p[1], n1, n2], tb(p[0], p[1])), mat([n2, n1, p[2], p[3]], tb(p[2], p[3]))] : [mat([n1, p[1], p[2], n2], tb(p[1], p[2])), mat([p[0], n1, n2, p[3]], tb(p[3], p[0]))])
+    .sort((a, b) => kc(a.huong, 180) - kc(b.huong, 180));
+  Object.assign(D, hai[0], { con_lai: hai[1], canh: null, chu_nhat: null, huong_tay: false, goi_y: [] });
+  bao('Đã tách thành hai mặt dốc. Lưu mặt này xong thì mặt còn lại tự mở ra.');
+  xepLai();
+}
+function nhanGoiY(ds) {
+  for (const k of ds) { const v = D.goi_y[k]; D.vat.push(v.ll); D.vat_tt.push({ loai: v.loai, cao: '' }); }
+  D.goi_y = D.goi_y.filter((_, k) => !ds.includes(k));
+  xepLai();
+}
+
+// ---------- Nhận diện từ ảnh vệ tinh Esri (máy chủ ảnh này cho phép trang web đọc điểm ảnh) ----------
+/** Ghép ảnh Esri phủ các điểm ll thêm lề `le` mét. Trả về mã ảnh và cách đổi giữa pixel và tọa độ. */
+async function anhEsri(ll, le, z) {
+  const P = p => map.project(L().latLng(p), z), q = ll.map(P), mp = 156543.03392 * Math.cos(ll[0][0] * Math.PI / 180) / 2 ** z, d = le / mp;
+  const x0 = Math.floor(Math.min(...q.map(p => p.x)) - d), y0 = Math.floor(Math.min(...q.map(p => p.y)) - d);
+  const w = Math.ceil(Math.max(...q.map(p => p.x)) + d) - x0, h = Math.ceil(Math.max(...q.map(p => p.y)) + d) - y0;
+  const o = v => Math.floor(v / 256);
+  if ((o(x0 + w) - o(x0) + 1) * (o(y0 + h) - o(y0) + 1) > 64) throw new Error('Vùng quá lớn để nhận diện ở mức phóng này.');
+  const hs = Math.max(w, h) < 900 ? 2 : 1, c = document.createElement('canvas'), viec = [];
+  c.width = w * hs; c.height = h * hs;
+  const x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high';
+  for (let tx = o(x0); tx <= o(x0 + w); tx++) for (let ty = o(y0); ty <= o(y0 + h); ty++) {
+    viec.push((async () => {
+      const r = await fetch(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${tx}?blankTile=false`).catch(() => null);
+      if (!r?.ok) throw new Error('Không tải được ảnh vệ tinh Esri ở mức phóng này.');
+      x.drawImage(await createImageBitmap(await r.blob()), (tx * 256 - x0) * hs, (ty * 256 - y0) * hs, 256 * hs, 256 * hs);
+    })());
+  }
+  await Promise.all(viec);
+  const b = await new Promise(xong => c.toBlob(xong, 'image/png'));
+  return { anh: (await guiFile('mai/anh', new File([b], 'mai.png', { type: 'image/png' }))).anh, mpp: mp / hs,
+    raPx: p => { const v = P(p); return [(v.x - x0) * hs, (v.y - y0) * hs]; }, raLL: ([a, b2]) => { const v = map.unproject([a / hs + x0, b2 / hs + y0], z); return [v.lat, v.lng]; } };
+}
+
+async function nhanDienMai(p) {
+  che = null; huongDan();
+  bao('Đang nhận diện mái từ ảnh Esri…');
+  const toi = ++luotDo;
+  let tot = null, loi = '';
+  for (const [z, le] of [[19, 60], [18, 130], [17, 260]]) {      // mái nhỏ thử trước; chưa chắc thì xem vùng rộng hơn, giữ hình đáng tin nhất
+    try {
+      const a = await anhEsri([p], le, z), r = await goi('mai/khoanh', { anh: a.anh, diem: a.raPx(p) });
+      if (r.dinh && (!tot || r.tin > tot.tin)) tot = { tin: r.tin, ll: r.dinh.map(a.raLL) };
+      if (r.tin >= 0.85) break;
+    } catch (e) { loi = e.message; }
+  }
+  if (toi !== luotDo || che || D) return;                        // người dùng đã chuyển sang việc khác trong lúc chờ
+  if (!tot) return bao(`Không tự nhận diện được mái này. ${loi} Hãy bấm "Vẽ mái" và chấm từng góc.`);
+  D = { ...maiMoi(), ll: tot.ll, dong: true };
+  bao(`${tot.tin >= 0.75 ? 'Đã khoanh mái.' : 'Đã khoanh mái nhưng chưa chắc đúng, màu mái dễ lẫn với xung quanh.'} Hãy kéo các chấm tròn cho khớp mép mái, sau đó xem lại loại từng cạnh và khoanh vật cản. Mái nhiều nếp dốc thì nên vẽ riêng từng mặt dốc.`);
+  map.fitBounds(tot.ll, { maxZoom: 21, padding: [40, 40] });
+  veLuu(); tinh();
+}
+
+async function goiYVat() {
+  if (!D?.dong) return;
+  const d = D;
+  $('tk-do-vat').disabled = true;
+  bao('Đang tìm vật cản trên ảnh Esri…');
+  try {
+    let a, loi;
+    for (const z of [19, 18]) { try { a = await anhEsri(d.ll, 3, z); break; } catch (e) { loi = e; } }
+    if (!a) throw loi;
+    const r = await goi('mai/vat-can', { anh: a.anh, dinh: d.ll.map(a.raPx), mpp: a.mpp });
+    if (D !== d) return;
+    D.goi_y = r.vat.map(v => ({ ll: v.dinh.map(a.raLL), m2: v.m2, toi: v.toi, loai: v.loai })).filter(v => !D.vat.some(w => trongHinh(w, giua(v.ll))));
+    bao(D.goi_y.length ? `Tìm thấy ${D.goi_y.length} chỗ khác màu nền mái, có thể là vật cản (viền tím). Bấm vào từng chỗ để nhận, hoặc dùng nút ở mục Vật cản bên dưới.` : 'Không thấy chỗ nào khác màu rõ trên mái. Ảnh vệ tinh không thấy được vật nhỏ, hãy đối chiếu khi khảo sát.');
+    veDang(); oMai();
+  } catch (e) { bao(e.message); } finally { huongDan(); }
+}
+const trongHinh = (v, p) => v.reduce((t, a, i) => { const b = v[(i + 1) % v.length]; return (a[0] > p[0]) !== (b[0] > p[0]) && p[1] < (b[1] - a[1]) * (p[0] - a[0]) / (b[0] - a[0]) + a[1] ? !t : t; }, false);
+
 function huongDan() {
   const n = (che === 'mai' ? D?.ll : D?.vat_dang)?.length || 0, vat = che === 'vat' ? ' của vật cản' : '';
-  const t = che && cachVe() === 'cn' ? ['Bấm góc thứ nhất' + vat + '.', 'Bấm góc thứ hai, hết một cạnh' + vat + '.', 'Rê chuột để chọn bề rộng rồi bấm lần nữa.'][Math.min(n, 2)]
+  const t = che === 'do' ? 'Bấm vào giữa mái cần nhận diện trên ảnh Esri.'
+    : che && cachVe() === 'cn' ? ['Bấm góc thứ nhất' + vat + '.', 'Bấm góc thứ hai, hết một cạnh' + vat + '.', 'Rê chuột để chọn bề rộng rồi bấm lần nữa.'][Math.min(n, 2)]
     : che === 'mai' ? `Bấm lần lượt từng góc mái (${n} góc). Bấm lại góc đầu tiên hoặc nút Xong để khép hình.`
     : che === 'vat' ? 'Bấm các góc của vật cản (bồn nước, giếng trời, quạt hút…), rồi bấm Xong.'
-      : D?.dong ? 'Bấm vào một tấm để bỏ hoặc lấy lại. Kéo chấm tròn để sửa góc mái. Bấm vào vật cản để xóa. Xong thì bấm "Lưu mái này".'
-        : 'Đưa mái vào giữa bản đồ, phóng to hết cỡ, rồi bấm "Vẽ mái".';
+      : D?.dong ? 'Bấm vào một tấm để bỏ hoặc lấy lại, vào cạnh mái để đổi loại, vào vật cản để xóa. Kéo chấm tròn để sửa góc. Xong thì bấm "Lưu mái này".'
+        : 'Đưa mái vào giữa bản đồ, phóng to hết cỡ, rồi bấm "Vẽ mái" hoặc "Tự nhận diện mái".';
   $('tk-huong-dan').textContent = t;
   $('tk-ve-mai').classList.toggle('chinh', che !== 'mai' && !D?.dong);
   $('tk-ve-mai').setAttribute('aria-pressed', String(che === 'mai'));
   $('tk-ve-vat').setAttribute('aria-pressed', String(che === 'vat'));
-  $('tk-ve-vat').disabled = !D?.dong;
+  $('tk-do-mai').setAttribute('aria-pressed', String(che === 'do'));
+  $('tk-ve-vat').disabled = $('tk-do-vat').disabled = !D?.dong;
   $('tk-xong').disabled = !(che === 'mai' && D?.ll.length >= 3) && !(che === 'vat' && D?.vat_dang.length >= 3);
   $('tk-lui').disabled = !(che === 'mai' && D?.ll.length) && !(che === 'vat' && D?.vat_dang.length);
-  $('tk-huy').disabled = !D;
+  $('tk-huy').disabled = !D && che !== 'do';
   $('tk-ban-do').classList.toggle('dang-ve', !!che);
   if (map) che ? map.doubleClickZoom.disable() : map.doubleClickZoom.enable();
 }
 
 function themDiem(ll) {
   const p = [ll.lat, ll.lng];
+  if (che === 'do') return nhanDienMai(p);
   const ds = che === 'mai' ? D.ll : che === 'vat' ? D.vat_dang : null;
   if (!ds) return;
   ds.push(p);
@@ -204,7 +323,7 @@ function themDiem(ll) {
 
 function khep() {
   if (che === 'mai' && D.ll.length >= 3) { D.dong = true; che = null; tinh(); }
-  else if (che === 'vat' && D.vat_dang.length >= 3) { D.vat.push(D.vat_dang); D.vat_dang = []; D.bo = []; che = null; tinh(); }
+  else if (che === 'vat' && D.vat_dang.length >= 3) { D.vat.push(D.vat_dang); D.vat_tt.push({ loai: 'khac', cao: '' }); D.vat_dang = []; che = null; xepLai(); }
   huongDan();
 }
 
@@ -215,10 +334,17 @@ function tinh() {
   clearTimeout(hen);
   hen = setTimeout(async () => {
     const toi = ++luot;
+    if (!D) return;
     try {
+      D.tc = D.co_tc ? tcHienTai() : null;
+      D.can = canCho(D);
+      if (!D.bo_tay && D.tc) D.bo = [];
       const r = await goi('mai/tinh', { ...yeuCauMai(D), tam: tamPin() });
       if (toi !== luot || !D) return;
-      if (D.huong == null) D.huong = r.huong.map(h => h.tu_bac).sort((a, b) => kc(a, 180) - kc(b, 180))[0];
+      if (D.huong == null) {                       // chưa biết hướng: chọn hướng gần Nam nhất rồi tính lại để đoán được nóc mái
+        D.huong = r.huong.map(h => h.tu_bac).sort((a, b) => kc(a, 180) - kc(b, 180))[0];
+        if (D.tc) return tinh();
+      }
       D.kq = r;
       D.bo = r.bo;
       $('tk-ghi').textContent = '';
@@ -233,19 +359,27 @@ function tinh() {
 
 function oMai() {
   $('tk-o-mai').hidden = !D?.dong;
-  if (!D?.dong) return;
+  if (!D?.dong) { $('tk-chu-giai').hidden = true; return; }
   const r = D.kq, p = tamPin();
   $('tk-tieu-de').textContent = D.sua == null ? 'Mái đang thiết kế' : `Sửa ${D.ten}`;
   $('tk-bo-mai').hidden = D.sua == null;
   const dat = (id, v) => { if (document.activeElement !== $(id)) $(id).value = v; };
   dat('tk-ten', D.ten); dat('tk-kieu', D.kieu); dat('tk-nghieng', D.nghieng); dat('tk-nghieng-tam', D.nghieng_tam); dat('tk-doc', D.doc ? '1' : '0');
   dat('tk-lui', D.lui_bien); dat('tk-khe', D.khe); dat('tk-khe-hang', D.khe_hang); dat('tk-hang', D.hang);
+  dat('tk-muc', D.muc); dat('tk-cao', D.cao_mai ?? '');
+  for (const [id, k, ds] of [['tk-vat-lieu', 'vat_lieu', DM.tieu_chuan.vat_lieu], ['tk-phong', 'phong', DM.tieu_chuan.phong]]) if (document.activeElement !== $(id)) $(id).innerHTML = tuyChon(Object.entries(ds), D[k] || '');
+  $('tk-o-lui').hidden = D.co_tc;
+  for (const id of ['tk-muc', 'tk-cao', 'tk-vat-lieu', 'tk-phong']) $(id).closest('label').hidden = !D.co_tc;
+  $('tk-mai-cu').hidden = D.co_tc;
+  $('tk-o-tach').hidden = !(D.co_tc && D.ll.length === 4 && D.kieu === 'doc' && D.sua == null && !D.con_lai && !D.da_tach);
   $('tk-o-cn').hidden = !D.chu_nhat;
   if (D.chu_nhat) { dat('tk-cn-dai', +D.chu_nhat.dai.toFixed(2)); dat('tk-cn-rong', +D.chu_nhat.rong.toFixed(2)); dat('tk-cn-goc', D.chu_nhat.goc); }
   const canh = D.ll.map((a, i) => doDai(a, D.ll[(i + 1) % D.ll.length]));
-  $('tk-kich').innerHTML = canh.map((x, i) => `<span>Cạnh ${i + 1}: <b>${so(x, 2)} m</b></span>`).join('')
+  const loai = D.co_tc && r?.canh?.length === canh.length ? r.canh : null;
+  $('tk-kich').innerHTML = canh.map((x, i) => `<span>${loai ? `<i style="background:${MAU_CANH[loai[i]]}"></i>` : ''}Cạnh ${i + 1}: <b>${so(x, 2)} m</b>${loai ? `<select data-canh="${i}" aria-label="Loại cạnh ${i + 1}">${chonCanh(loai[i])}</select>` : ''}</span>`).join('')
     + `<span>Chu vi: <b>${so(canh.reduce((a, b) => a + b, 0), 2)} m</b></span><span>Diện tích mặt bằng: <b>${so(dienTichM(D.ll), 1)} m²</b></span>`
     + (D.vat.length ? `<span>Vật cản: <b>${so(D.vat.reduce((a, v) => a + dienTichM(v), 0), 1)} m²</b></span>` : '');
+  veVat();
   $('tk-o-nghieng').hidden = D.kieu === 'bang';
   $('tk-o-nghieng-tam').hidden = D.kieu !== 'bang';
   if (r) {
@@ -257,15 +391,36 @@ function oMai() {
     dat('tk-huong-tay', D.huong ?? 180);
     const n = r.tam, can = KQ.r && !KQ.r.trong ? KQ.r.tam : null;
     $('tk-so').innerHTML = the([['Diện tích mái (theo mặt dốc)', so(r.mai_m2, 1) + ' m²'], ['Phần đặt được tấm', so(r.dung_duoc_m2, 1) + ' m²'],
-      [`Số tấm ${p.w} Wp`, `${so(n)} tấm${D.bo.length ? ` (đã bỏ ${D.bo.length})` : ''}`], ['Công suất', so(r.kwp, 2) + ' kWp', 'noi']]);
+      [`Số tấm ${p.w} Wp`, `${so(n)} tấm${D.bo.length ? D.bo_tay || !r.kiem ? ` (đã bỏ ${so(D.bo.length)})` : ` (mái chứa được ${so(r.tong_o)})` : ''}`], ['Công suất', `${so(r.kwp, 2)} kWp${r.kiem && r.kwp_toi_da > r.kwp ? `, tối đa ${so(r.kwp_toi_da, 2)}` : ''}`, 'noi']]);
     $('tk-ghi').textContent = [D.kieu === 'bang' && r.khe_hang != null && D.khe_hang === '' ? `Khoảng hở giữa hai hàng tự tính: ${gon(r.khe_hang)} m, để hàng trước không che hàng sau từ 9 giờ đến 15 giờ ngày Đông chí.` : '',
-      can ? `Tab 2 đang chọn ${so(can)} tấm.` : ''].filter(Boolean).join(' ');
+      can ? `Tab 2 đang chọn ${so(can)} tấm.${D.co_tc && D.muc === 'can' ? D.can ? D.can < can ? ` Các mái khác đã có ${so(can - D.can)} tấm, mái này cần ${so(D.can)} tấm.` : '' : ' Các mái khác đã đủ số tấm này nên mái đang vẽ được phủ kín phần được phép.' : ''}` : '', ...(r.ghi || [])].filter(Boolean).join(' ');
   }
+  $('tk-o-kiem').hidden = $('tk-chu-giai').hidden = !r?.kiem;
+  if (r?.kiem) {
+    $('tk-kiem').innerHTML = bangKiem(r.kiem);
+    $('tk-kiem-tom').innerHTML = tomKiem(r.kiem);
+    $('tk-nhom').innerHTML = '<tr><th>Nhóm</th><th class="so">Số tấm</th><th class="so">kWp</th><th class="so">Dọc theo hàng (m)</th><th class="so">Theo chiều dốc (m)</th></tr>' + r.nhom.map((x, i) => `<tr><td>Nhóm ${i + 1}</td><td class="so">${so(x.tam)}</td><td class="so">${so(x.kwp, 2)}</td><td class="so">${so(x.dai, 1)}</td><td class="so">${so(x.rong, 1)}</td></tr>`).join('');
+    $('tk-chu-giai').innerHTML = [...new Set(r.canh)].map(c => `<span><i class="duong" style="background:${MAU_CANH[c]}"></i>${esc(DM.tieu_chuan.canh[c])}</span>`).join('')
+      + '<span><i style="background:#ff525280"></i>Vùng không đặt tấm</span>' + (r.bong.length ? '<span><i style="background:#102027a0"></i>Vùng bị bóng che</span>' : '') + '<span><i style="background:#1d3f8f"></i>Tấm pin</span>' + (D.bo.length ? '<span><i style="background:#fff;box-shadow:0 0 0 1px #888"></i>Chỗ còn trống, bấm để thêm</span>' : '');
+  }
+}
+
+/** Bảng vật cản: loại (quyết định khoảng cách) và chiều cao (để tính bóng che). */
+function veVat() {
+  $('tk-o-vat').hidden = !D.vat.length && !D.goi_y.length;
+  $('tk-goi-y').hidden = !D.goi_y.length;
+  $('tk-goi-y').innerHTML = `Có ${D.goi_y.length} chỗ được gợi ý (viền tím trên bản đồ), trong đó ${D.goi_y.filter(v => v.toi).length} chỗ tối màu có thể chỉ là bóng đổ. <button class="nut nho-nut" data-gy="het">Nhận tất cả</button> <button class="nut nho-nut" data-gy="sang">Chỉ nhận chỗ không tối</button> <button class="nut nho-nut" data-gy="bo">Bỏ qua tất cả</button>`;
+  if ($('tk-vat').contains(document.activeElement) && document.activeElement.matches('input')) return;
+  $('tk-vat').innerHTML = !D.vat.length ? '' : `<tr><th>Vật cản</th><th class="so">Diện tích</th>${D.co_tc ? '<th>Loại</th><th>Cao hơn mặt pin (m)</th>' : ''}<th></th></tr>` + D.vat.map((v, i) => {
+    const t = D.vat_tt[i] || {};
+    return `<tr><td>Số ${i + 1}</td><td class="so">${so(dienTichM(v), 1)} m²</td>${D.co_tc ? `<td><select data-vat="${i}" aria-label="Loại vật cản ${i + 1}">${chonVat(t.loai || 'khac')}</select></td><td><input type="number" min="0" max="50" step="0.1" data-vat="${i}" value="${esc(t.cao ?? '')}" placeholder="Chưa đo" aria-label="Chiều cao vật cản ${i + 1}"></td>` : ''}<td><button class="nut nho-nut" data-xoa="${i}">Xóa</button></td></tr>`;
+  }).join('');
 }
 
 function suaMai(i) {
   const m = S.ds_mai[i];
-  D = { ...maiMoi(), ...structuredClone({ ten: m.ten, kieu: m.kieu, nghieng: m.nghieng_mai ?? m.nghieng, nghieng_tam: m.nghieng_tam, huong: m.huong, doc: m.doc, lui_bien: m.lui_bien, khe: m.khe, khe_hang: m.khe_hang ?? '', hang: m.hang, bo: m.bo || [], chu_nhat: m.chu_nhat || null }),
+  D = { ...maiMoi(), ...structuredClone({ ten: m.ten, kieu: m.kieu, nghieng: m.nghieng_mai ?? m.nghieng, nghieng_tam: m.nghieng_tam, huong: m.huong, doc: m.doc, lui_bien: m.lui_bien, khe: m.khe, khe_hang: m.khe_hang ?? '', hang: m.hang, bo: m.bo || [], chu_nhat: m.chu_nhat || null,
+    canh: m.canh ?? null, vat_tt: (m.vat_ll || []).map((_, k) => m.vat_tt?.[k] || { loai: 'khac', cao: '' }), cao_mai: m.cao_mai ?? '', vat_lieu: m.vat_lieu || '', phong: m.phong || '', muc: m.muc || 'can', bo_tay: m.tc ? !!m.bo_tay : true, co_tc: !!m.tc }),
     sua: i, ll: structuredClone(m.ll), vat: structuredClone(m.vat_ll || []), dong: true };
   che = null;
   veLuu(); tinh();
@@ -276,12 +431,19 @@ function luuMai() {
   if (!D?.kq) return;
   const r = D.kq, y = yeuCauMai(D), p = tamPin();
   const m = { nguon: 'ban_do', ten: D.ten.trim() || 'Mái ' + (S.ds_mai.length + 1), ll: D.ll, vat_ll: D.vat, chu_nhat: D.chu_nhat, ...y, nghieng_mai: D.nghieng, khe_hang: D.khe_hang === '' ? null : D.khe_hang,
-    homer: homer(D.huong), mai_m2: r.mai_m2, dung_duoc_m2: r.dung_duoc_m2, tam: r.tam, kwp: r.kwp, dung: true, theo_tam: [p.ma, p.dai, p.rong, p.w].join() };
+    homer: homer(D.huong), mai_m2: r.mai_m2, dung_duoc_m2: r.dung_duoc_m2, tam: r.tam, kwp: r.kwp, dung: true, theo_tam: [p.ma, p.dai, p.rong, p.w].join(), bo: r.bo };
+  if (r.kiem) Object.assign(m, { muc: D.muc, bo_tay: D.bo_tay, kiem: r.kiem, so_nhom: r.nhom.length, tam_max: D.bo_tay ? r.tam : r.tong_o, kwp_max: D.bo_tay ? r.kwp : r.kwp_toi_da });
   if (D.sua != null && S.ds_mai[D.sua]) S.ds_mai[D.sua] = { ...m, dung: S.ds_mai[D.sua].dung };
   else S.ds_mai.push(m);
   bao(`Đã lưu ${m.ten}: ${so(m.tam)} tấm, ${so(m.kwp, 2)} kWp. Xem cách chia chuỗi ở tab 5.`);
+  const sau = D.con_lai, cu = D;
   D = null; che = null;
+  if (sau) {
+    D = { ...maiMoi(), ...Object.fromEntries(['nghieng', 'doc', 'khe', 'khe_hang', 'hang', 'cao_mai', 'vat_lieu', 'phong', 'muc'].map(k => [k, cu[k]])), ...sau, dong: true, con_lai: null, da_tach: true };
+    if (D.muc === 'can' && KQ.r && !KQ.r.trong && !canCho(D)) { D = null; $('bd-bao').textContent += ' Mặt dốc này đã đủ số tấm ở tab 2 nên không mở mặt còn lại.'; }
+  }
   doi(); veLuu(); veDang(); huongDan(); oMai();
+  if (D) tinh();
 }
 
 // ---------- Bản đồ ----------
@@ -370,14 +532,22 @@ export function khoiTao() {
     if (!D?.chu_nhat || e.target.value === '' || !e.target.checkValidity() || (k !== 'goc' && !(v >= 0.5))) return;
     D.chu_nhat = { ...D.chu_nhat, [k]: v };
     D.ll = chuNhatTu(D.ll[0], D.chu_nhat.dai, D.chu_nhat.rong, D.chu_nhat.goc, D.chu_nhat.ben);
-    D.bo = [];
-    tinh();
+    xepLai();
   });
   $('tk-ve-mai').onclick = () => {
     if (che === 'mai') return;
     D = maiMoi(); che = 'mai';
     veLuu(); veDang(); huongDan(); oMai();
   };
+  $('tk-do-mai').onclick = () => {
+    if (che === 'do') { che = null; return huongDan(); }
+    D = null; che = 'do';
+    if (S.lop_nen !== 'esri') { doiNen('esri'); bao('Đã chuyển sang ảnh Esri để nhận diện. Ảnh Esri và ảnh Google có thể lệch nhau vài mét.'); }
+    if (map.getZoom() < 18) map.setZoom(18);
+    veLuu(); veDang(); huongDan(); oMai();
+  };
+  $('tk-do-vat').onclick = goiYVat;
+  $('tk-tach').onclick = () => { if (D?.dong) tachDoi(); };
   $('tk-ve-vat').onclick = () => { if (D?.dong) { che = che === 'vat' ? null : 'vat'; D.vat_dang = []; veDang(); huongDan(); } };
   $('tk-xong').onclick = khep;
   $('tk-lui').onclick = () => { if (che === 'mai') D.ll.pop(); else if (che === 'vat') D.vat_dang.pop(); veDang(); huongDan(); };
@@ -394,20 +564,39 @@ export function khoiTao() {
     const v = e.target.value;
     if (k === 'khe_hang') D.khe_hang = v === '' ? '' : Math.max(0, Number(v));
     else { if (v === '' || !e.target.checkValidity()) return; D[k] = Number(v); }
-    if (xoaBo) D.bo = [];
-    tinh();
+    if (xoaBo) xepLai(); else tinh();
   });
   so_('tk-nghieng', 'nghieng'); so_('tk-nghieng-tam', 'nghieng_tam'); so_('tk-lui', 'lui_bien'); so_('tk-khe', 'khe'); so_('tk-khe-hang', 'khe_hang'); so_('tk-hang', 'hang');
   $('tk-ten').addEventListener('input', e => { if (D) D.ten = e.target.value; });
-  $('tk-kieu').onchange = e => { D.kieu = e.target.value; D.bo = []; if (D.kieu === 'bang' && D.huong != null) D.huong = [D.huong, (D.huong + 180) % 360].sort((a, b) => kc(a, 180) - kc(b, 180))[0]; tinh(); };
-  $('tk-doc').onchange = e => { D.doc = e.target.value === '1'; D.bo = []; tinh(); };
+  $('tk-kieu').onchange = e => { D.kieu = e.target.value; D.canh = null; if (D.kieu === 'bang' && D.huong != null) D.huong = [D.huong, (D.huong + 180) % 360].sort((a, b) => kc(a, 180) - kc(b, 180))[0]; xepLai(); };
+  $('tk-doc').onchange = e => { D.doc = e.target.value === '1'; xepLai(); };
   $('tk-huong').onchange = e => {
     if (e.target.value === 'tay') { D.huong_tay = true; oMai(); $('tk-huong-tay').focus(); return; }
-    D.huong_tay = false; D.huong = Number(e.target.value); D.bo = []; tinh();
+    D.huong_tay = false; D.huong = Number(e.target.value); xepLai();
   };
-  $('tk-huong-tay').addEventListener('input', e => { const v = Number(e.target.value); if (e.target.value !== '' && v >= 0 && v < 360) { D.huong = v; D.bo = []; tinh(); } });
+  $('tk-huong-tay').addEventListener('input', e => { const v = Number(e.target.value); if (e.target.value !== '' && v >= 0 && v < 360) { D.huong = v; xepLai(); } });
   $('tk-luu').onclick = luuMai;
-  $('tk-lay-lai').onclick = () => { if (D) { D.bo = []; tinh(); } };
+  $('tk-lay-lai').onclick = () => { if (D) { D.muc = 'kin'; xepLai(); } };
+  $('tk-muc').onchange = e => { D.muc = e.target.value; xepLai(); };
+  $('tk-cao').addEventListener('input', e => { if (D && e.target.checkValidity()) { D.cao_mai = e.target.value === '' ? '' : Number(e.target.value); tinh(); } });
+  $('tk-vat-lieu').onchange = e => { D.vat_lieu = e.target.value; tinh(); };
+  $('tk-phong').onchange = e => { D.phong = e.target.value; tinh(); };
+  $('tk-ap-tc').onclick = () => { D.co_tc = true; xepLai(); };
+  $('tk-kich').addEventListener('change', e => { const k = e.target.dataset.canh; if (k != null) doiCanh(Number(k), e.target.value); });
+  $('tk-vat').addEventListener('change', e => {
+    const k = e.target.dataset.vat;
+    if (k == null) return;
+    const v = e.target.value;
+    D.vat_tt[k] = { loai: 'khac', cao: '', ...D.vat_tt[k], ...(e.target.matches('select') ? { loai: v } : { cao: v === '' || !e.target.checkValidity() ? '' : Number(v) }) };
+    xepLai();
+  });
+  $('tk-vat').addEventListener('click', e => { const k = e.target.dataset.xoa; if (k != null) xoaVat(Number(k)); });
+  $('tk-goi-y').addEventListener('click', e => {
+    const c = e.target.dataset.gy;
+    if (c === 'bo') { D.goi_y = []; veDang(); oMai(); }
+    else if (c) nhanGoiY(D.goi_y.map((v, i) => c === 'het' || !v.toi ? i : -1).filter(i => i >= 0));
+  });
+  document.addEventListener('doi-tieu-chuan', () => { if (D?.dong && D.co_tc) { if (D.tc?.loai !== tcHienTai().loai) D.canh = null; xepLai(); } });
   $('tk-bo-mai').onclick = () => { if (D?.sua != null) { S.ds_mai.splice(D.sua, 1); D = null; doi(); veLuu(); veDang(); huongDan(); oMai(); } };
   document.addEventListener('paste', async e => {
     const f = [...(e.clipboardData?.files || [])].find(x => x.type.startsWith('image/'));

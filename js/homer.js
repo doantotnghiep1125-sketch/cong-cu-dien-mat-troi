@@ -15,12 +15,14 @@ let thuMuc = null, quyen = false, hen = null, dangDoc = false, luot = 0;
 
 // ---------- Điều kiện ----------
 export const maiDung = () => S.ds_mai.filter(m => m.dung !== false);
-export const kwpMai = () => maiDung().reduce((a, m) => a + (m.kwp || 0), 0);
+/** Sức chứa của một mái: phần được phép đặt tấm, có thể lớn hơn số tấm đang xếp vừa đủ công suất. */
+export const kwpMotMai = m => m.kwp_max ?? m.kwp ?? 0;
+export const kwpMai = () => maiDung().reduce((a, m) => a + kwpMotMai(m), 0);
 export const kwpToiDa = () => H().kwp_tay > 0 ? H().kwp_tay : kwpMai();
 const dieuKien = () => [
   ['Dữ liệu phụ tải 8760 giờ', TAI ? `${so(TAI.nam)} kWh/năm, đỉnh ${gon(TAI.dinh)} kW` : '', 'dien', 'Nhập ở tab 1'],
   ['Vị trí lắp đặt pin', S.toa_do ? `${S.toa_do.vi.toFixed(5)}, ${S.toa_do.kinh.toFixed(5)}${maiDung().length ? `, ${maiDung().length} mặt mái` : ''}` : '', 'mai', 'Tìm vị trí ở tab 4'],
-  ['Công suất tối đa có thể lắp', kwpToiDa() > 0 ? `${gon(kwpToiDa())} kWp${H().kwp_tay > 0 ? ' (nhập tay)' : ` (${so(maiDung().reduce((a, m) => a + m.tam, 0))} tấm trên mái)`}` : '', 'mai', 'Vẽ mái ở tab 4'],
+  ['Công suất tối đa có thể lắp', kwpToiDa() > 0 ? `${gon(kwpToiDa())} kWp${H().kwp_tay > 0 ? ' (nhập tay)' : ` (${so(maiDung().reduce((a, m) => a + (m.tam_max ?? m.tam), 0))} tấm trên mái)`}` : '', 'mai', 'Vẽ mái ở tab 4'],
 ];
 export const duDieuKien = () => dieuKien().every(d => d[1]);
 
@@ -50,7 +52,7 @@ function bangNhap() {
     ['Tấm pin (PV)', null],
     ['Search Space PV (kW)', `${buocPv(max).join('; ')} (tối đa ${gon(max)} kWp theo sức chứa mái)`],
     ['Tấm pin dùng', `${p.ten}, ${gon(p.w)} Wp${p.hieu_suat ? `, hiệu suất ${gon(p.hieu_suat)}%` : ''}`],
-    ...maiDung().map(m => [`Mái "${m.ten}"`, `nghiêng ${gon(m.kieu === 'bang' ? m.nghieng_tam : m.nghieng)}°, azimuth ${so(m.homer)}°, tối đa ${so(m.tam)} tấm = ${gon(m.kwp)} kWp`]),
+    ...maiDung().map(m => [`Mái "${m.ten}"`, `nghiêng ${gon(m.kieu === 'bang' ? m.nghieng_tam : m.nghieng)}°, azimuth ${so(m.homer)}°, tối đa ${so(m.tam_max ?? m.tam)} tấm = ${gon(kwpMotMai(m))} kWp`]),
     ...(D ? [
       ['Góc nghiêng, azimuth trong file .homer', `${gon(D.nghieng)}°, ${D.huong == null ? 'mặc định' : gon(D.huong) + '°'}${D.mai.length > 1 ? ' (trung bình các mặt mái theo kWp)' : ''}`],
       ['Chi phí PV (chưa gồm inverter)', chiPhi('pv', 'kW')],
