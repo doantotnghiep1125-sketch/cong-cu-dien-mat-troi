@@ -1,6 +1,6 @@
 """Các việc xử lý của công cụ, dùng chung cho máy chủ (may_chu.py) và bản chạy trong trình duyệt (trinh_duyet.py).
 
-Mỗi việc nhận dữ liệu gửi lên (file hoặc JSON) và trả về JSON hoặc file Excel.
+Mỗi việc nhận dữ liệu gửi lên (file hoặc JSON) và trả về JSON hoặc file (Excel, dự án HOMER).
 Thư viện nặng (OpenCV, shapely, pdfplumber) chỉ được nạp khi cần, để trình duyệt mở trang nhanh.
 """
 import io
@@ -12,7 +12,7 @@ from collections import OrderedDict
 from datetime import date
 from pathlib import Path
 
-from . import ban_do, du_lieu_tho, he_thong, tai_8760
+from . import ban_do, du_lieu_tho, he_thong, homer, ket_qua_homer, khao_sat, tai_8760
 
 GOC = Path(__file__).resolve().parent.parent
 KHOA_DOC = threading.Lock()              # OCR chỉ chạy từng file một
@@ -120,10 +120,11 @@ def danh_muc():
             "loai_datasheet": list(datasheet.MAU)}
 
 
-NHAN_FILE = {"/api/hoa-don": _hoa_don, "/api/mai/anh": _nhan_anh, "/api/datasheet": _datasheet, "/api/du-lieu-tho": du_lieu_tho.doc}
+NHAN_FILE = {"/api/hoa-don": _hoa_don, "/api/mai/anh": _nhan_anh, "/api/datasheet": _datasheet, "/api/du-lieu-tho": du_lieu_tho.doc, "/api/homer/doc": ket_qua_homer.doc}
 CO_LOAI = ("/api/datasheet", "/api/du-lieu-tho")         # hai việc này nhận thêm tham số "loại"
 NHAN_JSON = {"/api/hoa-don/kiem-tra": _kiem_tra_hoa_don, "/api/datasheet/kiem-tra": _kiem_tra_datasheet, "/api/tinh": he_thong.tinh, "/api/mai/khoanh": _khoanh,
-             "/api/mai/tinh": he_thong.mai, "/api/bo-tri": he_thong.bo_tri, "/api/excel": _excel, "/api/tai-8760": he_thong.tai_homer, "/api/ban-do": ban_do.tim}
+             "/api/mai/tinh": he_thong.mai, "/api/bo-tri": he_thong.bo_tri, "/api/excel": _excel, "/api/tai-8760": he_thong.tai_homer, "/api/ban-do": ban_do.tim,
+             "/api/homer": homer.tao, "/api/homer/luoi": homer.mo_ta_luoi, "/api/homer/bao-cao": ket_qua_homer.bao_cao, "/api/khao-sat": khao_sat.luu}
 
 
 def json_bytes(kq):

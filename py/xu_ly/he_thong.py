@@ -251,26 +251,59 @@ def _diem(ds):
     return [(float(a), float(b)) for a, b in ds]
 
 
+def khoang_hang(vi_do, cao_m):
+    """Khoảng hở giữa hai hàng khung nghiêng (m) để hàng trước không che hàng sau từ 9 giờ đến 15 giờ ngày Đông chí.
+
+    cao_m: chiều cao mép trên của tấm so với mép dưới (chiều dài theo dốc × sin góc nghiêng).
+    """
+    if cao_m <= 0:
+        return 0.0
+    phi, delta, h = math.radians(abs(vi_do)), math.radians(-23.45), math.radians(45)
+    sin_a = math.sin(phi) * math.sin(delta) + math.cos(phi) * math.cos(delta) * math.cos(h)
+    a = math.asin(max(0.05, min(1.0, sin_a)))
+    cos_g = (sin_a * math.sin(phi) - math.sin(delta)) / (math.cos(a) * math.cos(phi))
+    return cao_m / math.tan(a) * max(0.0, min(1.0, cos_g))
+
+
 def tinh_mot_mai(m, tam):
-    """m: mái khoanh trên ảnh (dinh, vat_can, mpp) hoặc mái nhập tay (dai, rong). Trả về (kết quả diện tích, số tấm, kWp, danh sách tấm)."""
+    """m: mái vẽ trên bản đồ hoặc khoanh trên ảnh (dinh, vat_can, mpp) hoặc mái nhập tay (dai, rong).
+
+    Mái vẽ trên bản đồ có thêm: huong (hướng tấm, độ từ Bắc), kieu ("doc": áp theo mái dốc, "bang": khung nghiêng trên mái bằng),
+    nghieng_tam, khe, khe_hang, doc (tấm dựng dọc), bo (số thứ tự các tấm người dùng bỏ đi).
+    Trả về (kết quả diện tích, số tấm dùng, kWp, mọi tấm theo thứ tự rắn bò, (đỉnh, vật cản, mpp), tập tấm bỏ).
+    """
     if m.get("dinh"):
         dinh, vc, mpp, nghieng = _diem(m["dinh"]), [_diem(v) for v in m.get("vat_can", [])], so(m, "mpp", 0.1, 1e-5, 100), so(m, "nghieng", 0, 0, 70)
     else:                     # kích thước đo trên mặt mái nên không cần chia cos độ nghiêng
         d, r = so(m, "dai", 10, 0.5, 2000), so(m, "rong", 5, 0.5, 2000)
         dinh, vc, mpp, nghieng = [(0, 0), (d, 0), (d, r), (0, r)], [], 1.0, 0.0
     noc_dai = m.get("noc", "dai") == "dai" if m.get("dinh") else so(m, "dai", 10) >= so(m, "rong", 5)
-    kq = mai_nha.tinh_mai(dinh, mpp, nghieng, vc, so(m, "lui_bien", 0.3, 0, 20))
-    n, kwp, ds = mai_nha.xep_pin(kq, so(tam, "dai", 2278, 300, 4000) / 1000, so(tam, "rong", 1134, 300, 4000) / 1000, so(tam, "w", 550, 50, 1500), nghieng, noc_dai,
-                                 tam.get("doc", True), hang_moi_cum=int(so(m, "hang", 0, 0, 100)))
-    return kq, n, kwp, ds, (dinh, vc, mpp)
+    bang = m.get("kieu") == "bang"
+    nghieng_tam = so(m, "nghieng_tam", 10, 0, 60) if bang else nghieng
+    kq = mai_nha.tinh_mai(dinh, mpp, 0.0 if bang else nghieng, vc, so(m, "lui_bien", 0.3, 0, 20))
+    goc = None if m.get("huong") in (None, "") else (-so(m, "huong", 180, -360, 720)) % 180
+    doc = bool(m["doc"]) if "doc" in m else tam.get("doc", True)
+    dai, rong = so(tam, "dai", 2278, 300, 4000) / 1000, so(tam, "rong", 1134, 300, 4000) / 1000
+    khe = so(m, "khe", 0.02, 0, 2)
+    khe_hang = None
+    if m.get("khe_hang") not in (None, ""):
+        khe_hang = so(m, "khe_hang", 0, 0, 20)
+    elif bang:
+        khe_hang = max(khe, khoang_hang(so(m, "vi_do", 16, -80, 80), (dai if doc else rong) * math.sin(math.radians(nghieng_tam))))
+    _, _, ds = mai_nha.xep_pin(kq, dai, rong, so(tam, "w", 550, 50, 1500), nghieng_tam, noc_dai, doc,
+                               khe=khe, hang_moi_cum=int(so(m, "hang", 0, 0, 100)), goc=goc, khe_hang=khe_hang)
+    bo = {int(i) for i in m.get("bo", []) if isinstance(i, (int, float)) and 0 <= i < len(ds)} if isinstance(m.get("bo"), list) else set()
+    n = len(ds) - len(bo)
+    kq["khe_hang"] = khe_hang
+    return kq, n, n * so(tam, "w", 550, 50, 1500) / 1000, ds, (dinh, vc, mpp), bo
 
 
 def mai(y):
-    kq, n, kwp, ds, (dinh, _, mpp) = tinh_mot_mai(y, y["tam"])
+    kq, n, kwp, ds, (dinh, _, mpp), bo = tinh_mot_mai(y, y["tam"])
     bac = so(y, "bac", 0, -360, 360)
-    return {"mai_m2": kq["mai_m2"], "dung_duoc_m2": kq["dung_duoc_m2"], "tam": n, "kwp": kwp,
+    return {"mai_m2": kq["mai_m2"], "dung_duoc_m2": kq["dung_duoc_m2"], "tam": n, "kwp": kwp, "tong_o": len(ds), "khe_hang": kq["khe_hang"],
             "huong": [dict(tu_bac=h, homer=mai_nha.homer_azimuth(h)) for h in mai_nha.huong_mai(dinh, bac, y.get("noc", "dai") == "dai")],
-            "o": [[[x / mpp, -v / mpp] for x, v in p.exterior.coords[:4]] for p in ds]}
+            "o": [[[x / mpp, -v / mpp] for x, v in p.exterior.coords[:4]] for p in ds], "bo": sorted(bo)}
 
 
 def chia_day(n, toi_da):
@@ -281,29 +314,235 @@ def chia_day(n, toi_da):
     return [n // k + (i < n % k) for i in range(k)]
 
 
+# ---------------------------------------------------------------- Chia chuỗi và MPPT (cách tính như Huawei SmartDesign)
+def _so_hoac(d, k, mac_dinh, tu=-1e9, den=1e9):
+    v = so(d, k, None, tu, den)
+    return mac_dinh if v is None else v
+
+
+def gioi_han_chuoi(tam, inv, t_min=10.0, t_max=70.0):
+    """Số tấm mỗi chuỗi nhỏ nhất, lớn nhất và số chuỗi mỗi MPPT theo dòng điện cho một model inverter.
+
+    Voc tăng khi trời lạnh: Voc(t_min) × số tấm phải nhỏ hơn điện áp DC tối đa của inverter.
+    Vmp giảm khi tấm nóng: Vmp(t_max) × số tấm phải lớn hơn điện áp MPPT thấp nhất và điện áp khởi động.
+    Vmp lúc lạnh × số tấm không nên vượt điện áp MPPT cao nhất.
+    """
+    voc, vmp = so(tam, "voc", 49.5, 1, 200), so(tam, "vmp", 41.5, 1, 200)
+    imp = _so_hoac(tam, "imp", None, 0.1, 100) or so(tam, "w", 550, 50, 1500) / vmp
+    isc = _so_hoac(tam, "isc", None, 0.1, 100) or imp * 1.06
+    kv, kp = _so_hoac(tam, "he_so_voc", -0.26, -1, 0), _so_hoac(tam, "he_so_vmp", -0.30, -1, 0)
+    voc_lanh = voc * (1 + kv / 100 * (t_min - 25))
+    vmp_nong = vmp * (1 + kp / 100 * (t_max - 25))
+    vmp_lanh = vmp * (1 + kp / 100 * (t_min - 25))
+    vdc = so(inv, "vdc", 1100, 50, 2000)
+    tu, den = so(inv, "mppt_tu", 200, 0, 2000), so(inv, "mppt_den", vdc, 10, 2000)
+    khoi = so(inv, "v_khoi_dong", 0, 0, 2000)
+    lmax = int(min(vdc / voc_lanh, den / vmp_lanh) + 1e-9)
+    lmin = max(1, math.ceil(max(tu, khoi) / vmp_nong - 1e-9))
+    day = int(so(inv, "day", 1, 1, 20))
+    imax, isc_max = _so_hoac(inv, "imax", None, 0.1, 1000), _so_hoac(inv, "isc_max", None, 0.1, 1000)
+    theo_dong = day
+    if imax:
+        theo_dong = min(theo_dong, int(imax / imp + 1e-9))
+    if isc_max:
+        theo_dong = min(theo_dong, int(isc_max / isc + 1e-9))
+    return {"voc": voc, "vmp": vmp, "imp": imp, "isc": isc, "voc_lanh": voc_lanh, "vmp_nong": vmp_nong, "vmp_lanh": vmp_lanh,
+            "vdc": vdc, "mppt_tu": tu, "mppt_den": den, "v_khoi_dong": khoi, "lmin": lmin, "lmax": lmax, "day": day,
+            "chuoi_moi_mppt": max(1, theo_dong), "qua_dong": theo_dong < 1, "imax": imax, "isc_max": isc_max}
+
+
+def _do_dai_chuoi(n, lmin, lmax, co_dinh=0):
+    """Các chuỗi cho n tấm cùng hướng: ít chuỗi nhất, dài gần bằng nhau (chênh nhau tối đa một tấm), dùng hết tấm nếu được."""
+    if co_dinh:
+        return [co_dinh] * (n // co_dinh)
+    if n < lmin or lmax < lmin:
+        return []
+    k = math.ceil(n / lmax)
+    if n >= k * lmin:
+        return [n // k + (i < n % k) for i in range(k)]
+    k = n // lmin
+    return [lmax] * k if k * lmax <= n else [n // k + (i < n % k) for i in range(k)]
+
+
+def chia_chuoi(nhom, cac_inv, tam, t_min=10.0, t_max=70.0, co_dinh=0, dc_ac_max=1.3):
+    """Chia chuỗi và gán vào MPPT như Huawei SmartDesign.
+
+    nhom: [{"ten", "n"}] mỗi nhóm là các tấm cùng hướng, cùng độ nghiêng (đã xếp theo thứ tự đi dây).
+    cac_inv: [{"ten", "sl", "kw", "mppt", "day", "vdc", "mppt_tu", "mppt_den", "v_khoi_dong", "imax", "isc_max"}].
+    Quy tắc: chuỗi cùng một MPPT phải cùng số tấm và cùng hướng; các inverter được chia đều theo tỷ lệ DC/AC;
+    MPPT còn trống thì tách bớt để mỗi MPPT ít chuỗi hơn (dòng nhỏ hơn, ít ảnh hưởng nhau khi bị che).
+    """
+    w = so(tam, "w", 550, 50, 1500)
+    may, gh = [], []
+    for v in cac_inv:
+        g = gioi_han_chuoi(tam, v, t_min, t_max)
+        gh.append({"ten": str(v.get("ten", ""))[:80], **g})
+        for _ in range(int(so(v, "sl", 1, 1, 1000))):
+            may.append({"so": len(may) + 1, "ten": str(v.get("ten", ""))[:80], "kw": so(v, "kw", 5, 0.1, 10000), "mppt": int(so(v, "mppt", 2, 1, 64)),
+                        "gh": g, "dung": [], "dc": 0.0})
+    canh_bao = []
+    if not may:
+        return {"gioi_han": [], "chuoi": [], "may": [], "khong_dau": [x["n"] for x in nhom], "canh_bao": ["Chưa chọn inverter ở tab 3."], "lmin": 0, "lmax": 0}
+    lmin, lmax = max(g["lmin"] for g in gh), min(g["lmax"] for g in gh)
+    p = min(g["chuoi_moi_mppt"] for g in gh)
+    if co_dinh and not lmin <= co_dinh <= lmax:
+        canh_bao.append(f"Số tấm mỗi chuỗi đặt tay ({co_dinh}) nằm ngoài khoảng cho phép {lmin} đến {lmax} tấm.")
+    if lmin > lmax:
+        canh_bao.append(f"Tấm pin này không hợp với inverter đã chọn: cần ít nhất {lmin} tấm mỗi chuỗi để đủ điện áp MPPT, "
+                        f"nhưng nhiều nhất chỉ {lmax} tấm để không vượt điện áp DC tối đa. Hãy chọn inverter khác.")
+    if any(g["qua_dong"] for g in gh):
+        canh_bao.append("Dòng của một chuỗi đã lớn hơn dòng vào tối đa của MPPT. Inverter sẽ cắt bớt công suất; nên chọn inverter có dòng vào lớn hơn.")
+
+    # 1. Chia chuỗi trong từng nhóm cùng hướng
+    chuoi, khong_dau = [], []
+    for gi, g in enumerate(nhom):
+        dd = sorted(_do_dai_chuoi(int(g["n"]), lmin, lmax, co_dinh), reverse=True)
+        bat_dau = 0
+        for L in dd:
+            chuoi.append({"id": len(chuoi), "nhom": gi, "tam": L, "tu": bat_dau, "kw": L * w / 1000})
+            bat_dau += L
+        khong_dau.append(int(g["n"]) - bat_dau)
+        if int(g["n"]) - bat_dau:
+            canh_bao.append(f"{g['ten']}: {int(g['n']) - bat_dau} tấm chưa đấu được vào chuỗi nào (một chuỗi cần {lmin} đến {lmax} tấm). "
+                            "Hãy bỏ bớt các tấm này ở tab 4 hoặc thêm tấm cho đủ một chuỗi.")
+
+    # 2. Gom chuỗi cùng nhóm, cùng số tấm thành từng phần cho một MPPT (tối đa p chuỗi)
+    loai = {}
+    for c in chuoi:
+        loai.setdefault((c["nhom"], c["tam"]), []).append(c)
+    phan = []
+    for ds in loai.values():
+        for i in range(0, len(ds), p):
+            phan.append(ds[i:i + p])
+    trong = sum(m["mppt"] for m in may) - len(phan)
+    while trong > 0:                 # còn MPPT trống: tách phần nhiều chuỗi nhất
+        lon = max(phan, key=len)
+        if len(lon) < 2:
+            break
+        phan.remove(lon)
+        phan += [lon[:len(lon) // 2 + len(lon) % 2], lon[len(lon) // 2 + len(lon) % 2:]]
+        trong -= 1
+
+    # 3. Gán từng phần vào inverter đang có tỷ lệ DC/AC thấp nhất và còn MPPT trống
+    for ph in sorted(phan, key=lambda x: (-sum(c["kw"] for c in x), x[0]["id"])):
+        kw = sum(c["kw"] for c in ph)
+        con = [m for m in may if len(m["dung"]) < m["mppt"]]
+        if not con:
+            for c in ph:
+                c["thua"] = True
+            continue
+        m = min(con, key=lambda m: ((m["dc"] + kw) / m["kw"], m["so"]))
+        m["dung"].append(ph)
+        m["dc"] += kw
+    thua = [c for c in chuoi if c.get("thua")]
+    if thua:
+        canh_bao.append(f"Còn {len(thua)} chuỗi ({sum(c['tam'] for c in thua)} tấm) không còn MPPT để đấu. Hãy thêm inverter hoặc chọn loại nhiều MPPT hơn.")
+
+    # 4. Đánh số như Huawei: inverter N, MPPT, đầu vào PV
+    ra_may = []
+    for m in may:
+        m["dung"].sort(key=lambda ph: (ph[0]["nhom"], ph[0]["tu"]))
+        dsm = []
+        for k, ph in enumerate(m["dung"]):
+            for j, c in enumerate(ph):
+                pv = k * m["gh"]["day"] + j + 1
+                c.update(may=m["so"], mppt=k + 1, pv=pv, nhan=f"N{m['so']}-PV{pv}" if len(may) > 1 else f"PV{pv}")
+            L = ph[0]["tam"]
+            dsm.append({"so": k + 1, "chuoi": [c["id"] for c in ph], "tam": L, "so_chuoi": len(ph), "nhom": ph[0]["nhom"],
+                        "voc": L * m["gh"]["voc_lanh"], "vmp": L * m["gh"]["vmp"], "vmp_nong": L * m["gh"]["vmp_nong"],
+                        "imp": len(ph) * m["gh"]["imp"], "isc": len(ph) * m["gh"]["isc"], "kw": sum(c["kw"] for c in ph)})
+        ty_le = m["dc"] / m["kw"]
+        if ty_le > dc_ac_max + 1e-9:
+            canh_bao.append(f"Inverter {m['so']} ({m['ten']}): dàn pin {m['dc']:.2f} kWp gấp {ty_le:.2f} lần công suất AC, vượt mức {dc_ac_max:g}.")
+        ra_may.append({"so": m["so"], "ten": m["ten"], "kw": m["kw"], "dc": m["dc"], "ty_le": ty_le, "so_mppt": m["mppt"], "mppt": dsm})
+    for c in chuoi:
+        c["voc"], c["vmp"] = c["tam"] * may[0]["gh"]["voc_lanh"], c["tam"] * may[0]["gh"]["vmp"]
+        c.setdefault("nhan", f"Chuỗi {c['id'] + 1}")
+    return {"gioi_han": gh, "lmin": lmin, "lmax": lmax, "chuoi_moi_mppt": p, "chuoi": chuoi, "may": ra_may, "khong_dau": khong_dau, "canh_bao": canh_bao}
+
+
+def _huong_mai(m):
+    """(hướng độ từ Bắc, độ nghiêng của tấm) để gom các mái cùng hướng vào một nhóm chuỗi; None nếu không rõ."""
+    if m.get("huong") not in (None, ""):
+        h = so(m, "huong", 180, -360, 720) % 360
+    elif m.get("homer") not in (None, ""):
+        h = (so(m, "homer", 0, -360, 360) + 180) % 360
+    else:
+        return None
+    t = so(m, "nghieng_tam", 10, 0, 60) if m.get("kieu") == "bang" else so(m, "nghieng", 0, 0, 70)
+    return round(h / 5) * 5 % 360, round(t / 2) * 2
+
+
 def bo_tri(y):
-    """Xếp số tấm cần lắp lên các mái, rồi chia dây. Mỗi dây chỉ nằm trên một mái vì các mái khác hướng nhau."""
-    con, tam = int(so(y, "so_tam", 0, 0, 2_000_000)), y["tam"]
-    toi_da, so_day_max = int(so(y, "tam_moi_day", 10, 1, 100)), int(so(y, "mppt", 2, 1, 10000) * so(y, "day_moi_mppt", 1, 1, 100))
-    can, cac_mai, day = con, [], []
-    xep = [tinh_mot_mai(m, tam) for m in y.get("mai", [])]
-    cho = [x[1] for x in xep]
-    tong_cho, phan, con_mai = sum(cho), [0] * len(xep), set(range(len(xep)))
-    while con and con_mai:           # mái nhỏ nhất chứa đủ phần còn lại; không có thì mái lớn nhất, để ít dây ngắn
-        vua = [i for i in con_mai if cho[i] >= con]
-        i = min(vua, key=cho.__getitem__) if vua else max(con_mai, key=cho.__getitem__)
-        phan[i] = min(con, cho[i])
-        con -= phan[i]
-        con_mai.discard(i)
-    for i, (m, (kq, n, _, ds, _)) in enumerate(zip(y.get("mai", []), xep)):
+    """Lấy các tấm đã bố trí trên các mái, chia chuỗi và gán vào MPPT của inverter.
+
+    theo = "bo_tri": đấu mọi tấm đang giữ trên mái (mặc định); "so_tam": chỉ xếp đúng số tấm của tab 2, lấp mái nhỏ vừa đủ trước.
+    Không gửi "inv" thì dùng cách cũ: mppt, day_moi_mppt, tam_moi_day.
+    """
+    tam = y["tam"]
+    cac_mai = y.get("mai", [])
+    xep = [tinh_mot_mai(m, tam) for m in cac_mai]
+    giu = [[i for i in range(len(x[3])) if i not in x[5]] for x in xep]
+    cho = [len(g) for g in giu]
+    tong_cho = sum(cho)
+    if y.get("theo") == "bo_tri":
+        can = tong_cho
+        phan = cho[:]
+    else:
+        can = con = int(so(y, "so_tam", 0, 0, 2_000_000))
+        phan, con_mai = [0] * len(xep), set(range(len(xep)))
+        while con and con_mai:           # mái nhỏ nhất chứa đủ phần còn lại; không có thì mái lớn nhất, để ít dây ngắn
+            vua = [i for i in con_mai if cho[i] >= con]
+            i = min(vua, key=cho.__getitem__) if vua else max(con_mai, key=cho.__getitem__)
+            phan[i] = min(con, cho[i])
+            con -= phan[i]
+            con_mai.discard(i)
+
+    # Gom mái cùng hướng, cùng độ nghiêng: chuỗi được đi qua nhiều mái như vậy
+    nhom, cua_nhom = [], {}
+    for i, m in enumerate(cac_mai):
+        if not phan[i]:
+            continue
+        k = _huong_mai(m)
+        k = ("mai", i) if k is None else k
+        if k not in cua_nhom:
+            cua_nhom[k] = len(nhom)
+            nhom.append({"ten": [], "mai": [], "n": 0})
+        g = nhom[cua_nhom[k]]
+        g["ten"].append(str(m.get("ten") or f"Mái {i + 1}")[:80])
+        g["mai"].append(i)
+        g["n"] += phan[i]
+    for g in nhom:
+        g["ten"] = ", ".join(g["ten"])
+
+    if isinstance(y.get("inv"), list):
+        cac_inv = y["inv"]
+    else:                               # cách cũ: chỉ biết số MPPT, số dây và số tấm tối đa mỗi dây
+        toi_da = int(so(y, "tam_moi_day", 10, 1, 100))
+        voc = so(tam, "voc", 49.5, 1, 200)
+        cac_inv = [{"ten": "Inverter", "sl": 1, "kw": 1e6, "mppt": int(so(y, "mppt", 2, 1, 10000)), "day": int(so(y, "day_moi_mppt", 1, 1, 100)),
+                    "vdc": (toi_da + 0.5) * voc * 1.0001, "mppt_tu": 0, "mppt_den": 1e5}]
+        tam = {**tam, "he_so_voc": 0, "voc": voc}
+    t_min, t_max = so(y, "t_min", 10, -40, 40), so(y, "t_max", 70, 20, 100)
+    kq = chia_chuoi(nhom, cac_inv, tam, t_min, t_max, int(so(y, "tam_moi_chuoi", 0, 0, 100)), so(y, "dc_ac_max", 1.3, 0.5, 3))
+
+    # Tấm nào thuộc chuỗi nào: đi theo thứ tự rắn bò, hết mái này sang mái kế tiếp trong cùng nhóm
+    cua_tam = {}
+    for c in kq["chuoi"]:
+        g = nhom[c["nhom"]]
+        thu_tu = [(i, j) for i in g["mai"] for j in giu[i][:phan[i]]]
+        for t in thu_tu[c["tu"]:c["tu"] + c["tam"]]:
+            cua_tam[t] = c["id"]
+    ra_mai = []
+    for i, (m, (kq_mai, n, _, ds, _, _)) in enumerate(zip(cac_mai, xep)):
         dat = phan[i]
-        chia = chia_day(dat, toi_da)
-        so_hieu = [len(day) + j for j, d in enumerate(chia) for _ in range(d)]
-        day += [dict(mai=i, tam=d) for d in chia]
-        x0, y0, x1, y1 = kq["_mai"].bounds
-        ngoai = [[a - x0, y1 - b] for a, b in kq["_mai"].exterior.coords[:-1]]
-        cac_mai.append({"ten": str(m.get("ten") or f"Mái {i + 1}")[:80], "rong": x1 - x0, "cao": y1 - y0, "dinh": ngoai, "cho": n, "dat": dat,
-                        "vat_can": [[[a - x0, y1 - b] for a, b in mai_nha._da_giac(_diem(v), so(m, "mpp", 0.1, 1e-5, 100)).exterior.coords[:-1]] for v in m.get("vat_can", [])],
-                        "o": [dict(d=[[round(a - x0, 3), round(y1 - b, 3)] for a, b in p.exterior.coords[:4]], day=s) for p, s in zip(ds[:dat], so_hieu)]})
-    return {"mai": cac_mai, "day": day, "toi_da_day": so_day_max, "can": can, "thieu": con, "tong_cho": tong_cho, "vuot_day": len(day) > so_day_max,
-            "day_ngan": [j + 1 for j, d in enumerate(day) if d["tam"] < max(2, toi_da * 0.4)]}
+        x0, y0, x1, y1 = kq_mai["_mai"].bounds
+        ngoai = [[a - x0, y1 - b] for a, b in kq_mai["_mai"].exterior.coords[:-1]]
+        ra_mai.append({"ten": str(m.get("ten") or f"Mái {i + 1}")[:80], "rong": x1 - x0, "cao": y1 - y0, "dinh": ngoai, "cho": cho[i], "dat": dat,
+                       "vat_can": [[[a - x0, y1 - b] for a, b in mai_nha._da_giac(_diem(v), so(m, "mpp", 0.1, 1e-5, 100)).exterior.coords[:-1]] for v in m.get("vat_can", [])],
+                       "o": [dict(d=[[round(a - x0, 3), round(y1 - b, 3)] for a, b in ds[j].exterior.coords[:4]], day=cua_tam.get((i, j))) for j in giu[i][:dat]]})
+    day = [dict(mai=nhom[c["nhom"]]["mai"][0], nhom=c["nhom"], tam=c["tam"], nhan=c.get("nhan"), may=c.get("may"), mppt=c.get("mppt")) for c in kq["chuoi"]]
+    so_day_max = sum(int(so(v, "sl", 1, 1, 1000)) * int(so(v, "mppt", 2, 1, 64)) * int(so(v, "day", 1, 1, 20)) for v in cac_inv)
+    return {**kq, "mai": ra_mai, "nhom": nhom, "day": day, "toi_da_day": so_day_max, "can": can, "tong_cho": tong_cho,
+            "thieu": max(0, can - sum(phan)), "vuot_day": any(c.get("thua") for c in kq["chuoi"]),
+            "day_ngan": []}
