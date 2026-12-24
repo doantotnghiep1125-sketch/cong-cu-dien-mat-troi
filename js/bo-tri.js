@@ -176,7 +176,7 @@ export function khoiTao() {
   });
   $('bt-inv').addEventListener('click', e => { const ma = e.target.dataset.lai; if (ma) { delete S.dien_inv[ma]; luu(); ve(); } });
   $('bt-mai-luu').addEventListener('change', e => { S.ds_mai[e.target.dataset.i].dung = e.target.checked; luu(); tinh(); });
-  $('bt-them').onclick = () => { S.mai_tay.push({ ten: 'Mái ' + (S.ds_mai.length + S.mai_tay.length + 1), dai: 10, rong: 6, tc: tcHienTai() }); luu(); veMaiTay(); tinh(); };
+  $('bt-them').onclick = () => { S.mai_tay.push({ ten: 'Mái ' + (S.ds_mai.length + S.mai_tay.length + 1), dai: 12, rong: 8, tc: tcHienTai() }); luu(); veMaiTay(); tinh(); };
   $('bt-mai-tay').addEventListener('input', e => {
     const { i, k } = e.target.dataset, v = k === 'ten' ? e.target.value : Number(e.target.value);
     if (k !== 'ten' && !(v >= .5)) return;

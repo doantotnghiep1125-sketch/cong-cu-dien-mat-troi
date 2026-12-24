@@ -1,5 +1,5 @@
 // Tab 4: diện tích mái từ ảnh vệ tinh
-import { $, S, KQ, esc, so, gon, goi, guiFile, tamPin, the, canhBao, tuyChon, taiExcel, doi, khiCoKetQua } from './chung.js';
+import { $, S, KQ, esc, so, gon, goi, guiFile, dauXep, tamPin, the, canhBao, tuyChon, taiExcel, doi, khiCoKetQua } from './chung.js';
 import { MAU_CANH, bangExcelTieuChuan, bangKiem, chonCanh, chonVat, tcHienTai, tenTc, tomKiem } from './tieu-chuan.js';
 
 let A = null;             // ảnh đang mở: {anh, rong, cao, img}
@@ -23,11 +23,14 @@ function ve() {
   const c = $('mai-anh'), x = c.getContext('2d'), net = Math.max(2, Math.max(A.rong, A.cao) / 450);
   x.drawImage(A.img, 0, 0);
   if (kq) {
+    if (kq.loi) { x.fillStyle = 'rgba(165,214,167,.6)'; for (const v of kq.loi) { x.beginPath(); for (const r of v) { r.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); } x.fill('evenodd'); } }
     x.lineWidth = Math.max(1, net / 3);
-    x.fillStyle = 'rgba(20,60,150,.62)'; x.strokeStyle = '#c4dbff';
+    x.fillStyle = 'rgba(34,53,79,.9)'; x.strokeStyle = '#aebfd4';
     for (const o of kq.o) { x.beginPath(); o.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); x.stroke(); }
+    x.strokeStyle = '#ff8f00';
+    for (const m of kq.mang || []) { x.lineWidth = net * (m.loai === 'gom' ? 1.3 : 0.8); x.beginPath(); m.duong.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); }
   }
-  if (kq?.cam) { x.fillStyle = 'rgba(255,82,82,.28)'; for (const v of kq.cam) { x.beginPath(); for (const r of v) { r.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); } x.fill('evenodd'); } }
+  if (kq?.cam) { x.fillStyle = 'rgba(255,82,82,.13)'; for (const v of kq.cam) { x.beginPath(); for (const r of v) { r.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); } x.fill('evenodd'); } }
   const duong = (d, mau, kin) => {
     x.strokeStyle = x.fillStyle = mau; x.lineWidth = net;
     x.beginPath(); d.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); if (kin) x.closePath(); x.stroke();
@@ -112,30 +115,36 @@ export function veDanhSach() {
 
 /** Đổi model tấm pin thì tính lại sức chứa của các mái đã lưu. */
 async function tinhLaiMaiDaLuu() {
-  const p = tamPin(), dau = [p.ma, p.dai, p.rong, p.w].join();
-  for (const m of S.ds_mai) {
+  const p = tamPin();
+  let co_doi = false;
+  for (const m of [...S.ds_mai]) {
+    const dau = dauXep(!!m.tc, p);
     if (m.theo_tam === dau) continue;
-    try { const r = await goi('mai/tinh', { ...m, bo: [], tam: p }); ghiKetQua(m, r, dau); } catch { return; }
+    try { const r = await goi('mai/tinh', { ...m, bo: [], tam: p }); ghiKetQua(m, r, dau); co_doi = true; } catch { break; }
   }
+  if (co_doi) doi();                       // bản đồ, sơ đồ chuỗi và HOMER lấy lại kết quả mới
 }
 
 /** Ghi kết quả xếp mới vào mái đã lưu. */
 function ghiKetQua(m, r, dau) {
   Object.assign(m, { tam: r.tam, kwp: r.kwp, dung_duoc_m2: r.dung_duoc_m2, bo: r.bo, theo_tam: dau });
-  if (r.kiem) Object.assign(m, { bo_tay: false, kiem: r.kiem, so_nhom: r.nhom.length, tam_max: r.tong_o, kwp_max: r.kwp_toi_da });
+  if (r.kiem) Object.assign(m, { bo_tay: false, kiem: r.kiem, mang_m: r.mang_m, so_nhom: r.nhom.length, tam_max: r.tong_o, kwp_max: r.kwp_toi_da });
 }
+/** Hai mặt dốc của cùng một mái: tách ra từ một hình vẽ, hoặc cùng diện tích và quay lưng vào nhau. */
+const haiMat = (m, n) => m.cap && m.cap === n.cap || Math.abs(Math.abs(m.homer - n.homer) - 180) < 3 && Math.abs(m.mai_m2 / n.mai_m2 - 1) < 0.03;
 /** Áp bộ tiêu chuẩn đang chọn cho mọi mái và chia số tấm ở tab 2 lần lượt vào từng mái. */
 async function xepLaiMoiMai() {
-  const p = tamPin(), dau = [p.ma, p.dai, p.rong, p.w].join(), tc = tcHienTai(), thua = [];
+  const p = tamPin(), dau = dauXep(true, p), tc = tcHienTai(), thua = [];
   let con = KQ.r && !KQ.r.trong ? KQ.r.tam : null, ghi = 'Đã xếp lại các mái.';
   $('mai-xep-lai').disabled = true;
   try {
-    for (const m of S.ds_mai) {
+    for (const [i, m] of S.ds_mai.entries()) {
       if (m.dung === false) continue;
+      const doi_mat = tc.loai === 'ci' && con > 0 && S.ds_mai.some((n, j) => j > i && n.dung !== false && haiMat(m, n));      // hai mặt của một nhà xưởng: chia đều
       if (con === 0) { m.dung = false; thua.push(m.ten); continue; }
-      const y = { ...m, tc, canh: m.tc?.loai !== tc.loai ? null : m.canh, can: con ?? 0, bo: [] };
+      const y = { ...m, tc, canh: m.tc?.loai !== tc.loai ? null : m.canh, xep: m.tc?.loai !== tc.loai ? null : m.xep, can: doi_mat ? Math.ceil(con / 2) : con ?? 0, bo: [] };
       const r = await goi('mai/tinh', { ...y, tam: p });
-      Object.assign(m, { tc, canh: y.canh, can: y.can, muc: 'can' });
+      Object.assign(m, { tc, canh: y.canh, xep: y.xep, can: y.can, muc: 'can' });
       ghiKetQua(m, r, dau);
       if (con != null) con = Math.max(0, con - r.tam);
     }
@@ -201,7 +210,7 @@ export function khoiTao() {
   $('mai-xoa').onclick = () => { dinh = []; vat = []; vat_tt = []; canh = null; vat_dang = []; capNhat(); };
   $('mai-luu').onclick = () => {
     const p = tamPin();
-    S.ds_mai.push({ ...structuredClone(hinhMai(mpp())), ten: $('mai-ten').value.trim() || 'Mái ' + (S.ds_mai.length + 1), homer: Number($('mai-huong').value), mai_m2: kq.mai_m2, dung_duoc_m2: kq.dung_duoc_m2, tam: kq.tam, kwp: kq.kwp, dung: true, theo_tam: [p.ma, p.dai, p.rong, p.w].join(), kiem: kq.kiem, so_nhom: kq.nhom?.length, tam_max: kq.tong_o, kwp_max: kq.kwp_toi_da });
+    S.ds_mai.push({ ...structuredClone(hinhMai(mpp())), ten: $('mai-ten').value.trim() || 'Mái ' + (S.ds_mai.length + 1), homer: Number($('mai-huong').value), mai_m2: kq.mai_m2, dung_duoc_m2: kq.dung_duoc_m2, tam: kq.tam, kwp: kq.kwp, dung: true, theo_tam: dauXep(true, p), mang_m: kq.mang_m, kiem: kq.kiem, so_nhom: kq.nhom?.length, tam_max: kq.tong_o, kwp_max: kq.kwp_toi_da });
     dinh = []; vat = []; vat_tt = []; canh = null; vat_dang = []; cong_cu = 'tu_dong';
     $('mai-ten').value = 'Mái ' + (S.ds_mai.length + 1);
     doi(); capNhat();

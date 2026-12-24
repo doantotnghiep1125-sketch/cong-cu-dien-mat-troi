@@ -12,7 +12,7 @@ const MAC_DINH = {
   ty_le_ngay: 40, bu: 80, gio_nang: 4, pr: 80, he: 'luoi', muc_tieu: 'tong', phu: 85, cach: 'gio', gia_ban: 0,
   ma_pin: '', so_tam: null, pha: '1', mai_loai: 'ton', ban_kinh: 'TC20', inv: [], inv_tay: false, bess: '', bess_sl: 1, bess_tay: false,
   tu: '', tu_ten: '', day_ac: '', day_dc: '', dc_m: 30, ac_m: 20, sut_ac: 2, sut_dc: 1.5, phu_kien: {}, pk_tn: [], gia: {}, rieng: { tam_pin: [], inverter: [], bess: [] },
-  ti_le: 'do', thuoc_m: 10, vi_do: 10.8, zoom: 20, he_so_anh: 1, mpp: 0.15, nghieng: 10, lui_bien: 0.5, noc: 'dai', hang: 4, bac: 0,
+  ti_le: 'do', thuoc_m: 10, vi_do: 10.8, zoom: 20, he_so_anh: 1, mpp: 0.15, nghieng: 10, lui_bien: 0.5, noc: 'dai', hang: 0, bac: 0,
   ds_mai: [], mai_tay: [], bt: null, khao_sat: {}, lop_nen: 'g', dien_pin: {}, dien_inv: {}, bt_tmin: null, bt_tmax: 70, bt_dcac: 1.3, bt_L: 0, bt_theo: 'bo_tri',
   tc_loai: null, tc_sua: {}, tc_xn: {},
   hd_thang: [], toa_do: null, map_zoom: 19, kieu_tai: '', mua: 'nam', dao_dong: 10, nguon_tai: 'hoa_don', tho: null,
@@ -20,7 +20,8 @@ const MAC_DINH = {
 };
 let cu = {};
 try { cu = JSON.parse(localStorage.getItem(KHOA)) || {}; } catch { /* dữ liệu lưu bị hỏng: dùng mặc định */ }
-export const S = { ...structuredClone(MAC_DINH), ...cu };
+if (!cu.hang_tu_chon && cu.hang === 4) cu.hang = 0;      // 4 là mặc định của bản cũ; nay 0 nghĩa là tự chọn lối kỹ thuật
+export const S = { ...structuredClone(MAC_DINH), ...cu, hang_tu_chon: true };
 export const DM = {};              // danh mục thiết bị và biểu giá, nạp khi mở trang
 export const KQ = { r: null };     // kết quả tính gần nhất
 
@@ -84,6 +85,8 @@ export const soNguyen = chu => { const d = String(chu).replace(/,.*$/, '').repla
 export const ds = loai => [...DM.thiet_bi[loai], ...S.rieng[loai]];
 export const tim = (loai, ma) => ds(loai).find(x => x.ma === ma);
 export const tamPin = () => tim('tam_pin', S.ma_pin) || DM.thiet_bi.tam_pin[0];
+/** Dấu của lần xếp mái: đổi tấm pin hoặc đổi cách xếp theo tiêu chuẩn (số hiệu cuối) thì mái đã lưu phải xếp lại. */
+export const dauXep = (co_tc, p = tamPin()) => [p.ma, p.dai, p.rong, p.w, ...(co_tc ? ['xep3'] : [])].join();
 export const gia = (ma, goc) => S.gia[ma] ?? goc;
 export const tuyChon = (ds, chon) => ds.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(chon) ? ' selected' : ''}>${esc(t)}</option>`).join('');
 export const the = ds => ds.map(([ten, gt, lop]) => `<div class="${lop || ''}"><span>${esc(ten)}</span><b>${esc(gt)}</b></div>`).join('');

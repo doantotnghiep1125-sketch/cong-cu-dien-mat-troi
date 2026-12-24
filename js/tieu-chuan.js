@@ -11,7 +11,7 @@ export const chonVat = v => tuyChon(Object.entries(TC().vat_can), v);
 export const tenVat = v => TC().vat_can[v] || TC().vat_can.khac;
 export const MAU_CANH = { tu_do: '#ffab00', lan_can: '#b388ff', noc: '#18ffff', noi: '#cfd8dc' };
 
-const CAN_CU = { pccc: l => l === 'ci' ? 'Hướng dẫn PCCC' : 'Khuyến nghị PCCC', quoc_te: () => 'Tham khảo quốc tế', thong_le: () => 'Thông lệ' };
+const CAN_CU = { du_an: () => 'Số cố định', pccc: l => l === 'ci' ? 'Hướng dẫn PCCC' : 'Khuyến nghị PCCC', quoc_te: () => 'Tham khảo quốc tế', thong_le: () => 'Thông lệ' };
 const nhanCanCu = (muc, nguon) => {
   const n = TC().nguon[nguon], t = `<span class="tc-cc ${esc(muc)}">${CAN_CU[muc](loaiTc())}</span>`;
   return n?.link ? `<a href="${esc(n.link)}" target="_blank" rel="noopener" title="${esc(n.ten)}">${t}</a>` : t;
@@ -21,12 +21,12 @@ const baoDoi = () => document.dispatchEvent(new Event('doi-tieu-chuan'));
 export function veTieuChuan() {
   const l = loaiTc(), sua = suaTc(), g = k => sua[k] ?? TC().tham_so.find(t => t.khoa === k)[l].gt;
   document.querySelectorAll('#tc-loai button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === l)));
-  $('tc-tom').textContent = `Đang áp dụng: nhóm tấm pin tối đa ${gon(g('nhom'))} × ${gon(g('nhom'))} m, các nhóm cách nhau ${gon(g('khe_nhom'))} m, cách lan can ${gon(g('lan_can'))} m, cách lối ra mái ${gon(g('loi_ra'))} m, `
-    + `cách mép mái không lan can ${gon(g('mep'))} m, cách nóc ${gon(g('noc'))} m${g('loi_doc') ? `, chừa lối đi ${gon(g('loi_doc'))} m từ diềm lên nóc` : ''}.`;
+  $('tc-tom').textContent = `Đang áp dụng: mép mái đến tấm pin ${gon(g('mep'))} m, khe giữa hai tấm ${gon(g('khe') * 100)} cm, mỗi nhóm tối đa ${gon(g('nhom'))} × ${gon(g('nhom'))} m, các nhóm cách nhau ${gon(g('khe_nhom'))} m, lối kỹ thuật có máng DC rộng ${gon(g('loi_mang'))} m, `
+    + `cách lan can ${gon(g('lan_can'))} m, cách lối ra mái ${gon(g('loi_ra'))} m, cách nóc mỗi bên ${gon(g('noc'))} m${g('loi_doc') ? `, chừa lối đi ${gon(g('loi_doc'))} m từ diềm lên nóc` : ''}.`;
   if (!$('tc-bang').contains(document.activeElement)) {
     $('tc-bang').innerHTML = '<tr><th>Khoảng cách</th><th class="so">Giá trị (m)</th><th>Căn cứ</th><th></th></tr>' + TC().tham_so.map(t => {
       const x = t[l], v = sua[t.khoa];
-      return `<tr><td>${esc(t.ten)}</td><td class="so"><input type="number" min="0" max="200" step="0.05" data-k="${t.khoa}" value="${v ?? x.gt}" aria-label="${esc(t.ten)}"></td><td>${nhanCanCu(x.muc, x.nguon)}</td><td>${v == null ? '' : `<button class="nut nho-nut" data-goc="${t.khoa}">Về ${gon(x.gt)} m</button>`}</td></tr>`;
+      return `<tr><td>${esc(t.ten)}</td><td class="so"><input type="number" min="0" max="200" step="0.01" data-k="${t.khoa}" value="${v ?? x.gt}" aria-label="${esc(t.ten)}"></td><td>${nhanCanCu(x.muc, x.nguon)}</td><td>${v == null ? '' : `<button class="nut nho-nut" data-goc="${t.khoa}">Về ${gon(x.gt)} m</button>`}</td></tr>`;
     }).join('');
   }
   const xn = Object.entries(TC().xac_nhan), da = S.tc_xn || {};
@@ -50,7 +50,7 @@ export function baoCaoTieuChuan() {
   if (!ds.length) return '';
   const chuY = ds.flatMap(m => m.kiem.filter(x => x.muc !== 'dat').map(x => `<li><b>${esc(m.ten)}</b>, ${esc(x.ten.toLowerCase())}: ${esc(x.chu)}</li>`));
   const xn = Object.entries(TC().xac_nhan);
-  return `<h3>Bố trí theo tiêu chuẩn lắp đặt</h3><table class="bang"><tr><th>Mái</th><th>Bộ tiêu chuẩn</th><th class="so">Số nhóm</th><th class="so">Số tấm</th><th>Đối chiếu</th></tr>${ds.map(m => `<tr><td>${esc(m.ten)}</td><td>${esc(tenTc(m.tc.loai))}</td><td class="so">${so(m.so_nhom)}</td><td class="so">${so(m.tam)}</td><td>${tomKiem(m.kiem)}</td></tr>`).join('')}</table>
+  return `<h3>Bố trí theo tiêu chuẩn lắp đặt</h3><table class="bang"><tr><th>Mái</th><th>Bộ tiêu chuẩn</th><th class="so">Số nhóm</th><th class="so">Số tấm</th><th class="so">Máng DC sơ bộ (m)</th><th>Đối chiếu</th></tr>${ds.map(m => `<tr><td>${esc(m.ten)}</td><td>${esc(tenTc(m.tc.loai))}</td><td class="so">${so(m.so_nhom)}</td><td class="so">${so(m.tam)}</td><td class="so">${so(m.mang_m)}</td><td>${tomKiem(m.kiem)}</td></tr>`).join('')}</table>
     <div class="chi-nv">${chuY.length ? `<p>Cần xem lại trước khi thi công:</p><ul>${chuY.join('')}</ul>` : ''}<p>Việc xác nhận tại công trình:</p><ul>${xn.map(([k, t]) => `<li>${S.tc_xn?.[k] ? '✓' : '☐'} ${esc(t)}</li>`).join('')}</ul></div>
     <p class="ghi-chu">Phương án sơ bộ trên ảnh vệ tinh, cần khảo sát thực tế. Khoảng cách theo ${esc(TC().nguon.c07.ten)}; phần Việt Nam chưa có con số thì tham khảo ${esc(TC().nguon.ifc.ten)} hoặc theo thông lệ thi công.</p>`;
 }
