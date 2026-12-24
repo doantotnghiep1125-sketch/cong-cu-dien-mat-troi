@@ -1,0 +1,2355 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<HomerProblem xmlns:s="http://www.w3.org/2001/XMLSchema" xmlns:z="http://schemas.microsoft.com/2003/10/Serialization/" xmlns:a="http://schemas.microsoft.com/2003/10/Serialization/Arrays" xmlns:i="http://www.w3.org/2001/XMLSchema-instance" z:Id="i1">
+  <Batteries />
+  <BiomassResources />
+  <Boiler i:nil="true" />
+  <Controllers>
+    <Controller z:Id="i2" xmlns="" i:type="InternalController">
+      <Abbreviation>CC</Abbreviation>
+      <Brand>Generic</Brand>
+      <CapitalCostMultiplierSensitivity z:Id="i3">
+        <decimal>1</decimal>
+      </CapitalCostMultiplierSensitivity>
+      <CostMatrix />
+      <Id>a9f35d40-750c-4888-b858-685ad1011ab5</Id>
+      <IsAc>false</IsAc>
+      <Manufacturer>Generic</Manufacturer>
+      <Modified>2016-11-19T04:56:15.1309561+07:00</Modified>
+      <Name>HOMER Cycle Charging</Name>
+      <Notes>The cycle charging strategy is a dispatch strategy whereby whenever a generator needs to operate to serve the primary load, it operates at full output power. Surplus electrical production goes toward the lower-priority objectives such as, in order of decreasing priority: serving the deferrable load, charging the storage bank, and serving the electrolyzer.</Notes>
+      <OmCostMultiplierSensitivity z:Id="i4">
+        <decimal>1</decimal>
+      </OmCostMultiplierSensitivity>
+      <Optimizer z:Id="i5">
+        <BaseCase>0</BaseCase>
+        <LowerBound>0</LowerBound>
+        <MinimumSpacing>0</MinimumSpacing>
+        <ShowAdvancedInputs>false</ShowAdvancedInputs>
+        <UpperBound>0</UpperBound>
+        <UseOptimizer>false</UseOptimizer>
+      </Optimizer>
+      <ProductImage i:nil="true" />
+      <ReplacementCostMultiplierSensitivity z:Id="i6">
+        <decimal>1</decimal>
+      </ReplacementCostMultiplierSensitivity>
+      <RequiresOneMinuteTimestep>false</RequiresOneMinuteTimestep>
+      <Url></Url>
+      <Website i:nil="true" />
+      <Weight>0</Weight>
+      <Capabilities>
+        <Components>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfGeneratorNcCATIYq">
+            <Bus>AcDc</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>20</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfStorageNcCATIYq">
+            <Bus>AcDc</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>10</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfPVNcCATIYq">
+            <Bus>AcDc</Bus>
+            <DedicatedConverter>true</DedicatedConverter>
+            <Maximum>10</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfWindTurbineNcCATIYq">
+            <Bus>AcDc</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>2</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfConverterNcCATIYq">
+            <Bus>AcDc</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>1</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfBoilerNcCATIYq">
+            <Bus>Thermal</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>1</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfHydroelectricNcCATIYq">
+            <Bus>AcDc</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>1</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfHydrokineticNcCATIYq">
+            <Bus>AcDc</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>1</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfReformerNcCATIYq">
+            <Bus>Hydrogen</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>1</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfElectrolyzerNcCATIYq">
+            <Bus>AcDc</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>1</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfHydrogenTankNcCATIYq">
+            <Bus>Hydrogen</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>1</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfGridNcCATIYq">
+            <Bus>AC</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>1</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfThermalLoadControllerNcCATIYq">
+            <Bus>AC</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>1</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+        </Components>
+      </Capabilities>
+      <OptimizationVariable z:Id="i7">
+        <CostTable z:Id="i8">
+          <CapitalMultiplier z:Id="i9">
+            <decimal>1</decimal>
+          </CapitalMultiplier>
+          <Costs>
+            <Cost z:Id="i10">
+              <CapitalCostDetail>
+                <CostCalculatorItem z:Id="i11">
+                  <Name>Capital</Name>
+                  <Quantity>1</Quantity>
+                  <UnitCost>0</UnitCost>
+                </CostCalculatorItem>
+              </CapitalCostDetail>
+              <Initial>0</Initial>
+              <Operating>0</Operating>
+              <Quantity>1</Quantity>
+              <Replacement>0</Replacement>
+              <ReplacementCostDetail>
+                <CostCalculatorItem z:Id="i12">
+                  <Name>Replacement</Name>
+                  <Quantity>1</Quantity>
+                  <UnitCost>0</UnitCost>
+                </CostCalculatorItem>
+              </ReplacementCostDetail>
+            </Cost>
+          </Costs>
+          <Lifetimes>
+            <Lifetime z:Id="i13">
+              <Name>time</Name>
+              <Units>years</Units>
+              <Value z:Id="i14">
+                <decimal>25</decimal>
+              </Value>
+            </Lifetime>
+          </Lifetimes>
+          <Name>Controller</Name>
+          <OmFormat i:nil="true" />
+          <OmHide>false</OmHide>
+          <OmMultiplier z:Id="i15">
+            <decimal>1</decimal>
+          </OmMultiplier>
+          <OmUnits>$/year</OmUnits>
+          <ReplacementMultiplier z:Id="i16">
+            <decimal>1</decimal>
+          </ReplacementMultiplier>
+          <Unit>Quantity</Unit>
+          <VariableOmCost z:Id="i17">
+            <decimal>0</decimal>
+          </VariableOmCost>
+        </CostTable>
+        <Disabled>true</Disabled>
+        <Model>Other</Model>
+        <Name i:nil="true" />
+        <Optimizer z:Id="i18" xmlns="" i:type="OptimizerOfint">
+          <ShowAdvancedInputs>true</ShowAdvancedInputs>
+          <BaseCase>0</BaseCase>
+          <LowerBound>0</LowerBound>
+          <MinimumSpacing>0</MinimumSpacing>
+          <UpperBound>0</UpperBound>
+        </Optimizer>
+        <SearchSpace z:Id="i19" xmlns="" i:type="Dispatch">
+          <Strategies z:Id="i20" />
+        </SearchSpace>
+        <Units i:nil="true" />
+        <UseOptimizer>false</UseOptimizer>
+      </OptimizationVariable>
+      <AllowDieselOffOperation>true</AllowDieselOffOperation>
+      <AllowParallelGenerators>true</AllowParallelGenerators>
+      <AllowUndersizedGenerators>true</AllowUndersizedGenerators>
+      <ApplySetpointSoc>true</ApplySetpointSoc>
+      <CycleCharging>true</CycleCharging>
+      <LoadFollowing>false</LoadFollowing>
+      <MinimizationStrategy>Economic</MinimizationStrategy>
+      <SetpointSoc>80</SetpointSoc>
+    </Controller>
+    <Controller z:Id="i21" xmlns="" i:type="InternalController">
+      <Abbreviation>LF</Abbreviation>
+      <Brand>Generic</Brand>
+      <CapitalCostMultiplierSensitivity z:Id="i22">
+        <decimal>1</decimal>
+      </CapitalCostMultiplierSensitivity>
+      <CostMatrix />
+      <Id>ab4edefb-ef9a-4a64-bac5-f045124434d3</Id>
+      <IsAc>false</IsAc>
+      <Manufacturer>Generic</Manufacturer>
+      <Modified>2016-11-19T04:56:15.1716393+07:00</Modified>
+      <Name>HOMER Load Following</Name>
+      <Notes>The load following strategy is a dispatch strategy whereby whenever a generator operates, it produces only enough power to meet the primary load. Lower-priority objectives such as charging the storage bank or serving the deferrable load are left to the renewable power sources. The generator may still ramp up and sell power to the grid if it is economically advantageous.</Notes>
+      <OmCostMultiplierSensitivity z:Id="i23">
+        <decimal>1</decimal>
+      </OmCostMultiplierSensitivity>
+      <Optimizer z:Id="i24">
+        <BaseCase>0</BaseCase>
+        <LowerBound>0</LowerBound>
+        <MinimumSpacing>0</MinimumSpacing>
+        <ShowAdvancedInputs>false</ShowAdvancedInputs>
+        <UpperBound>0</UpperBound>
+        <UseOptimizer>false</UseOptimizer>
+      </Optimizer>
+      <ProductImage i:nil="true" />
+      <ReplacementCostMultiplierSensitivity z:Id="i25">
+        <decimal>1</decimal>
+      </ReplacementCostMultiplierSensitivity>
+      <RequiresOneMinuteTimestep>false</RequiresOneMinuteTimestep>
+      <Url></Url>
+      <Website i:nil="true" />
+      <Weight>0</Weight>
+      <Capabilities>
+        <Components>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfGeneratorNcCATIYq">
+            <Bus>AcDc</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>20</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfStorageNcCATIYq">
+            <Bus>AcDc</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>10</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfPVNcCATIYq">
+            <Bus>AcDc</Bus>
+            <DedicatedConverter>true</DedicatedConverter>
+            <Maximum>10</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfWindTurbineNcCATIYq">
+            <Bus>AcDc</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>2</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfConverterNcCATIYq">
+            <Bus>AcDc</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>1</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfBoilerNcCATIYq">
+            <Bus>Thermal</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>1</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfHydroelectricNcCATIYq">
+            <Bus>AcDc</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>1</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfHydrokineticNcCATIYq">
+            <Bus>AcDc</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>1</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfReformerNcCATIYq">
+            <Bus>Hydrogen</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>1</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfElectrolyzerNcCATIYq">
+            <Bus>AcDc</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>1</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfHydrogenTankNcCATIYq">
+            <Bus>Hydrogen</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>1</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfGridNcCATIYq">
+            <Bus>AC</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>1</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+          <ComponentCapability xmlns="" i:type="ComponentCapabilityOfThermalLoadControllerNcCATIYq">
+            <Bus>AC</Bus>
+            <DedicatedConverter>false</DedicatedConverter>
+            <Maximum>1</Maximum>
+            <Minimum>0</Minimum>
+          </ComponentCapability>
+        </Components>
+      </Capabilities>
+      <OptimizationVariable z:Id="i26">
+        <CostTable z:Id="i27">
+          <CapitalMultiplier z:Id="i28">
+            <decimal>1</decimal>
+          </CapitalMultiplier>
+          <Costs>
+            <Cost z:Id="i29">
+              <CapitalCostDetail>
+                <CostCalculatorItem z:Id="i30">
+                  <Name>Capital</Name>
+                  <Quantity>1</Quantity>
+                  <UnitCost>0</UnitCost>
+                </CostCalculatorItem>
+              </CapitalCostDetail>
+              <Initial>0</Initial>
+              <Operating>0</Operating>
+              <Quantity>1</Quantity>
+              <Replacement>0</Replacement>
+              <ReplacementCostDetail>
+                <CostCalculatorItem z:Id="i31">
+                  <Name>Replacement</Name>
+                  <Quantity>1</Quantity>
+                  <UnitCost>0</UnitCost>
+                </CostCalculatorItem>
+              </ReplacementCostDetail>
+            </Cost>
+          </Costs>
+          <Lifetimes>
+            <Lifetime z:Id="i32">
+              <Name>time</Name>
+              <Units>years</Units>
+              <Value z:Id="i33">
+                <decimal>25</decimal>
+              </Value>
+            </Lifetime>
+          </Lifetimes>
+          <Name>Controller</Name>
+          <OmFormat i:nil="true" />
+          <OmHide>false</OmHide>
+          <OmMultiplier z:Id="i34">
+            <decimal>1</decimal>
+          </OmMultiplier>
+          <OmUnits>$/year</OmUnits>
+          <ReplacementMultiplier z:Id="i35">
+            <decimal>1</decimal>
+          </ReplacementMultiplier>
+          <Unit>Quantity</Unit>
+          <VariableOmCost z:Id="i36">
+            <decimal>0</decimal>
+          </VariableOmCost>
+        </CostTable>
+        <Disabled>true</Disabled>
+        <Model>Other</Model>
+        <Name i:nil="true" />
+        <Optimizer z:Id="i37" xmlns="" i:type="OptimizerOfint">
+          <ShowAdvancedInputs>true</ShowAdvancedInputs>
+          <BaseCase>0</BaseCase>
+          <LowerBound>0</LowerBound>
+          <MinimumSpacing>0</MinimumSpacing>
+          <UpperBound>0</UpperBound>
+        </Optimizer>
+        <SearchSpace z:Id="i38" xmlns="" i:type="Dispatch">
+          <Strategies z:Id="i39" />
+        </SearchSpace>
+        <Units i:nil="true" />
+        <UseOptimizer>false</UseOptimizer>
+      </OptimizationVariable>
+      <AllowDieselOffOperation>true</AllowDieselOffOperation>
+      <AllowParallelGenerators>true</AllowParallelGenerators>
+      <AllowUndersizedGenerators>true</AllowUndersizedGenerators>
+      <ApplySetpointSoc>false</ApplySetpointSoc>
+      <CycleCharging>false</CycleCharging>
+      <LoadFollowing>true</LoadFollowing>
+      <MinimizationStrategy>Economic</MinimizationStrategy>
+      <SetpointSoc>0</SetpointSoc>
+    </Controller>
+  </Controllers>
+  <Converter z:Id="i40">
+    <Abbreviation>{{INV_VIET_TAT}}</Abbreviation>
+    <Brand>{{INV_HANG}}</Brand>
+    <CapitalCostMultiplierSensitivity z:Id="i41">
+      <decimal>1</decimal>
+    </CapitalCostMultiplierSensitivity>
+    <CostMatrix>
+      <Cost z:Id="i42">
+        <CapitalCostDetail>
+          <CostCalculatorItem z:Id="i43">
+            <Name>Capital</Name>
+            <Quantity>1</Quantity>
+            <UnitCost>0</UnitCost>
+          </CostCalculatorItem>
+        </CapitalCostDetail>
+        <Initial>{{INV_VON}}</Initial>
+        <Operating>{{INV_OM}}</Operating>
+        <Quantity>1</Quantity>
+        <Replacement>{{INV_THAY}}</Replacement>
+        <ReplacementCostDetail>
+          <CostCalculatorItem z:Id="i44">
+            <Name>Replacement</Name>
+            <Quantity>1</Quantity>
+            <UnitCost>0</UnitCost>
+          </CostCalculatorItem>
+        </ReplacementCostDetail>
+      </Cost>
+    </CostMatrix>
+    <Id>ce60f845-b601-4d59-9611-f504a705af61</Id>
+    <IsAc>false</IsAc>
+    <Manufacturer>{{INV_HANG}}</Manufacturer>
+    <Modified>2016-11-19T04:56:09.0356246+07:00</Modified>
+    <Name>{{INV_TEN}}</Name>
+    <Notes>{{INV_GHI}}</Notes>
+    <OmCostMultiplierSensitivity z:Id="i45">
+      <decimal>1</decimal>
+    </OmCostMultiplierSensitivity>
+    <Optimizer z:Id="i46">
+      <BaseCase>0</BaseCase>
+      <LowerBound>0</LowerBound>
+      <MinimumSpacing>0</MinimumSpacing>
+      <ShowAdvancedInputs>false</ShowAdvancedInputs>
+      <UpperBound>0</UpperBound>
+      <UseOptimizer>false</UseOptimizer>
+    </Optimizer>
+    <ProductImage i:nil="true" />
+    <ReplacementCostMultiplierSensitivity z:Id="i47">
+      <decimal>1</decimal>
+    </ReplacementCostMultiplierSensitivity>
+    <RequiresOneMinuteTimestep>false</RequiresOneMinuteTimestep>
+    <Url></Url>
+    <Website i:nil="true" />
+    <Weight>0</Weight>
+    <CapacityOptimization z:Id="i48">{{INV_KICH_THUOC}}
+    </CapacityOptimization>
+    <InverterEfficiencySensitivity z:Id="i49">
+      <decimal>{{INV_HS}}</decimal>
+    </InverterEfficiencySensitivity>
+    <IsInverterAbleToParallelWithGenerator>true</IsInverterAbleToParallelWithGenerator>
+    <LifetimeSensitivity z:Id="i50">
+      <decimal>{{INV_TUOI}}</decimal>
+    </LifetimeSensitivity>
+    <RectifierEfficiencySensitivity z:Id="i51">
+      <decimal>{{INV_HS_NAP}}</decimal>
+    </RectifierEfficiencySensitivity>
+    <RelativeRectifierCapacitySensitivity z:Id="i52">
+      <decimal>{{INV_NAP}}</decimal>
+    </RelativeRectifierCapacitySensitivity>
+  </Converter>
+  <CreatedWith i:nil="true" />
+  <Currency xmlns:d1p1="http://schemas.datacontract.org/2004/07/HomerModel.Model">
+    <d1p1:Code>VND</d1p1:Code>
+  </Currency>
+  <CustomResources />
+  <Customs />
+  <Electrolyzer i:nil="true" />
+  <EvChargers />
+  <Flywheels />
+  <FuelResources />
+  <Generators />
+  <Grid z:Id="i53">
+    <Abbreviation>Grid</Abbreviation>
+    <AprilCapacityOptimization z:Id="i54" />
+    <AugustCapacityOptimization z:Id="i55" />
+    <ConnectionRates>{{LUOI_GIA}}
+    </ConnectionRates>
+    <ConsiderSystemsWithoutGrid>true</ConsiderSystemsWithoutGrid>
+    <DecemberCapacityOptimization z:Id="i68" />
+    <DemandRates>
+      <GridDemandRate z:Id="i69">
+        <BatterySocMax>true</BatterySocMax>
+        <BatterySocMin>false</BatterySocMin>
+        <BatterySocOther>false</BatterySocOther>
+        <Id>{{LUOI_ID0}}</Id>
+        <IndependentDemandRateSensitivity z:Id="i70">
+          <decimal>0</decimal>
+        </IndependentDemandRateSensitivity>
+        <MaintainSoc>false</MaintainSoc>
+        <Name>Demand 1</Name>
+        <SocSensitivity z:Id="i71">
+          <decimal>100</decimal>
+        </SocSensitivity>
+      </GridDemandRate>
+    </DemandRates>
+    <DemandSchedule>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+    </DemandSchedule>
+    <EmissionsFactorCo2Sensitivity z:Id="i72">
+      <decimal>{{LUOI_CO2}}</decimal>
+    </EmissionsFactorCo2Sensitivity>
+    <EmissionsFactorCoSensitivity z:Id="i73">
+      <decimal>0</decimal>
+    </EmissionsFactorCoSensitivity>
+    <EmissionsFactorNOxSensitivity z:Id="i74">
+      <decimal>1.34</decimal>
+    </EmissionsFactorNOxSensitivity>
+    <EmissionsFactorPmSensitivity z:Id="i75">
+      <decimal>0</decimal>
+    </EmissionsFactorPmSensitivity>
+    <EmissionsFactorSo2Sensitivity z:Id="i76">
+      <decimal>2.74</decimal>
+    </EmissionsFactorSo2Sensitivity>
+    <EmissionsFactorUhcSensitivity z:Id="i77">
+      <decimal>0</decimal>
+    </EmissionsFactorUhcSensitivity>
+    <ExtensionCapitalCostSensitivity z:Id="i78">
+      <decimal>8000</decimal>
+    </ExtensionCapitalCostSensitivity>
+    <ExtensionOmCostSensitivity z:Id="i79">
+      <decimal>160</decimal>
+    </ExtensionOmCostSensitivity>
+    <ExtensionPowerPriceSensitivity z:Id="i80">
+      <decimal>0.1</decimal>
+    </ExtensionPowerPriceSensitivity>
+    <FebruaryCapacityOptimization z:Id="i81" />
+    <GridCapitalCostSensitivity z:Id="i82">
+      <decimal>0</decimal>
+    </GridCapitalCostSensitivity>
+    <GridExtension>false</GridExtension>
+    <GridExtensionDistanceSensitivity z:Id="i83">
+      <decimal>0</decimal>
+    </GridExtensionDistanceSensitivity>
+    <ImportedFailures i:nil="true" />
+    <ImportedFailuresFilename i:nil="true" />
+    <InterconnectionChargeSensitivity z:Id="i84">
+      <decimal>0</decimal>
+    </InterconnectionChargeSensitivity>
+    <JanuaryCapacityOptimization z:Id="i85" />
+    <JulyCapacityOptimization z:Id="i86" />
+    <JuneCapacityOptimization z:Id="i87" />
+    <LoadTwoNonCrticial>false</LoadTwoNonCrticial>
+    <MarchCapacityOptimization z:Id="i88" />
+    <MaxNetGridPurchasesSensitivity z:Id="i89">
+      <decimal>0</decimal>
+    </MaxNetGridPurchasesSensitivity>
+    <MayCapacityOptimization z:Id="i90" />
+    <MeanFailureFrequencySensitivity z:Id="i91">
+      <decimal>0</decimal>
+    </MeanFailureFrequencySensitivity>
+    <MeanRepairTimeSensitivity z:Id="i92">
+      <decimal>0</decimal>
+    </MeanRepairTimeSensitivity>
+    <Name>Grid</Name>
+    <NetMetering>false</NetMetering>
+    <NetMeteringPeriod>Monthly</NetMeteringPeriod>
+    <NovemberCapacityOptimization z:Id="i93" />
+    <OctoberCapacityOptimization z:Id="i94" />
+    <PriceMultiYear z:Id="i95">
+      <Direction>Increasing</Direction>
+      <Value>0</Value>
+      <Values />
+    </PriceMultiYear>
+    <ProhibitBatteryChargingAbovePriceSensitivity z:Id="i96">
+      <decimal>0.15</decimal>
+    </ProhibitBatteryChargingAbovePriceSensitivity>
+    <ProhibitBatteryDischargingBelowPriceSensitivity z:Id="i97">
+      <decimal>0.10</decimal>
+    </ProhibitBatteryDischargingBelowPriceSensitivity>
+    <ProhibitGridFromChargingBatteryAbovePriceSensitivity z:Id="i98">
+      <decimal>0.15</decimal>
+    </ProhibitGridFromChargingBatteryAbovePriceSensitivity>
+    <ProhibitGridSalesBelowSellbackRateSensitivity z:Id="i99">
+      <decimal>0.05</decimal>
+    </ProhibitGridSalesBelowSellbackRateSensitivity>
+    <ProhibitGridSalesFromBatteryBelowSellbackRateSensitivity z:Id="i100">
+      <decimal>0.05</decimal>
+    </ProhibitGridSalesFromBatteryBelowSellbackRateSensitivity>
+    <PurchaseCapacityOptimization z:Id="i101">
+      <decimal>999999</decimal>
+    </PurchaseCapacityOptimization>
+    <RandomFailuresSeed>0</RandomFailuresSeed>
+    <RealtimeFilename i:nil="true" />
+    <RealtimePowerPrice />
+    <RealtimeRates>false</RealtimeRates>
+    <RealtimeSellbackRate />
+    <SaleCapacitySensitivity z:Id="i102">
+      <decimal>{{LUOI_BAN}}</decimal>
+    </SaleCapacitySensitivity>
+    <Schedule>{{LUOI_LICH}}
+    </Schedule>
+    <ScheduledFailures>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+      <a:ArrayOfint>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+        <a:int>0</a:int>
+      </a:ArrayOfint>
+    </ScheduledFailures>
+    <SeptemberCapacityOptimization z:Id="i103" />
+    <SimpleRates>false</SimpleRates>
+    <StandbyChargeSensitivity z:Id="i104">
+      <decimal>0</decimal>
+    </StandbyChargeSensitivity>
+    <StructuredRates>true</StructuredRates>
+    <UseImportedFailures>false</UseImportedFailures>
+    <UseMaxNetGridPurchaases>false</UseMaxNetGridPurchaases>
+    <UseMonthlyPurchaseCapacity>false</UseMonthlyPurchaseCapacity>
+    <UseProhibitBatteryChargingAbovePrice>false</UseProhibitBatteryChargingAbovePrice>
+    <UseProhibitBatteryDischargingBelowPrice>false</UseProhibitBatteryDischargingBelowPrice>
+    <UseProhibitGridFromChargingBatteryAbovePrice>false</UseProhibitGridFromChargingBatteryAbovePrice>
+    <UseProhibitGridSalesBelowSellbackRate>false</UseProhibitGridSalesBelowSellbackRate>
+    <UseProhibitGridSalesFromBatteryBelowSellbackRate>false</UseProhibitGridSalesFromBatteryBelowSellbackRate>
+    <VariationInRepairTimeSensitivity z:Id="i105">
+      <decimal>0</decimal>
+    </VariationInRepairTimeSensitivity>
+  </Grid>
+  <Hydro i:nil="true" />
+  <HydrogenTank i:nil="true" />
+  <HydrokineticResources />
+  <Hydrokinetics />
+  <LinkedVariables />
+  <LoadBuilder z:Id="i106">
+    <BaseItems />
+    <BasePath i:nil="true" />
+    <Definitions>
+      <LoadDefinitionModel z:Id="i107">
+        <Description></Description>
+        <Items />
+        <Name></Name>
+        <TotalConnectedLoad>0</TotalConnectedLoad>
+      </LoadDefinitionModel>
+    </Definitions>
+  </LoadBuilder>
+  <LoadFancy>
+    <LoadBase z:Id="i108" xmlns="" i:type="Electric">
+      <Name>Electric Load #1</Name>
+      <ScaledAnnualAverageMultiYear z:Id="i109">
+        <Direction>Increasing</Direction>
+        <Value>0</Value>
+        <Values />
+      </ScaledAnnualAverageMultiYear>
+      <ScaledAnnualAverageSensitivity z:Id="i110">
+        <decimal>{{TAI_TB}}</decimal>
+      </ScaledAnnualAverageSensitivity>
+      <Data z:Id="i111" xmlns="" i:type="Imported">
+        <Filename>{{TAI_FILE}}</Filename>
+        <TimeSeries>{{TAI_8760}}
+        </TimeSeries>
+        <Year>{{NAM}}</Year>
+      </Data>
+      <ConsiderEfficiency>false</ConsiderEfficiency>
+      <EfficiencyCapitalCost>0</EfficiencyCapitalCost>
+      <EfficiencyLifetime>10</EfficiencyLifetime>
+      <EfficiencyMultiplier>1</EfficiencyMultiplier>
+      <IsAc>true</IsAc>
+      <NonCritical>false</NonCritical>
+    </LoadBase>
+  </LoadFancy>
+  <Loads />
+  <Locale z:Id="i112">
+    <Geocode xmlns:d2p1="http://schemas.datacontract.org/2004/07/HomerModel.Model.Resources" z:Id="i113">
+      <d2p1:Country>Vietnam</d2p1:Country>
+      <d2p1:FullAddress>{{VI_TRI}}</d2p1:FullAddress>
+      <d2p1:PostalCode i:nil="true" />
+      <d2p1:State i:nil="true" />
+    </Geocode>
+    <Latitude z:Id="i114">
+      <Degrees>{{VD_DO}}</Degrees>
+      <IsNorth>{{VD_BAC}}</IsNorth>
+      <Minutes>{{VD_PHUT}}</Minutes>
+    </Latitude>
+    <Longitude z:Id="i115">
+      <Degrees>{{KD_DO}}</Degrees>
+      <IsEast>{{KD_DONG}}</IsEast>
+      <Minutes>{{KD_PHUT}}</Minutes>
+    </Longitude>
+    <Name>{{VI_TRI}}</Name>
+    <TimeZone>7</TimeZone>
+    <TimeZoneId>Etc/GMT-7</TimeZoneId>
+    <ZoomLevel>0</ZoomLevel>
+  </Locale>
+  <NeedsCalculateWithDoubleEngine>true</NeedsCalculateWithDoubleEngine>
+  <ProjectAuthor></ProjectAuthor>
+  <ProjectNotes>{{GHI_CHU}}</ProjectNotes>
+  <ProjectTitle>{{TIEU_DE}}</ProjectTitle>
+  <Pvs>
+    <PV z:Id="i116">
+      <Abbreviation>{{PV_VIET_TAT}}</Abbreviation>
+      <Brand>{{PV_HANG}}</Brand>
+      <CapitalCostMultiplierSensitivity z:Id="i117">
+        <decimal>1</decimal>
+      </CapitalCostMultiplierSensitivity>
+      <CostMatrix />
+      <Id>d9817ad1-daa8-4caa-8638-3a153d976e13</Id>
+      <IsAc>false</IsAc>
+      <Manufacturer>{{PV_HANG}}</Manufacturer>
+      <Modified>2016-11-19T04:56:11.9774163+07:00</Modified>
+      <Name>{{PV_TEN}}</Name>
+      <Notes>{{PV_GHI}}</Notes>
+      <OmCostMultiplierSensitivity z:Id="i118">
+        <decimal>1</decimal>
+      </OmCostMultiplierSensitivity>
+      <Optimizer z:Id="i119">
+        <BaseCase>0</BaseCase>
+        <LowerBound>0</LowerBound>
+        <MinimumSpacing>0</MinimumSpacing>
+        <ShowAdvancedInputs>false</ShowAdvancedInputs>
+        <UpperBound>0</UpperBound>
+        <UseOptimizer>false</UseOptimizer>
+      </Optimizer>
+      <ProductImage i:nil="true" />
+      <ReplacementCostMultiplierSensitivity z:Id="i120">
+        <decimal>1</decimal>
+      </ReplacementCostMultiplierSensitivity>
+      <RequiresOneMinuteTimestep>false</RequiresOneMinuteTimestep>
+      <Url></Url>
+      <Website i:nil="true" />
+      <Weight>0</Weight>
+      <AzimuthSensitivity z:Id="i121">
+        <decimal>{{PV_HUONG}}</decimal>
+      </AzimuthSensitivity>
+      <CPv>false</CPv>
+      <CapacityOptimization i:nil="true" />
+      <ConsiderTemperatureEffect>{{PV_NHIET}}</ConsiderTemperatureEffect>
+      <ConsiderTemperatureEffectSensitivity z:Id="i122">
+        <boolean>{{PV_NHIET}}</boolean>
+      </ConsiderTemperatureEffectSensitivity>
+      <DcAcRatioOptimization z:Id="i123">
+        <decimal>1</decimal>
+      </DcAcRatioOptimization>
+      <DcCapacityOptimization z:Id="i124">
+        <decimal>1</decimal>
+      </DcCapacityOptimization>
+      <DcCostMatrix>
+        <Cost z:Id="i125">
+          <CapitalCostDetail>
+            <CostCalculatorItem z:Id="i126">
+              <Name>Capital</Name>
+              <Quantity>1</Quantity>
+              <UnitCost>0</UnitCost>
+            </CostCalculatorItem>
+          </CapitalCostDetail>
+          <Initial>0</Initial>
+          <Operating>0</Operating>
+          <Quantity>1</Quantity>
+          <Replacement>0</Replacement>
+          <ReplacementCostDetail>
+            <CostCalculatorItem z:Id="i127">
+              <Name>Replacement</Name>
+              <Quantity>1</Quantity>
+              <UnitCost>0</UnitCost>
+            </CostCalculatorItem>
+          </ReplacementCostDetail>
+        </Cost>
+      </DcCostMatrix>
+      <DcEfficiency>95</DcEfficiency>
+      <DcEfficiencyTable />
+      <DcLifetimeSensitivity z:Id="i128">
+        <decimal>15</decimal>
+      </DcLifetimeSensitivity>
+      <DcMatchToPv>true</DcMatchToPv>
+      <DegradationMultiYear z:Id="i129">
+        <Direction>Decreasing</Direction>
+        <Value>0</Value>
+        <Values />
+      </DegradationMultiYear>
+      <DeratingFactorSensitivity z:Id="i130">
+        <decimal>{{PV_DERATING}}</decimal>
+      </DeratingFactorSensitivity>
+      <DniRatingCondition>0</DniRatingCondition>
+      <EfficiencyAtStcSensitivity z:Id="i131">
+        <decimal>{{PV_HIEU_SUAT}}</decimal>
+      </EfficiencyAtStcSensitivity>
+      <GroundReflectanceSensitivity z:Id="i132">
+        <decimal>20</decimal>
+      </GroundReflectanceSensitivity>
+      <HasDcEfficiencyTable>false</HasDcEfficiencyTable>
+      <LifetimeSensitivity i:nil="true" />
+      <NominalOperatingCellTemperatureSensitivity z:Id="i133">
+        <decimal>45.00</decimal>
+      </NominalOperatingCellTemperatureSensitivity>
+      <OptimizationVariable z:Id="i134">
+        <CostTable z:Id="i135">
+          <CapitalMultiplier z:Id="i136">
+            <decimal>1</decimal>
+          </CapitalMultiplier>
+          <Costs>
+            <Cost z:Id="i137">
+              <CapitalCostDetail>
+                <CostCalculatorItem z:Id="i138">
+                  <Name>Capital</Name>
+                  <Quantity>1</Quantity>
+                  <UnitCost>0</UnitCost>
+                </CostCalculatorItem>
+              </CapitalCostDetail>
+              <Initial>{{PV_VON}}</Initial>
+              <Operating>{{PV_OM}}</Operating>
+              <Quantity>1</Quantity>
+              <Replacement>{{PV_THAY}}</Replacement>
+              <ReplacementCostDetail>
+                <CostCalculatorItem z:Id="i139">
+                  <Name>Replacement</Name>
+                  <Quantity>1</Quantity>
+                  <UnitCost>0</UnitCost>
+                </CostCalculatorItem>
+              </ReplacementCostDetail>
+            </Cost>
+          </Costs>
+          <Lifetimes>
+            <Lifetime z:Id="i140">
+              <Name>time</Name>
+              <Units>years</Units>
+              <Value z:Id="i141">
+                <decimal>{{PV_TUOI}}</decimal>
+              </Value>
+            </Lifetime>
+          </Lifetimes>
+          <Name>PV</Name>
+          <OmFormat i:nil="true" />
+          <OmHide>false</OmHide>
+          <OmMultiplier z:Id="i142">
+            <decimal>1</decimal>
+          </OmMultiplier>
+          <OmUnits>$/year</OmUnits>
+          <ReplacementMultiplier z:Id="i143">
+            <decimal>1</decimal>
+          </ReplacementMultiplier>
+          <Unit>Capacity</Unit>
+          <VariableOmCost z:Id="i144">
+            <decimal>0</decimal>
+          </VariableOmCost>
+        </CostTable>
+        <Disabled>false</Disabled>
+        <Model>Capacity</Model>
+        <Name>Size</Name>
+        <Optimizer z:Id="i145" xmlns="" i:type="OptimizerOfdecimal">
+          <ShowAdvancedInputs>false</ShowAdvancedInputs>
+          <BaseCase>0</BaseCase>
+          <LowerBound>0</LowerBound>
+          <MinimumSpacing>0</MinimumSpacing>
+          <UpperBound>0</UpperBound>
+        </Optimizer>
+        <SearchSpace z:Id="i146" xmlns="" i:type="SearchSpaceOfdecimal">
+          <Values z:Id="i147">{{PV_KICH_THUOC}}
+          </Values>
+        </SearchSpace>
+        <Units>kW</Units>
+        <UseOptimizer>false</UseOptimizer>
+      </OptimizationVariable>
+      <SlopeSensitivity z:Id="i148">
+        <decimal>{{PV_NGHIENG}}</decimal>
+      </SlopeSensitivity>
+      <TemperatureCoefficientOfPowerSensitivity z:Id="i149">
+        <decimal>{{PV_HE_SO_NHIET}}</decimal>
+      </TemperatureCoefficientOfPowerSensitivity>
+      <Tracking>0</Tracking>
+      <UseDcAcRatio>false</UseDcAcRatio>
+      <UseDefaultAzimuth>{{PV_HUONG_MAC_DINH}}</UseDefaultAzimuth>
+      <UseDefaultSlope>{{PV_NGHIENG_MAC_DINH}}</UseDefaultSlope>
+    </PV>
+  </Pvs>
+  <ReadFileWarnings i:nil="true" />
+  <Reformer i:nil="true" />
+  <SimulationParameters z:Id="i150">
+    <Constraints z:Id="i151">
+      <EnforceMinimumRenewableFraction>false</EnforceMinimumRenewableFraction>
+      <MaximumAnnualCapacityShortageSensitivity z:Id="i152">
+        <decimal>0</decimal>
+      </MaximumAnnualCapacityShortageSensitivity>
+      <MinimumPrimaryEnergySavingsSensitivity z:Id="i153">
+        <decimal>0</decimal>
+      </MinimumPrimaryEnergySavingsSensitivity>
+      <MinimumRenewableFractionSensitivity z:Id="i154">
+        <decimal>0</decimal>
+      </MinimumRenewableFractionSensitivity>
+      <OperatingReserveLoadPeakSensitivity z:Id="i155">
+        <decimal>0</decimal>
+      </OperatingReserveLoadPeakSensitivity>
+      <OperatingReserveLoadTimestepSensitivity z:Id="i156">
+        <decimal>10</decimal>
+      </OperatingReserveLoadTimestepSensitivity>
+      <OperatingReserveSolarSensitivity z:Id="i157">
+        <decimal>80</decimal>
+      </OperatingReserveSolarSensitivity>
+      <OperatingReserveWindSensitivity z:Id="i158">
+        <decimal>50</decimal>
+      </OperatingReserveWindSensitivity>
+      <ReferenceElectricalEfficiencySensitivity z:Id="i159">
+        <decimal>0</decimal>
+      </ReferenceElectricalEfficiencySensitivity>
+      <ReferenceThermalEfficiencySensitivity z:Id="i160">
+        <decimal>0</decimal>
+      </ReferenceThermalEfficiencySensitivity>
+      <UseMinimumPrimaryEnergySavings>false</UseMinimumPrimaryEnergySavings>
+    </Constraints>
+    <DemandResponseEvents xmlns:d2p1="http://schemas.datacontract.org/2004/07/HomerModel.Model" />
+    <Economics z:Id="i161">
+      <CapacityShortagePenaltySensitivity z:Id="i162">
+        <decimal>0</decimal>
+      </CapacityShortagePenaltySensitivity>
+      <Incentives />
+      <InflationRateSensitivity z:Id="i163">
+        <decimal>{{LAM_PHAT}}</decimal>
+      </InflationRateSensitivity>
+      <InterestRateSensitivity z:Id="i164">
+        <decimal>{{LAI_SUAT}}</decimal>
+      </InterestRateSensitivity>
+      <ProjectLifetimeSensitivity z:Id="i165">
+        <decimal>{{VONG_DOI}}</decimal>
+      </ProjectLifetimeSensitivity>
+      <SystemFixedCapitalCostSensitivity z:Id="i166">
+        <decimal>0</decimal>
+      </SystemFixedCapitalCostSensitivity>
+      <SystemFixedOmCostMultiYear z:Id="i167">
+        <Direction>Increasing</Direction>
+        <Value>0</Value>
+        <Values />
+      </SystemFixedOmCostMultiYear>
+      <SystemFixedOmCostSensitivity z:Id="i168">
+        <decimal>0</decimal>
+      </SystemFixedOmCostSensitivity>
+    </Economics>
+    <Emissions z:Id="i169">
+      <EmissionsPenaltyCo2Sensitivity z:Id="i170">
+        <decimal>0</decimal>
+      </EmissionsPenaltyCo2Sensitivity>
+      <EmissionsPenaltyCoSensitivity z:Id="i171">
+        <decimal>0</decimal>
+      </EmissionsPenaltyCoSensitivity>
+      <EmissionsPenaltyNOxSensitivity z:Id="i172">
+        <decimal>0</decimal>
+      </EmissionsPenaltyNOxSensitivity>
+      <EmissionsPenaltyPmSensitivity z:Id="i173">
+        <decimal>0</decimal>
+      </EmissionsPenaltyPmSensitivity>
+      <EmissionsPenaltySo2Sensitivity z:Id="i174">
+        <decimal>0</decimal>
+      </EmissionsPenaltySo2Sensitivity>
+      <EmissionsPenaltyUhcSensitivity z:Id="i175">
+        <decimal>0</decimal>
+      </EmissionsPenaltyUhcSensitivity>
+      <EnforceMaxEmissionsCo>false</EnforceMaxEmissionsCo>
+      <EnforceMaxEmissionsCo2>false</EnforceMaxEmissionsCo2>
+      <EnforceMaxEmissionsNOx>false</EnforceMaxEmissionsNOx>
+      <EnforceMaxEmissionsPm>false</EnforceMaxEmissionsPm>
+      <EnforceMaxEmissionsSo2>false</EnforceMaxEmissionsSo2>
+      <EnforceMaxEmissionsUhc>false</EnforceMaxEmissionsUhc>
+      <MaxEmissionsCo2Sensitivity z:Id="i176">
+        <decimal>0</decimal>
+      </MaxEmissionsCo2Sensitivity>
+      <MaxEmissionsCoSensitivity z:Id="i177">
+        <decimal>0</decimal>
+      </MaxEmissionsCoSensitivity>
+      <MaxEmissionsNOxSensitivity z:Id="i178">
+        <decimal>0</decimal>
+      </MaxEmissionsNOxSensitivity>
+      <MaxEmissionsPmSensitivity z:Id="i179">
+        <decimal>0</decimal>
+      </MaxEmissionsPmSensitivity>
+      <MaxEmissionsSo2Sensitivity z:Id="i180">
+        <decimal>0</decimal>
+      </MaxEmissionsSo2Sensitivity>
+      <MaxEmissionsUhcSensitivity z:Id="i181">
+        <decimal>0</decimal>
+      </MaxEmissionsUhcSensitivity>
+    </Emissions>
+    <Name>Default Parameters</Name>
+    <OutageSettings z:Id="i182">
+      <BatteryOutageReserve z:Id="i183">
+        <decimal>0</decimal>
+      </BatteryOutageReserve>
+      <CapacityShortagePenalty z:Id="i184">
+        <decimal>0</decimal>
+      </CapacityShortagePenalty>
+      <DowntimePenalty z:Id="i185">
+        <decimal>0</decimal>
+      </DowntimePenalty>
+      <EnableBatteryOutageReserve>false</EnableBatteryOutageReserve>
+      <GeneratorDuringOutageOnly>false</GeneratorDuringOutageOnly>
+      <MaximumCapacityShortagePercent z:Id="i186">
+        <decimal>0</decimal>
+      </MaximumCapacityShortagePercent>
+      <MaximumDowntimeHours z:Id="i187">
+        <decimal>0</decimal>
+      </MaximumDowntimeHours>
+      <MultidayOutages xmlns:d3p1="http://schemas.datacontract.org/2004/07/HomerModel.Model.Outages" z:Id="i188">
+        <d3p1:DispatchHasForesight>false</d3p1:DispatchHasForesight>
+        <d3p1:GeneratorDuringOutageOnly>false</d3p1:GeneratorDuringOutageOnly>
+        <d3p1:RandomSeedOffset>0</d3p1:RandomSeedOffset>
+        <d3p1:YearsPerOutage z:Id="i189">
+          <decimal>1</decimal>
+        </d3p1:YearsPerOutage>
+        <d3p1:DurationDays z:Id="i190">
+          <decimal>0</decimal>
+        </d3p1:DurationDays>
+        <d3p1:Name>Resilience Outages</d3p1:Name>
+        <d3p1:StartDate>2018-01-01T00:00:00</d3p1:StartDate>
+        <d3p1:UseRandomDate>false</d3p1:UseRandomDate>
+      </MultidayOutages>
+      <ReliabilityOutages xmlns:d3p1="http://schemas.datacontract.org/2004/07/HomerModel.Model.Outages" z:Id="i191">
+        <d3p1:DispatchHasForesight>false</d3p1:DispatchHasForesight>
+        <d3p1:GeneratorDuringOutageOnly>false</d3p1:GeneratorDuringOutageOnly>
+        <d3p1:RandomSeedOffset>0</d3p1:RandomSeedOffset>
+        <d3p1:YearsPerOutage z:Id="i192">
+          <decimal>1</decimal>
+        </d3p1:YearsPerOutage>
+        <d3p1:Frequency z:Id="i193">
+          <decimal>0</decimal>
+        </d3p1:Frequency>
+        <d3p1:MeanRepairHours z:Id="i194">
+          <decimal>0</decimal>
+        </d3p1:MeanRepairHours>
+        <d3p1:Name>Reliability Outages</d3p1:Name>
+        <d3p1:RepairTimeVariability>0</d3p1:RepairTimeVariability>
+      </ReliabilityOutages>
+    </OutageSettings>
+    <Outages xmlns:d2p1="http://schemas.datacontract.org/2004/07/HomerModel.Model.Outages" i:nil="true" />
+    <SystemControl z:Id="i195">
+      <AllowExcessElectricityToServeThermalLoad>false</AllowExcessElectricityToServeThermalLoad>
+      <AllowGeneratorsToOperateSimultaneously>true</AllowGeneratorsToOperateSimultaneously>
+      <AllowMultipleGenerators>true</AllowMultipleGenerators>
+      <AllowMultipleWindTurbineTypes>true</AllowMultipleWindTurbineTypes>
+      <ApplySetpointStateOfCharge>true</ApplySetpointStateOfCharge>
+      <BatteryAutonomyThreshold>2</BatteryAutonomyThreshold>
+      <CheckDispatchCycleCharging>true</CheckDispatchCycleCharging>
+      <CheckDispatchLoadFollowing>true</CheckDispatchLoadFollowing>
+      <DisallowDieselOffOperation>false</DisallowDieselOffOperation>
+      <DisallowUndersizedGenerators>false</DisallowUndersizedGenerators>
+      <EngineExtension>
+        <Abbreviation i:nil="true" />
+        <Capabilities i:nil="true" />
+        <Components i:nil="true" />
+        <Dispatcher i:nil="true" />
+        <Name i:nil="true" />
+        <Supplier i:nil="true" />
+      </EngineExtension>
+      <LimitExcessThermalOutput>false</LimitExcessThermalOutput>
+      <MaxExcessThermalOutput>10</MaxExcessThermalOutput>
+      <MaximumRenewablePenetrationThreshold>55</MaximumRenewablePenetrationThreshold>
+      <MinimizationStrategy>Economic</MinimizationStrategy>
+      <MultiYear z:Id="i196">
+        <IsEnabled>false</IsEnabled>
+      </MultiYear>
+      <Optimizer z:Id="i197">
+        <FocusFactor>50</FocusFactor>
+        <MaximumSimulations>10000</MaximumSimulations>
+        <MinimumSpacing>0</MinimumSpacing>
+        <NpcPrecision>0.01</NpcPrecision>
+        <OptimizeCategoryWinners>true</OptimizeCategoryWinners>
+        <ShowAdvancedInputs>false</ShowAdvancedInputs>
+        <ShowAdvancedInputsNotNeeded>true</ShowAdvancedInputsNotNeeded>
+        <SystemDesignPrecision>0.01</SystemDesignPrecision>
+        <UseBaseCase>false</UseBaseCase>
+      </Optimizer>
+      <RandomSeed z:Id="i198">
+        <decimal>0</decimal>
+      </RandomSeed>
+      <SetpointStateOfChargeSensitivity z:Id="i199">
+        <decimal>80</decimal>
+      </SetpointStateOfChargeSensitivity>
+      <TimestepInMinutes>60</TimestepInMinutes>
+      <UseTwoDemandLimits>false</UseTwoDemandLimits>
+      <WarnAboutRenewablePenetration>true</WarnAboutRenewablePenetration>
+      <Year>{{NAM}}</Year>
+    </SystemControl>
+    <UtilitySettings xmlns:d2p1="http://schemas.datacontract.org/2004/07/HomerModel.Model.Components.Utility" z:Id="i200">
+      <d2p1:HasInterconnectionLimit>false</d2p1:HasInterconnectionLimit>
+      <d2p1:InterconnectionLimit>999999</d2p1:InterconnectionLimit>
+    </UtilitySettings>
+  </SimulationParameters>
+  <SolarDniResources />
+  <SolarResources>
+    <Solar z:Id="i201">
+      <Name>Solar</Name>
+      <Notes i:nil="true" />
+      <DataSourceDescription>{{NANG_NGUON}}</DataSourceDescription>
+      <DataSourceDescriptionMonthlyAverages>{{NANG_NGUON}}</DataSourceDescriptionMonthlyAverages>
+      <DataSourceDescriptionTimeSeries i:nil="true" />
+      <IsTimeSeriesData>false</IsTimeSeriesData>
+      <MonthlyAverage>{{NANG_THANG}}
+      </MonthlyAverage>
+      <ScaledAnnualAverageSensitivity z:Id="i202">
+        <decimal>{{NANG_TB}}</decimal>
+      </ScaledAnnualAverageSensitivity>
+      <TimeSeriesData i:nil="true" />
+      <TimeSeriesFileName i:nil="true" />
+      <TimeStepSizeInMinutes>0</TimeStepSizeInMinutes>
+    </Solar>
+  </SolarResources>
+{{BESS}}
+  <TemperatureResources>
+    <Temperature z:Id="i251">
+      <Name>Temp</Name>
+      <Notes i:nil="true" />
+      <DataSourceDescription>{{NHIET_NGUON}}</DataSourceDescription>
+      <DataSourceDescriptionMonthlyAverages>{{NHIET_NGUON}}</DataSourceDescriptionMonthlyAverages>
+      <DataSourceDescriptionTimeSeries i:nil="true" />
+      <IsTimeSeriesData>false</IsTimeSeriesData>
+      <MonthlyAverage>{{NHIET_THANG}}
+      </MonthlyAverage>
+      <ScaledAnnualAverageSensitivity z:Id="i252">
+        <decimal>{{NHIET_TB}}</decimal>
+      </ScaledAnnualAverageSensitivity>
+      <TimeSeriesData i:nil="true" />
+      <TimeSeriesFileName i:nil="true" />
+      <TimeStepSizeInMinutes>0</TimeStepSizeInMinutes>
+    </Temperature>
+  </TemperatureResources>
+  <ThermalLoadControllers />
+  <Utilities />
+  <WaterResources />
+  <WindResources />
+  <WindTurbines />
+  <_currency xmlns:d1p1="http://schemas.datacontract.org/2004/07/HomerModel.Model">
+    <d1p1:Code>VND</d1p1:Code>
+  </_currency>
+</HomerProblem>

@@ -149,11 +149,32 @@
     {"ma": "CABINET_STD", "ten": "Tủ điện tiêu chuẩn (đi kèm Senergy SE6K + pin ≤5kWp)", "gia": 1389000}
   ],
   "day": [
-    {"ma": "DC_4", "ten": "Dây DC 4.0mm", "gia": 24600},
-    {"ma": "AC_6", "ten": "Dây AC 6.0mm", "gia": 55440},
-    {"ma": "AC_8", "ten": "Dây AC 8.0mm", "gia": 51739},
-    {"ma": "AC_10", "ten": "Dây AC 10.0mm", "gia": 62370},
-    {"ma": "AC_16", "ten": "Dây AC 16.0mm", "gia": 93555}
+    {"ma": "DC_4", "ten": "Cáp DC PV 4 mm²", "gia": 20000},
+    {"ma": "DC_6", "ten": "Cáp DC PV 6 mm²", "gia": 30000},
+    {"ma": "DC_10", "ten": "Cáp DC PV 10 mm²", "gia": 55000},
+    {"ma": "CXV2_1.5", "ten": "Cáp CXV 2×1,5 mm²", "gia": 35618},
+    {"ma": "CXV2_2.5", "ten": "Cáp CXV 2×2,5 mm²", "gia": 49939},
+    {"ma": "CXV2_4", "ten": "Cáp CXV 2×4 mm²", "gia": 71215},
+    {"ma": "CXV2_6", "ten": "Cáp CXV 2×6 mm²", "gia": 96887},
+    {"ma": "CXV2_10", "ten": "Cáp CXV 2×10 mm²", "gia": 148586},
+    {"ma": "CXV2_16", "ten": "Cáp CXV 2×16 mm²", "gia": 230180},
+    {"ma": "CXV2_25", "ten": "Cáp CXV 2×25 mm²", "gia": 334444},
+    {"ma": "CXV2_35", "ten": "Cáp CXV 2×35 mm²", "gia": 446796},
+    {"ma": "CXV4_2.5", "ten": "Cáp CXV 4×2,5 mm²", "gia": 83182},
+    {"ma": "CXV4_4", "ten": "Cáp CXV 4×4 mm²", "gia": 122213},
+    {"ma": "CXV4_6", "ten": "Cáp CXV 4×6 mm²", "gia": 175327},
+    {"ma": "CXV4_10", "ten": "Cáp CXV 4×10 mm²", "gia": 269903},
+    {"ma": "CXV4_16", "ten": "Cáp CXV 4×16 mm²", "gia": 426848},
+    {"ma": "CXV4_25", "ten": "Cáp CXV 4×25 mm²", "gia": 636001},
+    {"ma": "CXV4_35", "ten": "Cáp CXV 4×35 mm²", "gia": 861246},
+    {"ma": "CXV4_50", "ten": "Cáp CXV 4×50 mm²", "gia": 1171962},
+    {"ma": "CXV4_70", "ten": "Cáp CXV 4×70 mm²", "gia": 1651990},
+    {"ma": "CXV4_95", "ten": "Cáp CXV 4×95 mm²", "gia": 2214475},
+    {"ma": "CXV4_120", "ten": "Cáp CXV 4×120 mm²", "gia": 2884561},
+    {"ma": "CXV4_150", "ten": "Cáp CXV 4×150 mm²", "gia": 3443926},
+    {"ma": "CXV4_185", "ten": "Cáp CXV 4×185 mm²", "gia": 4290224},
+    {"ma": "CXV4_240", "ten": "Cáp CXV 4×240 mm²", "gia": 5615136},
+    {"ma": "CXV4_300", "ten": "Cáp CXV 4×300 mm²", "gia": 7238290}
   ],
   "phu_kien": [
     {"ma": "ACC_RSD", "ten": "Rapid Shutdown Sol-RSD02", "gia": 1149034},
@@ -180,6 +201,9 @@
     {"ma": "TIEP_DIA", "ten": "Cọc tiếp địa và phụ kiện (bộ)", "gia": 182250},
     {"ma": "TC20", "ten": "Thi công, vận chuyển dưới 20 km (kWp)", "gia": 800000},
     {"ma": "TC30", "ten": "Thi công, vận chuyển dưới 30 km (kWp)", "gia": 900000},
-    {"ma": "TC50", "ten": "Thi công, vận chuyển dưới 50 km (kWp)", "gia": 1000000}
+    {"ma": "TC50", "ten": "Thi công, vận chuyển dưới 50 km (kWp)", "gia": 1000000},
+    {"ma": "TC100", "ten": "Thi công, vận chuyển trên 50 đến 100 km (kWp)", "gia": 0},
+    {"ma": "TC500", "ten": "Thi công, vận chuyển trên 100 đến 500 km (kWp)", "gia": 0},
+    {"ma": "TC500P", "ten": "Thi công, vận chuyển trên 500 km (kWp)", "gia": 0}
   ]
 }

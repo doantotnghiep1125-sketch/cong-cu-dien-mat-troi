@@ -1,0 +1,260 @@
+  <Storage>
+    <Storage z:Id="i203">
+      <Abbreviation>{{PIN_VIET_TAT}}</Abbreviation>
+      <Brand>{{PIN_HANG}}</Brand>
+      <CapitalCostMultiplierSensitivity z:Id="i204">
+        <decimal>1</decimal>
+      </CapitalCostMultiplierSensitivity>
+      <CostMatrix />
+      <Id>ad668e9b-c3b4-4b27-9246-6118ae4aedd7</Id>
+      <IsAc>false</IsAc>
+      <Manufacturer>{{PIN_HANG}}</Manufacturer>
+      <Modified>2016-11-19T04:56:07.287748+07:00</Modified>
+      <Name>{{PIN_TEN}}</Name>
+      <Notes>{{PIN_GHI}}</Notes>
+      <OmCostMultiplierSensitivity z:Id="i205">
+        <decimal>1</decimal>
+      </OmCostMultiplierSensitivity>
+      <Optimizer z:Id="i206">
+        <BaseCase>0</BaseCase>
+        <LowerBound>0</LowerBound>
+        <MinimumSpacing>0</MinimumSpacing>
+        <ShowAdvancedInputs>false</ShowAdvancedInputs>
+        <UpperBound>0</UpperBound>
+        <UseOptimizer>false</UseOptimizer>
+      </Optimizer>
+      <ProductImage i:nil="true" />
+      <ReplacementCostMultiplierSensitivity z:Id="i207">
+        <decimal>1</decimal>
+      </ReplacementCostMultiplierSensitivity>
+      <RequiresOneMinuteTimestep>false</RequiresOneMinuteTimestep>
+      <Url></Url>
+      <Website i:nil="true" />
+      <Weight>0</Weight>
+      <ApplyMinimumLifetime>false</ApplyMinimumLifetime>
+      <Chemistry>Li-Ion</Chemistry>
+      <DedicatedConverter z:Id="i208">
+        <Abbreviation>conv</Abbreviation>
+        <Brand i:nil="true" />
+        <CapitalCostMultiplierSensitivity z:Id="i209">
+          <decimal>1</decimal>
+        </CapitalCostMultiplierSensitivity>
+        <CostMatrix />
+        <Id>00000000-0000-0000-0000-000000000000</Id>
+        <IsAc>false</IsAc>
+        <Manufacturer i:nil="true" />
+        <Modified>0001-01-01T00:00:00</Modified>
+        <Name>Dedicated Converter</Name>
+        <Notes i:nil="true" />
+        <OmCostMultiplierSensitivity z:Id="i210">
+          <decimal>1</decimal>
+        </OmCostMultiplierSensitivity>
+        <Optimizer z:Id="i211">
+          <BaseCase>0</BaseCase>
+          <LowerBound>0</LowerBound>
+          <MinimumSpacing>0</MinimumSpacing>
+          <ShowAdvancedInputs>true</ShowAdvancedInputs>
+          <UpperBound>0</UpperBound>
+          <UseOptimizer>false</UseOptimizer>
+        </Optimizer>
+        <ProductImage i:nil="true" />
+        <ReplacementCostMultiplierSensitivity z:Id="i212">
+          <decimal>1</decimal>
+        </ReplacementCostMultiplierSensitivity>
+        <RequiresOneMinuteTimestep>false</RequiresOneMinuteTimestep>
+        <Url></Url>
+        <Website i:nil="true" />
+        <Weight>0</Weight>
+        <EfficiencyTable />
+        <InverterEfficiencySensitivity z:Id="i213">
+          <decimal>100</decimal>
+        </InverterEfficiencySensitivity>
+        <OptimizationVariable z:Id="i214">
+          <CostTable z:Id="i215">
+            <CapitalMultiplier z:Id="i216">
+              <decimal>1</decimal>
+            </CapitalMultiplier>
+            <Costs>
+              <Cost z:Id="i217">
+                <CapitalCostDetail>
+                  <CostCalculatorItem z:Id="i218">
+                    <Name>Capital</Name>
+                    <Quantity>1</Quantity>
+                    <UnitCost>0</UnitCost>
+                  </CostCalculatorItem>
+                </CapitalCostDetail>
+                <Initial>0</Initial>
+                <Operating>0</Operating>
+                <Quantity>1</Quantity>
+                <Replacement>0</Replacement>
+                <ReplacementCostDetail>
+                  <CostCalculatorItem z:Id="i219">
+                    <Name>Replacement</Name>
+                    <Quantity>1</Quantity>
+                    <UnitCost>0</UnitCost>
+                  </CostCalculatorItem>
+                </ReplacementCostDetail>
+              </Cost>
+            </Costs>
+            <Lifetimes>
+              <Lifetime z:Id="i220">
+                <Name>time</Name>
+                <Units>years</Units>
+                <Value z:Id="i221">
+                  <decimal>20</decimal>
+                </Value>
+              </Lifetime>
+            </Lifetimes>
+            <Name i:nil="true" />
+            <OmFormat i:nil="true" />
+            <OmHide>false</OmHide>
+            <OmMultiplier z:Id="i222">
+              <decimal>1</decimal>
+            </OmMultiplier>
+            <OmUnits>$/year</OmUnits>
+            <ReplacementMultiplier z:Id="i223">
+              <decimal>1</decimal>
+            </ReplacementMultiplier>
+            <Unit>Capacity</Unit>
+            <VariableOmCost z:Id="i224">
+              <decimal>0</decimal>
+            </VariableOmCost>
+          </CostTable>
+          <Disabled>true</Disabled>
+          <Model>Capacity</Model>
+          <Name>Dedicated Converter</Name>
+          <Optimizer z:Id="i225" xmlns="" i:type="OptimizerOfint">
+            <ShowAdvancedInputs>true</ShowAdvancedInputs>
+            <BaseCase>0</BaseCase>
+            <LowerBound>0</LowerBound>
+            <MinimumSpacing>0</MinimumSpacing>
+            <UpperBound>0</UpperBound>
+          </Optimizer>
+          <SearchSpace z:Id="i226" xmlns="" i:type="SearchSpaceOfdecimal">
+            <Values z:Id="i227">
+              <decimal>1</decimal>
+            </Values>
+          </SearchSpace>
+          <Units>kW</Units>
+          <UseOptimizer>false</UseOptimizer>
+        </OptimizationVariable>
+        <RectifierEfficiencySensitivity z:Id="i228">
+          <decimal>100</decimal>
+        </RectifierEfficiencySensitivity>
+        <RectifierRelativeCapacitySensitivity z:Id="i229">
+          <decimal>100</decimal>
+        </RectifierRelativeCapacitySensitivity>
+        <UseDedicatedConverter>false</UseDedicatedConverter>
+        <UseEfficiencyTable>false</UseEfficiencyTable>
+      </DedicatedConverter>
+      <Icon>Other</Icon>
+      <Maintenance z:Id="i230">
+        <MaintenanceItems />
+        <UseMaintenanceSchedule>false</UseMaintenanceSchedule>
+      </Maintenance>
+      <MinimumLifetime z:Id="i231">
+        <decimal>5</decimal>
+      </MinimumLifetime>
+      <Model z:Id="i232" xmlns="" i:type="IdealizedEnergyModel">
+        <ApplyMaximumChargeCurrent>true</ApplyMaximumChargeCurrent>
+        <ApplyMaximumChargeRate>false</ApplyMaximumChargeRate>
+        <ApplyMaximumDischargeCurrent>true</ApplyMaximumDischargeCurrent>
+        <CapacityCurve />
+        <InitialStateOfCharge z:Id="i233">
+          <decimal>100</decimal>
+        </InitialStateOfCharge>
+        <LifetimeCurve />
+        <MaximumChargeCurrent>{{PIN_DONG}}</MaximumChargeCurrent>
+        <MaximumChargeRate>1</MaximumChargeRate>
+        <MaximumDischargeCurrent>{{PIN_DONG}}</MaximumDischargeCurrent>
+        <MinimumStateOfCharge z:Id="i234">
+          <decimal>{{PIN_SOC_MIN}}</decimal>
+        </MinimumStateOfCharge>
+        <StringSize>1</StringSize>
+        <UseLifetimeCurve>false</UseLifetimeCurve>
+        <UseStringSize>true</UseStringSize>
+        <ApplyNominalCapacity>true</ApplyNominalCapacity>
+        <NominalCapacity>{{PIN_AH}}</NominalCapacity>
+        <NominalVoltage>{{PIN_V}}</NominalVoltage>
+        <RoundTripEfficiency>{{PIN_HS}}</RoundTripEfficiency>
+        <SuggestedLifetimeThroughput>0</SuggestedLifetimeThroughput>
+      </Model>
+      <OptimizationVariables>
+        <OptimizationVariable z:Id="i235">
+          <CostTable z:Id="i236">
+            <CapitalMultiplier z:Id="i237">
+              <decimal>1</decimal>
+            </CapitalMultiplier>
+            <Costs>
+              <Cost z:Id="i238">
+                <CapitalCostDetail>
+                  <CostCalculatorItem z:Id="i239">
+                    <Name>Capital</Name>
+                    <Quantity>1</Quantity>
+                    <UnitCost>0</UnitCost>
+                  </CostCalculatorItem>
+                </CapitalCostDetail>
+                <Initial>{{PIN_VON}}</Initial>
+                <Operating>{{PIN_OM}}</Operating>
+                <Quantity>1</Quantity>
+                <Replacement>{{PIN_THAY}}</Replacement>
+                <ReplacementCostDetail>
+                  <CostCalculatorItem z:Id="i240">
+                    <Name>Replacement</Name>
+                    <Quantity>1</Quantity>
+                    <UnitCost>0</UnitCost>
+                  </CostCalculatorItem>
+                </ReplacementCostDetail>
+              </Cost>
+            </Costs>
+            <Lifetimes>
+              <Lifetime z:Id="i241">
+                <Name>time</Name>
+                <Units>years</Units>
+                <Value z:Id="i242">
+                  <decimal>{{PIN_TUOI}}</decimal>
+                </Value>
+              </Lifetime>
+              <Lifetime z:Id="i243">
+                <Name>throughput</Name>
+                <Units>kWh</Units>
+                <Value z:Id="i244">
+                  <decimal>{{PIN_THONG_LUONG}}</decimal>
+                </Value>
+              </Lifetime>
+            </Lifetimes>
+            <Name>Batteries</Name>
+            <OmFormat i:nil="true" />
+            <OmHide>false</OmHide>
+            <OmMultiplier z:Id="i245">
+              <decimal>1</decimal>
+            </OmMultiplier>
+            <OmUnits>$/year</OmUnits>
+            <ReplacementMultiplier z:Id="i246">
+              <decimal>1</decimal>
+            </ReplacementMultiplier>
+            <Unit>Quantity</Unit>
+            <VariableOmCost z:Id="i247">
+              <decimal>0</decimal>
+            </VariableOmCost>
+          </CostTable>
+          <Disabled>false</Disabled>
+          <Model>Quantity</Model>
+          <Name>Strings</Name>
+          <Optimizer z:Id="i248" xmlns="" i:type="OptimizerOfint">
+            <ShowAdvancedInputs>false</ShowAdvancedInputs>
+            <BaseCase>0</BaseCase>
+            <LowerBound>0</LowerBound>
+            <MinimumSpacing>0</MinimumSpacing>
+            <UpperBound>0</UpperBound>
+          </Optimizer>
+          <SearchSpace z:Id="i249" xmlns="" i:type="SearchSpaceOfint">
+            <Values z:Id="i250">{{PIN_SO_BO}}
+            </Values>
+          </SearchSpace>
+          <Units># strings</Units>
+          <UseOptimizer>false</UseOptimizer>
+        </OptimizationVariable>
+      </OptimizationVariables>
+    </Storage>
+  </Storage>
