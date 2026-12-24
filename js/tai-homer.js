@@ -1,21 +1,21 @@
-// Tab 6: giả lập tải 8760 giờ và xuất CSV cho HOMER Pro
-import { $, S, DM, KQ, so, gon, the, goi, yeuCau, dungPin, tim, tamPin, tuyChon, canhBao, taiExcel, baoLoi, luu, moTab, esc, tien, khiCoKetQua } from './chung.js';
+// Tab 6 (Xử lý HOMER): giả lập tải 8760 giờ và xuất CSV cho HOMER Pro
+import { $, S, DM, KQ, so, gon, the, goi, yeuCau, dungPin, tim, tamPin, tuyChon, canhBao, taiExcel, baoLoi, luu, moTab, esc, tien, khiCoKetQua, soNguyen } from './chung.js';
 import { invDangChon } from './bao-gia.js';
 
 export let TAI = null;             // kết quả gần nhất, dùng lại trong Thuyết minh
 let luot = 0;
-const MAU = ['#257de0', '#e0631f', '#0a9479'];
+export const MAU = ['#257de0', '#e0631f', '#0a9479'];
 const le = x => x < 10 ? 2 : x < 100 ? 1 : 0;
 
-function truc(W, H, L, D, T, max) {
+export function truc(W, H, L, D, T, max) {
   const b = [1, 2, 2.5, 5, 10].map(m => m * 10 ** Math.floor(Math.log10(max / 4))).find(x => max / x <= 5);
   let s = '';
   for (let v = 0; v <= max; v += b) { const y = H - D - v / max * (H - D - T); s += `<line x1="${L}" x2="${W - 8}" y1="${y}" y2="${y}" stroke="#e6e7e0"/><text x="${L - 7}" y="${y + 4}" text-anchor="end">${gon(v)}</text>`; }
   return s;
 }
-const khung = (W, H, nhan, s) => `<svg viewBox="0 0 ${W} ${H}" font-size="12" fill="#5f605a" role="img" aria-label="${nhan}" style="width:100%;height:auto;display:block">${s}</svg>`;
+export const khung = (W, H, nhan, s) => `<svg viewBox="0 0 ${W} ${H}" font-size="12" fill="#5f605a" role="img" aria-label="${nhan}" style="width:100%;height:auto;display:block">${s}</svg>`;
 
-function duong(ds, nhanX, nhan) {
+export function duong(ds, nhanX, nhan) {
   const W = 840, H = 220, L = 54, D = 26, T = 10, max = Math.max(...ds.flatMap(d => d[1]), .01) * 1.08, n = ds[0][1].length;
   const x = i => L + i * (W - L - 8) / (n - 1), y = v => H - D - v / max * (H - D - T);
   return (ds.length > 1 ? `<div class="chu-giai">${ds.map((d, i) => `<span><i style="background:${MAU[i]}"></i>${d[0]}</span>`).join('')}</div>` : '')
@@ -121,10 +121,10 @@ function veBuoc(t) {
   $('th-hc').value = S.hieu_chinh;
   $('th-dc-o').hidden = S.hieu_chinh !== 'nam';
   $('th-dc-thang-o').hidden = S.hieu_chinh !== 'thang';
-  if (document.activeElement !== $('th-dc-kwh')) $('th-dc-kwh').value = dc.kwh || '';
+  if (document.activeElement !== $('th-dc-kwh')) $('th-dc-kwh').value = dc.kwh ? so(dc.kwh) : '';
   if (!$('th-dc-thang-o').contains(document.activeElement)) {
     const h = hoaDon12();
-    $('th-dc-thang').innerHTML = h.map((x, i) => `<label>Tháng ${i + 1}<input type="number" min="0" step="1" data-thang="${i}" value="${x ?? ''}"></label>`).join('');
+    $('th-dc-thang').innerHTML = h.map((x, i) => `<label>Tháng ${i + 1}<input inputmode="numeric" data-thang="${i}" value="${x == null ? '' : so(x)}"></label>`).join('');
   }
   if (document.activeElement !== $('th-bo')) $('th-bo').value = S.bo_ngay || '';
   const c = o.lam_sach || {}, b2 = o.buoc2, b3 = o.buoc3, b4 = o.buoc4, b5 = o.buoc5;
@@ -151,6 +151,15 @@ function veBuoc(t) {
   $('th-buoc').innerHTML = buoc(1, 'Số đo: gộp theo giờ, điểm kỳ dị, giờ thiếu', h1) + buoc(2, 'Chuẩn hóa tiêu thụ theo ngày, tuần', h2) + buoc(3, 'Ghép thông tin ngày nghỉ, lễ', h3)
     + buoc(4, 'Tính tải sơ bộ từ số liệu đã chuẩn hóa', h4) + buoc(5, 'Hiệu chỉnh theo hóa đơn', h5) + buoc(6, 'Kiểm tra lại toàn bộ', h6);
 }
+/** Cảnh báo tải sai cỡ: hiệu chỉnh theo hóa đơn lệch quá xa số đo, hoặc tải quá nhỏ so với điện mặt trời của hệ đã chọn. */
+export function canhBaoTai(t) {
+  const ra = [], b5 = t.tho?.buoc5;
+  if (b5 && b5.kieu !== 'khong' && (b5.he_so_tb < 0.1 || b5.he_so_tb > 10))
+    ra.push(`Bước 5 đang nhân tải đo được với ${so(b5.he_so_tb, b5.he_so_tb < 0.1 ? 5 : 1)}: điện năng hóa đơn nhập vào lệch hơn 10 lần so với số đo, tải 8760 giờ chỉ còn ${so(t.nam)} kWh/năm. Hãy kiểm tra các ô điện năng hóa đơn ở Bước 5 (gõ 67.500 hoặc 67500 cho 67 nghìn kWh; bản trước hiểu nhầm 67.500 thành 67,5).`);
+  const nang = t.nam_can_bang?.nang;
+  if (nang > 3 * t.nam) ra.push(`Tải cả năm ${so(t.nam)} kWh nhỏ hơn nhiều so với ${so(nang)} kWh điện mặt trời của hệ ${so(t.kwp, 2)} kWp. Kiểm tra lại dữ liệu tải ở tab 1 và Bước 5 trước khi xuất file cho HOMER.`);
+  return ra;
+}
 async function tinh() {
   const toi = ++luot;
   $('th-mua').value = S.mua;
@@ -163,7 +172,7 @@ async function tinh() {
   if (toi !== luot) return;
   TAI = t.trong ? null : t;
   $('th-ra').hidden = !TAI;
-  $('th-trong').innerHTML = TAI ? '' : canhBao([t.thieu_tho ? 'Tab 1 đang chọn nguồn Dữ liệu đo thô nhưng chưa có file. Hãy tải file đo ở tab 1, hoặc chọn nguồn Hóa đơn hoặc tiền điện.' : 'Nhập dữ liệu ở tab 1 để giả lập tải.']);
+  $('th-trong').innerHTML = TAI ? canhBao(canhBaoTai(TAI)) : canhBao([t.thieu_tho ? 'Tab 1 đang chọn nguồn Dữ liệu đo thô nhưng chưa có file. Hãy tải file đo ở tab 1, hoặc chọn nguồn Hóa đơn hoặc tiền điện.' : 'Nhập dữ liệu ở tab 1 để giả lập tải.']);
   document.dispatchEvent(new Event('tai-xong'));
   if (!TAI) return;
   const D = DM.tai_8760.kieu;
@@ -231,14 +240,14 @@ export function khoiTao() {
     const o = e.target.closest('[data-thang]');
     if (!o) return;
     const h = hoaDon12().slice();
-    h[Number(o.dataset.thang)] = o.value === '' ? null : Math.max(0, Number(o.value));
+    h[Number(o.dataset.thang)] = soNguyen(o.value);
     S.dc_thang = h; luuVaTinh();
   });
   $('th-cach').addEventListener('change', e => { S.cach_dung = e.target.value; luuVaTinh(); });
   $('th-hc').addEventListener('change', e => { S.hieu_chinh = e.target.value; luuVaTinh(); });
-  $('th-dc-kwh').addEventListener('change', e => { S.doi_chieu = { thang: S.doi_chieu?.thang || [], kwh: Math.max(0, Number(e.target.value) || 0) }; luuVaTinh(); });
+  $('th-dc-kwh').addEventListener('change', e => { S.doi_chieu = { thang: S.doi_chieu?.thang || [], kwh: soNguyen(e.target.value) || 0 }; luuVaTinh(); });
   $('th-excel').onclick = taiChiTiet;
-  const neuMo = () => { if ($('trang-thuyetminh').classList.contains('mo-ra')) tinh(); };
+  const neuMo = () => { if (['trang-homer', 'trang-baocao'].some(t => $(t).classList.contains('mo-ra'))) tinh(); };
   khiCoKetQua(neuMo);
   document.addEventListener('mo-tab', () => { if (KQ.r) neuMo(); });
 }

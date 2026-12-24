@@ -1,4 +1,5 @@
 // Tab 2: biểu giá, công suất, tiền điện tiết kiệm
+import { tamHomer } from './homer.js';
 import { $, S, DM, KQ, esc, so, gon, tien, ds, tamPin, tuyChon, the, canhBao, doi, khiCoKetQua } from './chung.js';
 
 const TU_NHAP = 'Tự nhập đơn giá (nhà trọ, khác)';
@@ -68,7 +69,11 @@ function ve(r) {
   $('cs-lap').textContent = so(r.kwp, 2) + ' kWp';
   $('cs-cong-thuc').textContent = `${so(r.tam)} tấm × ${gon(p.w)} Wp = ${so(r.tam * p.w)} Wp`;
   if (document.activeElement !== $('cs-so-tam')) $('cs-so-tam').value = r.tam;
+  const hm = tamHomer();
   $('cs-tam-tu-dong').disabled = S.so_tam == null;
+  $('cs-so-tam').disabled = $('cs-tam-tu-dong').hidden = !!hm;
+  $('cs-lap-nhan').textContent = hm ? 'Công suất lắp đặt (kết quả HOMER)' : 'Công suất lắp tạm tính (chờ HOMER)';
+  $('cs-homer-ghi').textContent = hm ? 'Số tấm đang lấy theo phương án HOMER ở tab 6. Muốn đổi, chọn phương án khác ở tab 6 hoặc bỏ kết quả HOMER.' : 'Công suất ở đây chỉ để ước tính sơ bộ và lập báo giá tạm. Công suất lắp đặt chính thức là kết quả HOMER ở tab 6.';
   $('cs-so-lieu').innerHTML = the([['Điện ban ngày / ban đêm', `${so(r.ngay)} / ${so(r.dem)} kWh`], ['Số tấm pin', `${so(r.tam)} tấm`], ['Sản lượng dự kiến', `${so(c.san_luong)} kWh/tháng`], ['Tự dùng được', `${so(c.tu_dung)} kWh/tháng`],
     ['Dải công suất inverter phù hợp', `${so(r.kwp * .8, 1)} – ${so(r.kwp * 1.2, 1)} kW`], S.he === 'hybrid' ? ['Pin lưu trữ cần có (phần dùng được)', `${so(r.pin_goi_y, 1)} kWh`] : ['Điện dư', `${so(c.du)} kWh/tháng`]]);
   $('cs-canh-bao').innerHTML = S.cach === 'gio' && c.du > .15 * c.san_luong ? canhBao([`Điện dùng ban ngày khoảng ${so(r.ngay)} kWh, hệ thống phát ${so(c.san_luong)} kWh: ${so(c.du / c.san_luong * 100)}% sản lượng phát ra lúc tải không dùng hết. Phần này chỉ có giá trị nếu bán được lên lưới hoặc lưu vào pin, nên chưa tính vào tiền tiết kiệm.${S.he === 'luoi' ? ' Muốn dùng hết, hãy chọn Hybrid hoặc đề xuất theo điện ban ngày.' : ''}`]) : '';

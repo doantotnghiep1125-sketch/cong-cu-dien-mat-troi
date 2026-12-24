@@ -86,7 +86,7 @@ export function veDanhSach() {
   if (!S.ds_mai.length) return;
   const n = S.ds_mai.reduce((a, m) => a + m.tam, 0), k = S.ds_mai.reduce((a, m) => a + m.kwp, 0);
   $('mai-ds').innerHTML = '<tr><th>Mái</th><th class="so">Diện tích (m²)</th><th class="so">Dùng được (m²)</th><th class="so">Nghiêng</th><th class="so">HOMER azimuth</th><th class="so">Số tấm</th><th class="so">kWp</th><th></th></tr>' + S.ds_mai.map((m, i) =>
-    `<tr><td>${esc(m.ten)}</td><td class="so">${so(m.mai_m2)}</td><td class="so">${so(m.dung_duoc_m2)}</td><td class="so">${gon(m.nghieng)}°</td><td class="so">${so(m.homer)}°</td><td class="so">${so(m.tam)}</td><td class="so">${so(m.kwp, 1)}</td><td><button class="nut" data-xoa="${i}">Xóa</button></td></tr>`).join('')
+    `<tr><td>${esc(m.ten)}</td><td class="so">${so(m.mai_m2)}</td><td class="so">${so(m.dung_duoc_m2)}</td><td class="so">${gon(m.kieu === 'bang' ? m.nghieng_tam : m.nghieng)}°</td><td class="so">${so(m.homer)}°</td><td class="so">${so(m.tam)}</td><td class="so">${so(m.kwp, 1)}</td><td><button class="nut" data-xoa="${i}">Xóa</button></td></tr>`).join('')
     + `<tr><th>Cộng</th><th class="so">${so(S.ds_mai.reduce((a, m) => a + m.mai_m2, 0))}</th><th class="so">${so(S.ds_mai.reduce((a, m) => a + m.dung_duoc_m2, 0))}</th><th></th><th></th><th class="so">${so(n)}</th><th class="so">${so(k, 1)}</th><th></th></tr>`;
   $('mai-so-sanh').innerHTML = !r || r.trong ? '' : r.tam > n ? canhBao([`Đang chọn ${so(r.tam)} tấm nhưng các mái đã lưu chỉ xếp được ${so(n)} tấm.`]) : canhBao([`Các mái đã lưu đủ chỗ cho ${so(r.tam)} tấm đang chọn.`], 'la');
 }
@@ -96,7 +96,7 @@ async function tinhLaiMaiDaLuu() {
   const p = tamPin(), dau = [p.ma, p.dai, p.rong, p.w].join();
   for (const m of S.ds_mai) {
     if (m.theo_tam === dau) continue;
-    try { const r = await goi('mai/tinh', { ...m, tam: p }); Object.assign(m, { tam: r.tam, kwp: r.kwp, theo_tam: dau }); } catch { return; }
+    try { const r = await goi('mai/tinh', { ...m, bo: [], tam: p }); Object.assign(m, { tam: r.tam, kwp: r.kwp, bo: [], theo_tam: dau }); } catch { return; }
   }
 }
 
@@ -114,6 +114,7 @@ export async function moAnh(f, da_co_ti_le = false) {
     thuoc = []; dinh = []; vat = []; vat_dang = []; cong_cu = da_co_ti_le ? 'tu_dong' : 'thuoc';
     doi();
     $('mai-lam').hidden = false;
+    $('mai-o-anh').open = true;
     $('mai-ten').value = 'Mái ' + (S.ds_mai.length + 1);
     capNhat();
 }

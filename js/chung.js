@@ -11,11 +11,11 @@ const MAC_DINH = {
   loai: 'sinh_hoat', bieu: '', ho: 1, nhom: '', cap: '', gia_tu_nhap: 2289, khung: 'moi', pct_cd: 30, pct_td: 20, vat: 8,
   ty_le_ngay: 40, bu: 80, gio_nang: 4, pr: 80, he: 'luoi', muc_tieu: 'tong', phu: 85, cach: 'gio', gia_ban: 0,
   ma_pin: '', so_tam: null, pha: '1', mai_loai: 'ton', ban_kinh: 'TC20', inv: [], inv_tay: false, bess: '', bess_sl: 1, bess_tay: false,
-  tu: '', day_ac: '', dc_m: 30, ac_m: 20, phu_kien: {}, gia: {}, rieng: { tam_pin: [], inverter: [], bess: [] },
+  tu: '', tu_ten: '', day_ac: '', day_dc: '', dc_m: 30, ac_m: 20, sut_ac: 2, sut_dc: 1.5, phu_kien: {}, pk_tn: [], gia: {}, rieng: { tam_pin: [], inverter: [], bess: [] },
   ti_le: 'do', thuoc_m: 10, vi_do: 10.8, zoom: 20, he_so_anh: 1, mpp: 0.15, nghieng: 10, lui_bien: 0.5, noc: 'dai', hang: 4, bac: 0,
-  ds_mai: [], mai_tay: [], bt: null, khao_sat: {},
+  ds_mai: [], mai_tay: [], bt: null, khao_sat: {}, lop_nen: 'g', dien_pin: {}, dien_inv: {}, bt_tmin: null, bt_tmax: 70, bt_dcac: 1.3, bt_L: 0, bt_theo: 'bo_tri',
   hd_thang: [], toa_do: null, map_zoom: 19, kieu_tai: '', mua: 'nam', dao_dong: 10, nguon_tai: 'hoa_don', tho: null,
-  lam_viec: [true, true, true, true, true, true, false], ngay_nghi: null, nam_lich: null, cach_dung: 'mau_thu', hieu_chinh: 'khong', doi_chieu: null, dc_thang: null, bo_ngay: '',
+  lam_viec: [true, true, true, true, true, true, false], ngay_nghi: null, nam_lich: null, cach_dung: 'mau_thu', hieu_chinh: 'khong', doi_chieu: null, dc_thang: null, bo_ngay: '', hm: {},
 };
 let cu = {};
 try { cu = JSON.parse(localStorage.getItem(KHOA)) || {}; } catch { /* dữ liệu lưu bị hỏng: dùng mặc định */ }
@@ -64,16 +64,20 @@ async function api(duong, than = null, ten = 'file', loai = '') {
 export const goi = async (duong, du_lieu) => (await api(duong, JSON.stringify(du_lieu))).json();
 export const guiFile = async (duong, file, loai = '') => (await api(duong, file, file.name, loai)).json();
 export const layDanhMuc = async () => (await api('danh-muc')).json();
-export async function taiExcel(ten, bang) {
-  try {
-    const r = await api('excel', JSON.stringify({ bang }));
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(await r.blob());
-    a.download = ten;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  } catch (e) { baoLoi(e.message); }
+/** Gửi dữ liệu, nhận lại một file (Excel, dự án HOMER) dạng Blob. */
+export const layFile = async (duong, du_lieu) => (await api(duong, JSON.stringify(du_lieu))).blob();
+export function luuVeMay(ten, noi_dung) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(noi_dung instanceof Blob ? noi_dung : new Blob([noi_dung], { type: 'text/plain' }));
+  a.download = ten;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
+export async function taiExcel(ten, bang) {
+  try { luuVeMay(ten, await layFile('excel', { bang })); } catch (e) { baoLoi(e.message); }
+}
+/** Số nguyên người dùng gõ: bỏ dấu chấm, dấu cách phân cách nghìn (67.500 là 67500, không phải 67,5); phần sau dấu phẩy bỏ đi. */
+export const soNguyen = chu => { const d = String(chu).replace(/,.*$/, '').replace(/\D/g, ''); return d === '' ? null : Number(d); };
 
 // ---------- Thiết bị: danh mục có sẵn + model thêm từ datasheet ----------
 export const ds = loai => [...DM.thiet_bi[loai], ...S.rieng[loai]];
@@ -83,6 +87,13 @@ export const gia = (ma, goc) => S.gia[ma] ?? goc;
 export const tuyChon = (ds, chon) => ds.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(chon) ? ' selected' : ''}>${esc(t)}</option>`).join('');
 export const the = ds => ds.map(([ten, gt, lop]) => `<div class="${lop || ''}"><span>${esc(ten)}</span><b>${esc(gt)}</b></div>`).join('');
 export const canhBao = (ds, lop = 'vang') => ds.map(x => `<div class="hop ${lop}"><p>${esc(x)}</p></div>`).join('');
+
+/** Thông số điện tấm pin: datasheet, rồi số người dùng sửa ở tab 5. Thiếu Imp, Isc thì ước tính từ công suất và Vmp. */
+export function dienPin() {
+  const p = tamPin(), imp = p.imp || +(p.w / p.vmp).toFixed(2);
+  const goc = { voc: p.voc, vmp: p.vmp, imp, isc: p.isc || +(imp * 1.06).toFixed(2), he_so_voc: -0.26, he_so_vmp: p.he_so_nhiet ? -Math.abs(p.he_so_nhiet) : -0.30 };
+  return { ...goc, ...(S.dien_pin[p.ma] || {}) };
+}
 
 /** Số tấm tối đa mỗi dây: theo điện áp nếu biết điện áp DC tối đa, nếu không thì theo danh mục. */
 export function tamMoiDay(inv, pin = tamPin()) {
@@ -145,7 +156,7 @@ export function noiONhap() {
       return;
     }
     e.addEventListener(e.tagName === 'SELECT' ? 'change' : 'input', () => {
-      if ('tien' in e.dataset) S[k] = Number(e.value.replace(/\D/g, ''));
+      if ('tien' in e.dataset) S[k] = soNguyen(e.value) || 0;
       else if (e.tagName === 'SELECT') S[k] = e.value;
       else { if (e.value === '' || !e.checkValidity() && e.type !== 'number') return; S[k] = Number(e.value); }
       truocKhiDoi(k);
