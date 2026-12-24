@@ -306,11 +306,12 @@
         <label>Hướng tấm pin<select id="tk-huong"></select></label>
         <label id="tk-o-huong-tay" hidden>Hướng nhập tay (° từ Bắc, Nam = 180)<input type="number" min="0" max="359" step="1" id="tk-huong-tay"></label>
         <label>Đặt tấm<select id="tk-doc"><option value="1">Dọc (cạnh dài theo chiều dốc)</option><option value="0">Ngang</option></select></label>
+        <label id="tk-o-xep">Kiểu xếp<select id="tk-xep"></select></label>
         <label>Số tấm cần xếp<select id="tk-muc"><option value="can">Vừa đủ công suất ở tab 2</option><option value="kin">Phủ kín phần được phép</option></select></label>
         <label id="tk-o-lui">Chừa mép mái (m)<input type="number" min="0" max="5" step="0.1" id="tk-lui"></label>
-        <label>Khe giữa hai tấm (m)<input type="number" min="0" max="1" step="0.01" id="tk-khe"></label>
+        <label id="tk-o-khe">Khe giữa hai tấm (m)<input type="number" min="0" max="1" step="0.01" id="tk-khe"></label>
         <label>Khoảng hở giữa hai hàng (m), để trống là tự tính<input type="number" min="0" max="20" step="0.05" id="tk-khe-hang"></label>
-        <label>Số hàng giữa hai lối đi bảo trì (0 là không chừa)<input type="number" min="0" max="50" step="1" id="tk-hang"></label>
+        <label><span id="tk-ten-hang">Số hàng giữa hai lối kỹ thuật (0 là tự chọn)</span><input type="number" min="0" max="50" step="1" id="tk-hang"></label>
         <label>Chiều cao từ đất đến diềm mái (m)<input type="number" min="0" max="500" step="0.5" id="tk-cao" placeholder="Chưa khai"></label>
         <label>Vật liệu mái<select id="tk-vat-lieu"></select></label>
         <label>Phòng bên dưới mái<select id="tk-phong"></select></label>
@@ -369,7 +370,7 @@
         <div class="cot2">
           <label>Độ nghiêng mái (°), không đo được từ ảnh vệ tinh<input type="number" min="0" max="60" data-s="nghieng"></label>
           <label>Nóc mái chạy theo<select data-s="noc"><option value="dai">Cạnh dài</option><option value="ngan">Cạnh ngắn</option></select></label>
-          <label>Số hàng giữa hai lối đi (0 là không chừa)<input type="number" min="0" data-s="hang"></label>
+          <label>Số hàng giữa hai lối kỹ thuật (0 là tự chọn)<input type="number" min="0" data-s="hang"></label>
           <label>Hướng Bắc lệch so với phía trên ảnh (°)<input type="number" min="-180" max="180" data-s="bac"></label>
         </div>
         <p class="ghi-chu">Khoảng chừa mép mái, vật cản và giữa các nhóm lấy theo bộ tiêu chuẩn đang chọn ở đầu trang.</p>
