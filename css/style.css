@@ -259,3 +259,26 @@ textarea { display: block; width: 100%; margin-top: 5px; padding: 8px 10px; bord
 .nhan-tt { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--mo); }
 .nhan-tt.moi { background: var(--vang-nhat); color: var(--vang); }
 .nhan-tt.da_gui { background: var(--la-nhat); color: var(--la); }
+
+/* Tab 4: tiêu chuẩn lắp đặt */
+.tc-loai button b { display: block; font-size: 16px; }
+.tc-loai button small { color: var(--chu2); font-weight: 400; }
+.tc-cc { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 10px; white-space: nowrap; background: var(--mo); color: var(--chu2); }
+.tc-cc.pccc { background: var(--do-nhat); color: var(--do); }
+.tc-cc.quoc_te { background: var(--xanh-nhat); color: var(--xanh-dam); }
+.tc-kiem .kq { white-space: nowrap; }
+@media (max-width: 620px) {
+  .tc-kiem, .tc-kiem tbody, .tc-kiem tr, .tc-kiem td { display: block; }
+  .tc-kiem tr:first-child { display: none; }
+  .tc-kiem tr { padding: 8px 0; border-bottom: 1px solid var(--vien, #ddd); }
+  .tc-kiem td { border: 0; padding: 2px 4px; }
+  .tc-kiem td:nth-child(2) { font-weight: 600; }
+}
+.tc-kiem .kq.dat, .tc-dem.dat { color: var(--la); } .tc-kiem .kq.xem, .tc-dem.xem { color: var(--vang); } .tc-kiem .kq.sai, .tc-dem.sai { color: var(--do); }
+.tc-dem { font-weight: 600; font-size: 13px; margin-right: 12px; white-space: nowrap; }
+.tk-kich select { height: 28px; margin-left: 6px; border: 1px solid var(--vien); border-radius: 6px; background: #fff; font-size: 13px; }
+.tk-kich i { display: inline-block; width: 12px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; box-shadow: 0 0 0 1px #0004; }
+.tk-chu-giai { margin: 0 0 8px; } .tk-chu-giai i.duong { height: 4px; vertical-align: 3px; box-shadow: 0 0 0 1px #0004; }
+#tk-vat select { width: 100%; min-width: 190px; height: 32px; border: 1px solid var(--vien); border-radius: 6px; background: #fff; font-size: 13.5px; }
+.tk-nhan.nhom span { background: #1d3f8fee; color: #fff; }
+#tk-o-mai h3 { margin: 16px 0 4px; }
