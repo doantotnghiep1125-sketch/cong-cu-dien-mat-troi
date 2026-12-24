@@ -284,24 +284,74 @@ def tinh_mot_mai(m, tam):
     goc = None if m.get("huong") in (None, "") else (-so(m, "huong", 180, -360, 720)) % 180
     doc = bool(m["doc"]) if "doc" in m else tam.get("doc", True)
     dai, rong = so(tam, "dai", 2278, 300, 4000) / 1000, so(tam, "rong", 1134, 300, 4000) / 1000
-    khe = so(m, "khe", 0.02, 0, 2)
+    khe, w = so(m, "khe", 0.02, 0, 2), so(tam, "w", 550, 50, 1500)
     khe_hang = None
     if m.get("khe_hang") not in (None, ""):
         khe_hang = so(m, "khe_hang", 0, 0, 20)
     elif bang:
         khe_hang = max(khe, khoang_hang(so(m, "vi_do", 16, -80, 80), (dai if doc else rong) * math.sin(math.radians(nghieng_tam))))
-    _, _, ds = mai_nha.xep_pin(kq, dai, rong, so(tam, "w", 550, 50, 1500), nghieng_tam, noc_dai, doc,
-                               khe=khe, hang_moi_cum=int(so(m, "hang", 0, 0, 100)), goc=goc, khe_hang=khe_hang)
+    hang, tu_bo = int(so(m, "hang", 0, 0, 100)), []
+    if m.get("tc"):
+        ds, tu_bo = _xep_tieu_chuan(m, kq, (dai, rong), nghieng_tam, 0.0 if bang else nghieng, goc, noc_dai, doc, khe, khe if khe_hang is None else khe_hang, hang, vc, mpp)
+    else:
+        _, _, ds = mai_nha.xep_pin(kq, dai, rong, w, nghieng_tam, noc_dai, doc, khe=khe, hang_moi_cum=hang, goc=goc, khe_hang=khe_hang)
     bo = {int(i) for i in m.get("bo", []) if isinstance(i, (int, float)) and 0 <= i < len(ds)} if isinstance(m.get("bo"), list) else set()
+    bo = bo or set(tu_bo)                # người dùng chưa tự bỏ tấm nào: bỏ những tấm vượt số lượng cần
     n = len(ds) - len(bo)
     kq["khe_hang"] = khe_hang
-    return kq, n, n * so(tam, "w", 550, 50, 1500) / 1000, ds, (dinh, vc, mpp), bo
+    return kq, n, n * w / 1000, ds, (dinh, vc, mpp), bo
+
+
+def _xep_tieu_chuan(m, kq, kt, nghieng_tam, nghieng_mai, goc, noc_dai, doc, khe, khe_hang, hang, vc, mpp):
+    """Xếp một mái theo bộ tiêu chuẩn m["tc"] = {loai, sua}. Bổ sung kết quả vào kq, trả về (các tấm, tấm tự bỏ vì chỉ cần m["can"] tấm).
+
+    m["canh"]: loại từng cạnh mái (None: tự đoán); m["vat_tt"]: loại và chiều cao từng vật cản, cùng thứ tự với m["vat_can"].
+    """
+    from . import tieu_chuan
+    from .boc_tach import xep_mai
+    p = kq["_mai"]
+    loai, g, sua = tieu_chuan.gia_tri(m["tc"])
+    huong = None if m.get("huong") in (None, "") else so(m, "huong", 180, -360, 720)
+    bac, vi_do = so(m, "bac", 0, -360, 360), so(m, "vi_do", 16, -80, 80)
+    n_canh = len(p.exterior.coords) - 1
+    canh = m.get("canh")
+    if not isinstance(canh, list) or len(canh) != n_canh:
+        canh = xep_mai.goi_y_canh(p, m.get("kieu"), huong, loai, bac)
+    canh = [c if c in tieu_chuan.CANH else "tu_do" for c in canh]
+    tt = m.get("vat_tt") if isinstance(m.get("vat_tt"), list) else []
+    vat = []
+    for i, v in enumerate(vc):
+        t = tt[i] if i < len(tt) and isinstance(tt[i], dict) else {}
+        vat.append((mai_nha._da_giac(v, mpp), t.get("loai") if t.get("loai") in tieu_chuan.VAT_CAN else "khac", so(t, "cao", 0, 0, 50)))
+    if goc is None:
+        goc = mai_nha._goc_canh_dai(p) + (0 if noc_dai else 90)
+    k = xep_mai.xep(p, canh, g, sua, loai, vat, *kt, nghieng_tam, nghieng_mai, goc, doc, khe, khe_hang, hang, vi_do, bac,
+                    int(so(m, "can", 0, 0, 1_000_000)), huong if m.get("kieu") != "bang" else None)
+    kq.update(_vung=k["vung"], dung_duoc_m2=k["vung"].area / math.cos(math.radians(nghieng_mai)), _tc=(loai, g, sua, canh, vat, k, nghieng_mai))
+    return k["o"], k["bo"]
+
+
+def _bao_cao_tieu_chuan(y, kq, ds, bo, w, mpp):
+    """Vùng không được đặt tấm, từng nhóm tấm và bảng đối chiếu tiêu chuẩn, theo tọa độ của mái đã gửi lên."""
+    from .boc_tach import xep_mai
+    loai, g, sua, canh, vat, k, nghieng_mai = kq["_tc"]
+    giu = [i for i in range(len(ds)) if i not in bo]
+    nhom = xep_mai.tom_nhom(k, giu, w)
+    vong = lambda r: [[x / mpp, -v / mpp] for x, v in r.coords[:-1]]
+    vong_ngoai = lambda s: [[vong(q.exterior), *map(vong, q.interiors)] for q in getattr(s, "geoms", [s]) if q.geom_type == "Polygon" and q.area > 0.01]
+    dong = xep_mai.kiem_tra(kq["_mai"], canh, g, sua, loai, vat, k, nhom, giu, nghieng_mai,
+                            {"kieu": y.get("kieu"), "cao_mai": so(y, "cao_mai", 0, 0, 500), "vat_lieu": y.get("vat_lieu"), "phong": y.get("phong")}, int(so(y, "can", 0, 0, 1_000_000)))
+    return {"canh": canh, "tc": {"loai": loai, "gt": g, "sua": sorted(sua)}, "ghi": k["ghi"], "kiem": dong,
+            "cam": vong_ngoai(kq["_mai"].difference(kq["_vung"])), "bong": vong_ngoai(k["bong"].intersection(kq["_mai"])) if k["bong"] is not None else [],
+            "nhom": [{"tam": n["tam"], "kwp": n["kwp"], "dai": n["dai"], "rong": n["rong"], "khung": vong(n["khung"].exterior)} for n in nhom]}
 
 
 def mai(y):
     kq, n, kwp, ds, (dinh, _, mpp), bo = tinh_mot_mai(y, y["tam"])
     bac = so(y, "bac", 0, -360, 360)
-    return {"mai_m2": kq["mai_m2"], "dung_duoc_m2": kq["dung_duoc_m2"], "tam": n, "kwp": kwp, "tong_o": len(ds), "khe_hang": kq["khe_hang"],
+    w = so(y["tam"], "w", 550, 50, 1500)
+    them = _bao_cao_tieu_chuan(y, kq, ds, bo, w, mpp) if "_tc" in kq else {}
+    return {**them, "kwp_toi_da": len(ds) * w / 1000, "mai_m2": kq["mai_m2"], "dung_duoc_m2": kq["dung_duoc_m2"], "tam": n, "kwp": kwp, "tong_o": len(ds), "khe_hang": kq["khe_hang"],
             "huong": [dict(tu_bac=h, homer=mai_nha.homer_azimuth(h)) for h in mai_nha.huong_mai(dinh, bac, y.get("noc", "dai") == "dai")],
             "o": [[[x / mpp, -v / mpp] for x, v in p.exterior.coords[:4]] for p in ds], "bo": sorted(bo)}
 

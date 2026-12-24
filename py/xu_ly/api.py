@@ -12,7 +12,7 @@ from collections import OrderedDict
 from datetime import date
 from pathlib import Path
 
-from . import ban_do, du_lieu_tho, he_thong, homer, ket_qua_homer, khao_sat, tai_8760
+from . import ban_do, du_lieu_tho, he_thong, homer, ket_qua_homer, khao_sat, tai_8760, tieu_chuan
 
 GOC = Path(__file__).resolve().parent.parent
 KHOA_DOC = threading.Lock()              # OCR chỉ chạy từng file một
@@ -81,18 +81,33 @@ def _nhan_anh(du_lieu, ten):
     return {"anh": ma, "rong": a.shape[1], "cao": a.shape[0]}
 
 
-def _khoanh(y):
-    from .boc_tach import mai_nha
+def _anh(y):
     a = ANH.get(str(y.get("anh")))
     if a is None:
         raise ValueError("Ảnh không còn trong bộ nhớ. Hãy tải lại ảnh.")
+    return a
+
+
+def _khoanh(y):
+    """Tự khoanh mái quanh điểm bấm. Không gửi do_nhay thì tự chọn độ nhạy."""
+    from .boc_tach import mai_nha, xep_mai
+    a = _anh(y)
     px, py = y["diem"]
     if not (0 <= px < a.shape[1] and 0 <= py < a.shape[0]):
         raise ValueError("Điểm bấm nằm ngoài ảnh.")
-    d = mai_nha.khoanh_tu_dong(a, (px, py), he_thong.so(y, "do_nhay", 14, 2, 60))
+    nhay = he_thong.so(y, "do_nhay", None, 2, 60)
+    d, tin = xep_mai.khoanh_on_dinh(a, (px, py)) if nhay is None else (mai_nha.khoanh_tu_dong(a, (px, py), nhay), None)
+    if not d and nhay is None:              # tự chọn độ nhạy: nơi gọi sẽ thử vùng ảnh khác
+        return {"dinh": None, "tin": 0}
     if not d:
         raise ValueError("Không tự khoanh được mái. Hãy bấm chỗ khác, tăng độ nhạy, hoặc chọn từng góc.")
-    return {"dinh": d}
+    return {"dinh": d, "tin": tin}
+
+
+def _vat_can(y):
+    """Gợi ý vật cản trên mái đã khoanh (dinh theo pixel của ảnh, mpp: mét mỗi pixel)."""
+    from .boc_tach import xep_mai
+    return {"vat": xep_mai.nhan_vat_can(_anh(y), he_thong._diem(y["dinh"]), he_thong.so(y, "mpp", 0.1, 1e-4, 10), he_thong.so(y, "do_nhay", 1, 0.3, 4))}
 
 
 def _excel(y):
@@ -117,12 +132,13 @@ def _excel(y):
 def danh_muc():
     from .boc_tach import datasheet
     return {"thiet_bi": json.loads((GOC / "du-lieu" / "thiet-bi.json").read_text("utf-8")), "bieu_gia": he_thong.bieu_gia(), "tai_8760": tai_8760.danh_muc(),
+            "tieu_chuan": tieu_chuan.danh_muc(),
             "loai_datasheet": list(datasheet.MAU)}
 
 
 NHAN_FILE = {"/api/hoa-don": _hoa_don, "/api/mai/anh": _nhan_anh, "/api/datasheet": _datasheet, "/api/du-lieu-tho": du_lieu_tho.doc, "/api/homer/doc": ket_qua_homer.doc}
 CO_LOAI = ("/api/datasheet", "/api/du-lieu-tho")         # hai việc này nhận thêm tham số "loại"
-NHAN_JSON = {"/api/hoa-don/kiem-tra": _kiem_tra_hoa_don, "/api/datasheet/kiem-tra": _kiem_tra_datasheet, "/api/tinh": he_thong.tinh, "/api/mai/khoanh": _khoanh,
+NHAN_JSON = {"/api/hoa-don/kiem-tra": _kiem_tra_hoa_don, "/api/datasheet/kiem-tra": _kiem_tra_datasheet, "/api/tinh": he_thong.tinh, "/api/mai/khoanh": _khoanh, "/api/mai/vat-can": _vat_can,
              "/api/mai/tinh": he_thong.mai, "/api/bo-tri": he_thong.bo_tri, "/api/excel": _excel, "/api/tai-8760": he_thong.tai_homer, "/api/ban-do": ban_do.tim,
              "/api/homer": homer.tao, "/api/homer/luoi": homer.mo_ta_luoi, "/api/homer/bao-cao": ket_qua_homer.bao_cao, "/api/khao-sat": khao_sat.luu}
 
