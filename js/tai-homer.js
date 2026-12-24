@@ -1,6 +1,5 @@
-// Tab 6 (Xử lý HOMER): giả lập tải 8760 giờ và xuất CSV cho HOMER Pro
-import { $, S, DM, KQ, so, gon, the, goi, yeuCau, dungPin, tim, tamPin, tuyChon, canhBao, taiExcel, baoLoi, luu, moTab, esc, tien, khiCoKetQua, soNguyen } from './chung.js';
-import { invDangChon } from './bao-gia.js';
+// Tab 6: dựng tải 8760 giờ; file .homer ở mục Dữ liệu HOMER Pro lấy thẳng tải này
+import { $, S, DM, KQ, so, gon, the, goi, yeuCau, dungPin, tamPin, tuyChon, canhBao, taiExcel, baoLoi, luu, moTab, esc, tien, khiCoKetQua, soNguyen } from './chung.js';
 
 export let TAI = null;             // kết quả gần nhất, dùng lại trong Thuyết minh
 let luot = 0;
@@ -61,15 +60,7 @@ export function nguonTai(t) {
 function bangNguon(t) {
   const dong = ds => ds.map(([a, b]) => `<tr><td style="width:45%">${esc(a)}</td><td>${esc(b)}</td></tr>`).join('');
   $('th-nguon').innerHTML = dong(nguonTai(t));
-  const kw = invDangChon().reduce((a, x) => a + x.v.kw * x.sl, 0), b = tim('bess', S.bess), n = t.nam_can_bang;
-  $('th-homer').innerHTML = dong([
-    ['Electric Load, Scaled annual average', so(t.tb_ngay, 2) + ' kWh/ngày (giữ nguyên số HOMER tự tính)'],
-    ['PV, Capacity', so(t.kwp, 2) + ' kW'],
-    ['PV, Derating factor', gon(S.pr) + '% (đã gộp mọi tổn thất; nếu khai riêng nhiệt độ hay hiệu suất inverter thì tăng số này)'],
-    ['Converter, Capacity', kw ? so(kw, 1) + ' kW' : 'Chọn inverter ở tab 3'],
-    ...(S.he === 'hybrid' && b ? [['Storage', `${S.bess_sl} × ${b.ten}, dùng được ${so(t.pin_dung, 1)} kWh`]] : []),
-    ['Location', S.toa_do ? `${S.toa_do.vi.toFixed(4)}, ${S.toa_do.kinh.toFixed(4)}` : 'Chọn vị trí ở tab 4'],
-  ]);
+  const n = t.nam_can_bang;
   $('th-can').innerHTML = the([['Điện mặt trời cả năm', so(n.nang) + ' kWh'], ['Mua từ lưới cả năm', so(n.mua) + ' kWh'], ['Điện dư cả năm', so(n.du) + ' kWh'], ['Phần tải không phải mua từ lưới', so((1 - n.mua / t.nam) * 100) + '%', 'noi']]);
 }
 
@@ -96,7 +87,7 @@ function veLich() {
   }
   $('th-lich').innerHTML = s;
   $('th-le-dem').textContent = `Năm ${nam}: ${le.size} ngày nghỉ lễ, Tết${L.mac_dinh ? ' (theo Bộ luật Lao động, có nghỉ bù)' : ' (đã sửa tay)'}; ${S.lam_viec.filter(Boolean).length} ngày làm việc mỗi tuần`;
-  $('th-csv-ghi').textContent = `File CSV có 8760 dòng, mỗi dòng là công suất trung bình một giờ (kW), bắt đầu 0h ngày 1/1/${nam} (${THU[L.thu_dau].toLowerCase()})${nhuan(nam) ? ', đã bỏ ngày 29/2 để đủ 8760 giờ' : ''}. Trong HOMER Pro: Load, Electric, chọn Import rồi mở file này.`;
+  $('th-csv-ghi').textContent = `Tải gồm 8760 giá trị, mỗi giá trị là công suất trung bình một giờ (kW), bắt đầu 0h ngày 1/1/${nam} (${THU[L.thu_dau].toLowerCase()})${nhuan(nam) ? ', đã bỏ ngày 29/2 để đủ 8760 giờ' : ''}. Tải này được đưa thẳng vào file HOMER ở mục Dữ liệu HOMER Pro bên dưới.`;
 }
 // ---------- Các bước xử lý số đo thô ----------
 const dat = d => d == null ? '' : d ? '<span class="kt-dat">Đạt</span>' : '<span class="kt-sai">Cần xem</span>';
@@ -188,13 +179,6 @@ async function tinh() {
 }
 
 const luuVaTinh = () => { luu(); tinh(); };
-function taiCsv() {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([TAI.tai.map(v => v.toFixed(4)).join('\r\n')], { type: 'text/csv' }));     // một cột, không tiêu đề, dấu chấm thập phân
-  a.download = `tai_homer_8760_${TAI.tho ? 'so-do_' : ''}${Math.round(TAI.nam / 12)}kWh-thang.csv`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-}
 function taiChiTiet() {
   const THU = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'], c = TAI.can_bang, pin = S.he === 'hybrid';
   const dong = TAI.tai.map((v, i) => {
@@ -214,7 +198,6 @@ export function khoiTao() {
   $('th-dao').addEventListener('input', e => { S.dao_dong = Number(e.target.value); luuVaTinh(); });
   $('th-sua1').onclick = () => moTab('dien');
   $('th-sua2').onclick = () => moTab('congsuat');
-  $('th-csv').onclick = taiCsv;
   $('th-thu').addEventListener('click', e => {
     const b = e.target.closest('[data-thu]');
     if (!b) return;

@@ -1,15 +1,15 @@
-// Tab 6: xử lý kín bằng HOMER Pro.
-// Đủ phụ tải, vị trí và công suất tối đa thì xuất gói đầu vào vào một thư mục; nhân viên chạy HOMER và xuất kết quả vào
-// cùng thư mục; trang tự nhận file kết quả (Chrome, Edge) rồi tính số liệu cho báo cáo khách hàng ở tab 7.
+// Tab 6: dữ liệu HOMER Pro.
+// Đủ phụ tải, vị trí và công suất tối đa thì một nút tải về file dự án .homer. Nhân viên chạy HOMER, xuất kết quả rồi thả
+// vào trang (hoặc lưu vào một thư mục để trang tự nhận, Chrome và Edge); trang tính số liệu cho báo cáo khách hàng ở tab 7.
 import { $, S, KQ, esc, so, gon, tien, the, goi, guiFile, yeuCau, tamPin, canhBao, baoLoi, luu, moTab, khiCoKetQua, luuVeMay, soNguyen, doi as doiTinh } from './chung.js';
 import { TAI } from './tai-homer.js';
 import { BAO_GIA, invDangChon } from './bao-gia.js';
-import { buocPv, khaiBao, lay, kt, giaLuoi, veTep, taoTep, tenTep, khoiTao as khoiTaoTep } from './homer-file.js';
+import { daiCo, khaiBao, lay, kt, giaLuoi, veTep, taoTep, tenTep, xuatDuoc, khoiTao as khoiTaoTep } from './homer-file.js';
 
 export let BC = null;              // số liệu báo cáo tính từ kết quả HOMER
 const MAC_DINH = { gio: null, toi_uu: null, chon: 0, von_nguon: 'bao_gia', von_tay: 0, ty_gia: 25400, suy_giam: 0.5, tang_gia: 0, co2: 0.681, kwp_tay: null, xuat_luc: 0, nam_tai: null, da_doc: {} };
 const H = () => (S.homer = { ...MAC_DINH, ...(S.homer || {}) });
-const TEN_TAI = '1_phu_tai_8760.csv', TEN_HD = '2_huong_dan_nhap_HOMER.txt';
+const TEN_TAI = 'phu_tai_8760.csv';                   // tên hiện trong HOMER; tải nằm sẵn trong file .homer
 const CO_THU_MUC = 'showDirectoryPicker' in window;
 let thuMuc = null, quyen = false, hen = null, dangDoc = false, luot = 0;
 
@@ -28,7 +28,6 @@ export const duDieuKien = () => dieuKien().every(d => d[1]);
 
 function veDieuKien() {
   $('hm-dk').innerHTML = dieuKien().map(([ten, gt, tab, goi_y]) => `<li class="${gt ? 'dat' : 'chua'}"><span>${gt ? '✓' : '✗'}</span><b>${esc(ten)}</b>${gt ? esc(gt) : `<button class="nut nho-nut" data-mo="${tab}">${esc(goi_y)}</button>`}</li>`).join('');
-  $('hm-xuat').disabled = !duDieuKien();
   veTep(duDieuKien() ? khaiBao(kwpToiDa(), maiDung()) : null);
   $('hm-kwp-tay').placeholder = kwpMai() ? gon(kwpMai()) : '';
   $('hm-kwp-tay').value = H().kwp_tay ?? '';
@@ -36,7 +35,7 @@ function veDieuKien() {
   $('hm-nhap-o').hidden = !duDieuKien();
 }
 
-// ---------- Gói đầu vào ----------
+// ---------- Xuất file .homer ----------
 function bangNhap() {
   const p = tamPin(), max = kwpToiDa(), inv = invDangChon(), D = khaiBao(max, maiDung());
   const chiPhi = (k, dv) => `vốn ${so(lay(D, k + '_von'))} đ/${dv}; thay thế ${so(lay(D, k + '_thay'))} đ/${dv}; O&M ${so(lay(D, k + '_om'))} đ/${dv}/năm; tuổi thọ ${gon(lay(D, k + '_tuoi'))} năm`;
@@ -47,10 +46,10 @@ function bangNhap() {
     ['Đơn vị tiền tệ', 'VND'],
     ['Thời gian dự án', `${gon(kt('vd'))} năm, lãi suất chiết khấu ${gon(kt('lai'))}%, lạm phát ${gon(kt('lp'))}%`],
     ['Phụ tải (Electric Load)', null],
-    ['File tải', `${TEN_TAI}: một cột 8760 giá trị kW, năm ${TAI.lich.nam}`],
+    ['Dữ liệu tải', `8760 giá trị kW có sẵn trong file, năm ${TAI.lich.nam}`],
     ['Điện năng cả năm / công suất đỉnh', `${so(TAI.nam)} kWh / ${gon(TAI.dinh)} kW`],
     ['Tấm pin (PV)', null],
-    ['Search Space PV (kW)', `${buocPv(max).join('; ')} (tối đa ${gon(max)} kWp theo sức chứa mái)`],
+    ...(D ? [['Search Space PV (kW)', `${daiCo(D.co_pv)} (tối đa ${gon(max)} kWp theo sức chứa mái)`]] : []),
     ['Tấm pin dùng', `${p.ten}, ${gon(p.w)} Wp${p.hieu_suat ? `, hiệu suất ${gon(p.hieu_suat)}%` : ''}`],
     ...maiDung().map(m => [`Mái "${m.ten}"`, `nghiêng ${gon(m.kieu === 'bang' ? m.nghieng_tam : m.nghieng)}°, azimuth ${so(m.homer)}°, tối đa ${so(m.tam_max ?? m.tam)} tấm = ${gon(kwpMotMai(m))} kWp`]),
     ...(D ? [
@@ -59,77 +58,40 @@ function bangNhap() {
       ['Derating factor', `${gon(D.derating)}% (đã gồm tổn thất nhiệt: tắt Consider temperature effects)`],
       ['Bộ đổi điện (Converter)', null],
       ['Công suất inverter đang chọn', D.kw ? `${gon(D.kw)} kW (${inv.map(x => `${x.sl} × ${x.v.ten}`).join('; ')})` : 'Chưa chọn ở tab 3'],
-      ['Search Space Converter (kW)', D.co_inv.join('; ')],
+      ['Search Space Converter (kW)', daiCo(D.co_inv)],
       ['Hiệu suất, chi phí Converter', `${gon(D.hs)}%; ${chiPhi('inv', 'kW')}`],
-      ...(D.b ? [['Pin lưu trữ', null], ['Pin đang chọn', `0 hoặc ${S.bess_sl} × ${D.b.ten} (${gon(D.b.kwh)} kWh/bộ, DoD ${gon(D.pin_dod)}%)`], ['Chi phí pin', chiPhi('pin', 'bộ')]] : []),
+      ...(D.b ? [['Pin lưu trữ', null], ['Loại pin', `${D.b.ten} (${gon(D.b.kwh)} kWh/bộ, DoD ${gon(D.pin_dod)}%)`], ['Search Space Storage (số bộ)', daiCo(D.co_pin)], ['Chi phí pin', chiPhi('pin', 'bộ')]] : []),
     ] : [['Chi phí', 'Chưa có báo giá ở tab 3']]),
     ['Lưới điện (Grid)', null],
     ['Giá mua điện', gl.length ? gl.map(([t, v]) => `${t}: ${so(v)} đ/kWh`).join('; ') + ' (đã gồm VAT' + (gl.length > 1 ? ', nhập bằng Rate Schedule theo khung giờ)' : ')') : ''],
     ['Giá bán điện dư (Sellback)', S.gia_ban ? `${so(S.gia_ban)} đ/kWh` : '0 (không bán)'],
   ];
 }
-const cacBuoc = lop => [...document.querySelectorAll(`.${lop} li`)].map((li, i) => `${i + 1}. ${li.textContent}`);
-const vanBanHuongDan = ten_tep => ['GÓI ĐẦU VÀO HOMER PRO - lập ngày ' + new Date().toLocaleString('vi-VN'), '',
-  ten_tep ? `File dự án: ${ten_tep}. Các số dưới đây đã khai sẵn trong file này, dùng để kiểm tra lại.` : 'Chưa tạo được file .homer, hãy nhập tay các số dưới đây.',
-  ...bangNhap().map(([a, b]) => b == null ? `\n== ${a.toUpperCase()} ==` : `${a}: ${b}`), '',
-  'CÁCH CHẠY', ...cacBuoc('buoc-homer'), '',
-  'NẾU KHÔNG MỞ ĐƯỢC FILE .HOMER', ...cacBuoc('buoc-tay'), '',
-  'Lưu file Time Series (và Optimization Results) vào chính thư mục này. Trang web sẽ tự nhận và dựng báo cáo cho khách hàng.'].join('\r\n');
-const csvTai = () => TAI.tai.map(v => v.toFixed(4)).join('\r\n');
-
-async function ghi(ten, noi_dung) {
-  const f = await (await thuMuc.getFileHandle(ten, { create: true })).createWritable();
-  await f.write(noi_dung);
-  await f.close();
-}
-/** Tên chưa có trong thư mục: HOMER lưu kết quả vào chính file .homer, nên không ghi đè file đã xuất trước. */
-async function tenTrong() {
-  for (let i = 1; ; i++) {
-    const ten = `3_du_an_HOMER${i > 1 ? '_' + i : ''}.homer`;
-    try { await thuMuc.getFileHandle(ten); } catch (e) { if (e.name === 'NotFoundError') return ten; throw e; }
-  }
-}
 const baoTep = chu => { $('th-hm-ghi').textContent = chu; };
 async function xuat() {
-  if (!duDieuKien()) return;
-  const nut = $('hm-xuat'), vaoThuMuc = thuMuc && quyen;
-  nut.disabled = true;
-  try {
-    let tep = null, loi = '';
-    try { tep = await taoTep(TEN_TAI, baoTep); } catch (e) { loi = e.message; }
-    const ten = tep && (vaoThuMuc ? await tenTrong() : tenTep()), hd = '\ufeff' + vanBanHuongDan(ten);
-    const ra = [[TEN_TAI, csvTai()], [TEN_HD, hd], ...(tep ? [[ten, tep.blob]] : [])];
-    for (const [t, n] of ra) if (vaoThuMuc) await ghi(t, n); else luuVeMay(t, n);
-    H().xuat_luc = Date.now();
-    H().nam_tai = TAI.lich.nam;
-    luu();
-    baoTep(`${vaoThuMuc ? `Đã ghi vào thư mục "${thuMuc.name}"` : 'Đã tải về máy'}: ${ra.map(x => x[0]).join(', ')}. ${tep ? tep.ghi : ''}`);
-    baoLoi(loi && `Chưa tạo được file .homer: ${loi}`);
-    trangThai(vaoThuMuc ? 'Đang chờ file kết quả từ HOMER...' : 'Chạy HOMER xong thì kéo thả file kết quả vào ô dưới.');
-  } catch (e) { baoTep(''); baoLoi('Không ghi được gói đầu vào: ' + e.message); }
-  nut.disabled = !duDieuKien();
-}
-async function taiTep() {
+  if (!duDieuKien() || !xuatDuoc()) return;
   try {
     const tep = await taoTep(TEN_TAI, baoTep), ten = tenTep();
     luuVeMay(ten, tep.blob);
+    H().xuat_luc = Date.now();
     H().nam_tai = TAI.lich.nam;
     luu();
     baoLoi('');
-    baoTep(`Đã tải ${ten}. ${tep.ghi} Trong HOMER Pro: File > Open, chọn file này, rồi bấm Calculate.`);
+    baoTep(`Đã tải về ${ten}. ${tep.ghi} Trong HOMER Pro bấm File > Open, chọn file này rồi bấm Calculate.`);
+    trangThai('Chạy HOMER xong thì thả file kết quả vào ô dưới.');
   } catch (e) { baoTep(''); baoLoi('Chưa tạo được file .homer: ' + e.message); }
 }
 
-// ---------- Thư mục trao đổi: nhớ giữa các lần mở trang (IndexedDB) ----------
+// ---------- Thư mục kết quả: trang chỉ đọc, nhớ giữa các lần mở trang (IndexedDB) ----------
 const kho = () => new Promise((ok, loi) => { const r = indexedDB.open('cong-cu-homer', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => ok(r.result); r.onerror = () => loi(r.error); });
 async function khoDat(v) { const d = await kho(); d.transaction('k', 'readwrite').objectStore('k').put(v, 'thu_muc'); }
 async function khoLay() { const d = await kho(); return new Promise(ok => { const r = d.transaction('k').objectStore('k').get('thu_muc'); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }); }
 
 async function chonThuMuc() {
   if (thuMuc && !quyen) {                          // đã nhớ thư mục, chỉ cần cho phép lại
-    quyen = (await thuMuc.requestPermission({ mode: 'readwrite' })) === 'granted';
+    quyen = (await thuMuc.requestPermission({ mode: 'read' })) === 'granted';
   } else {
-    try { thuMuc = await window.showDirectoryPicker({ id: 'homer', mode: 'readwrite' }); } catch { return; }
+    try { thuMuc = await window.showDirectoryPicker({ id: 'homer', mode: 'read' }); } catch { return; }
     quyen = true;
     khoDat(thuMuc).catch(() => {});
   }
@@ -139,11 +101,11 @@ async function chonThuMuc() {
 function veThuMuc() {
   if (!CO_THU_MUC) {
     $('hm-thu-muc').hidden = true;
-    $('hm-thu-muc-ghi').textContent = 'Trình duyệt này không tự theo dõi được thư mục. Dùng Chrome hoặc Edge để trang tự nhận kết quả HOMER; ở đây gói đầu vào sẽ được tải về, còn kết quả thì kéo thả vào bước 3.';
+    $('hm-thu-muc-ghi').textContent = '';
     return;
   }
-  $('hm-thu-muc').textContent = !thuMuc ? 'Chọn thư mục trao đổi với HOMER' : quyen ? 'Đổi thư mục khác' : `Cho phép lại thư mục "${thuMuc.name}"`;
-  $('hm-thu-muc-ghi').textContent = thuMuc && quyen ? `Thư mục trao đổi: "${thuMuc.name}". Gói đầu vào được ghi vào đây; file kết quả HOMER lưu vào đây sẽ được nhận tự động.` : 'Chọn một thư mục (ví dụ Documents\\HOMER\\ten-khach-hang). Trang ghi gói đầu vào vào đó và tự nhận file kết quả HOMER lưu cùng chỗ.';
+  $('hm-thu-muc').textContent = !thuMuc ? 'Tự nhận kết quả từ một thư mục' : quyen ? 'Đổi thư mục khác' : `Cho phép lại thư mục "${thuMuc.name}"`;
+  $('hm-thu-muc-ghi').textContent = thuMuc && quyen ? `Đang theo dõi thư mục "${thuMuc.name}": file kết quả HOMER lưu vào đây được nhận tự động.` : 'Không bắt buộc: chọn thư mục bạn lưu kết quả HOMER, trang sẽ tự nhận file mới trong đó.';
 }
 
 async function quet() {
@@ -152,7 +114,7 @@ async function quet() {
   try {
     const moi = [];
     for await (const [ten, h] of thuMuc.entries()) {
-      if (h.kind !== 'file' || !/\.(csv|xlsx)$/i.test(ten) || ten === TEN_TAI) continue;
+      if (h.kind !== 'file' || !/\.(csv|xlsx)$/i.test(ten) || /phu_tai_8760|tai_homer_8760/i.test(ten)) continue;
       const f = await h.getFile();
       if (f.lastModified <= (H().xuat_luc || 0) - 60000 || H().da_doc[ten] === f.lastModified) continue;
       moi.push(f);
@@ -234,8 +196,8 @@ function veSo() {
   $('hm-so').innerHTML = the([['Điện mặt trời cả năm', so(n.pv) + ' kWh'], ['Đáp ứng nhu cầu điện', so(n.dap_ung_pct) + '%'], ['Tiền điện mỗi năm: trước / sau', `${tien(t.truoc)} / ${tien(t.sau)}`],
     ['Lợi ích năm đầu', tien(t.loi_nam), 'noi'], ['Vốn đầu tư', t.von ? tien(t.von) : 'Chưa có'], ['Hoàn vốn', t.hoan_von ? so(t.hoan_von, 1) + ' năm' : 'Không xác định', 'noi']]);
   const pa = phuongAn(), tH = tamHomer();
-  $('hm-canh-bao').innerHTML = (tH ? `<div class="hop la"><p>Công suất lắp đặt chính thức theo HOMER: <b>${gon(pa.pv_kw)} kWp</b>, tức ${so(tH)} tấm ${gon(tamPin().w)} Wp. Số tấm ở tab 2, báo giá ở tab 3 và chia chuỗi ở tab 5 đã tự đổi theo.</p></div>`
-    : canhBao(['Chưa có bảng Optimization Results nên chưa biết công suất HOMER chọn. Hãy Export bảng này từ HOMER vào thư mục trao đổi; trong lúc chờ, báo cáo dùng tạm số tấm ở tab 2.'])) + canhBao(BC.canh_bao);
+  $('hm-canh-bao').innerHTML = (tH ? `<div class="hop la"><p>Công suất lắp đặt chính thức theo HOMER: <b>${gon(pa.pv_kw)} kWp</b>, tức ${so(tH)} tấm ${gon(tamPin().w)} Wp${pinHomer() ? `, và <b>${so(pinHomer())} bộ pin lưu trữ</b>` : ''}. Số tấm ở tab 2, báo giá ở tab 3 và chia chuỗi ở tab 5 đã tự đổi theo.${pa.bo_doi_dien ? ` HOMER chọn Converter ${gon(pa.bo_doi_dien)} kW; hãy so với inverter đang chọn ở tab 3.` : ''}${S.he === 'hybrid' && !pa.pin ? ' Phương án này không có pin lưu trữ; nếu dùng nó, hãy đổi sang hệ hòa lưới ở tab 2.' : ''}</p></div>`
+    : canhBao(['Chưa có bảng Optimization Results nên chưa biết công suất HOMER chọn. Hãy Export bảng này từ HOMER rồi thả vào ô nhận kết quả; trong lúc chờ, báo cáo dùng tạm số tấm ở tab 2.'])) + canhBao(BC.canh_bao);
 }
 
 /** Số tấm theo công suất PV của phương án HOMER (null nếu chưa có bảng tối ưu). */
@@ -243,10 +205,18 @@ export function tamHomer() {
   const pa = phuongAn(), w = tamPin().w;
   return pa?.pv_kw > 0 && w ? Math.max(1, Math.round(pa.pv_kw * 1000 / w)) : null;
 }
-/** Công suất lắp đặt là kết quả của HOMER: đặt số tấm theo phương án đã chọn. */
+/** Số bộ pin HOMER chọn (null nếu hệ không có pin hoặc cột trong bảng không phải số bộ). */
+function pinHomer() {
+  const n = phuongAn()?.pin;
+  return S.he === 'hybrid' && n > 0 && Number.isInteger(n) ? n : null;
+}
+/** Công suất lắp đặt là kết quả của HOMER: đặt số tấm và số bộ pin theo phương án đã chọn. */
 function apDung() {
-  const t = tamHomer();
-  if (t && S.so_tam !== t) { S.so_tam = t; S.inv_tay = false; doiTinh(); }
+  const t = tamHomer(), n = pinHomer();
+  const doi_tam = t && S.so_tam !== t, doi_pin = t && n && (S.bess_sl !== n || !S.bess_tay);
+  if (doi_tam) { S.so_tam = t; S.inv_tay = false; }
+  if (doi_pin) { S.bess_sl = n; S.bess_tay = true; }      // không để tab 2 tự tính lại số bộ
+  if (doi_tam || doi_pin) doiTinh();
 }
 
 // ---------- Khởi tạo ----------
@@ -257,7 +227,6 @@ export function khoiTao() {
   $('hm-kwp-tay').addEventListener('change', e => { H().kwp_tay = e.target.value === '' ? null : Math.max(0, Number(e.target.value)); luu(); veDieuKien(); tinhBaoCao(); });
   $('hm-thu-muc').onclick = chonThuMuc;
   $('hm-xuat').onclick = xuat;
-  $('th-hm-tai').onclick = taiTep;
   khoiTaoTep(veDieuKien);
   $('hm-file').addEventListener('change', async e => { for (const f of e.target.files) await nhanFile(f); e.target.value = ''; });
   $('hm-da-nhan').addEventListener('change', e => { if (e.target.id === 'hm-chon') { H().chon = Number(e.target.value); luu(); apDung(); tinhBaoCao(); } });
@@ -268,7 +237,7 @@ export function khoiTao() {
   $('hm-tang-gia').addEventListener('change', doi('tang_gia'));
   $('hm-co2').addEventListener('change', doi('co2'));
   $('hm-xem').onclick = () => moTab('baocao');
-  $('hm-bo').onclick = () => { Object.assign(H(), { gio: null, toi_uu: null, chon: 0, da_doc: {} }); S.so_tam = null; doiTinh(); trangThai(''); veDaNhan(); tinhBaoCao(); };
+  $('hm-bo').onclick = () => { if (pinHomer()) S.bess_tay = false; Object.assign(H(), { gio: null, toi_uu: null, chon: 0, da_doc: {} }); S.so_tam = null; doiTinh(); trangThai(''); veDaNhan(); tinhBaoCao(); };
   document.addEventListener('tai-xong', () => { veDieuKien(); if (H().gio || H().toi_uu) tinhBaoCao(); });
   document.addEventListener('mo-tab', () => { if ($('trang-homer').classList.contains('mo-ra')) veDieuKien(); });
   khiCoKetQua(() => { veDieuKien(); apDung(); if (BC || H().gio || H().toi_uu) tinhBaoCao(); });
@@ -277,7 +246,7 @@ export function khoiTao() {
   if (CO_THU_MUC) khoLay().then(async d => {
     if (!d) return;
     thuMuc = d;
-    quyen = (await d.queryPermission({ mode: 'readwrite' })) === 'granted';
+    quyen = (await d.queryPermission({ mode: 'read' })) === 'granted';
     veThuMuc();
     theoDoi();
   }).catch(() => {});

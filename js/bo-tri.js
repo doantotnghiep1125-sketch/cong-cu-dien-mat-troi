@@ -1,5 +1,5 @@
-// Tab 5: khảo sát, ảnh công trình, chia chuỗi và gán MPPT cho inverter (cách tính như Huawei SmartDesign)
-import { $, S, KQ, esc, so, gon, goi, tamPin, dienPin, canhBao, the, luu, khiCoKetQua } from './chung.js';
+// Tab 5: khảo sát, ảnh công trình, chia chuỗi và gán MPPT cho inverter
+import { $, S, KQ, esc, so, gon, goi, tamPin, dienPin, canhBao, the, tuyChon, luu, khiCoKetQua } from './chung.js';
 import { invDangChon } from './bao-gia.js';
 import { tcHienTai } from './tieu-chuan.js';
 
@@ -54,7 +54,7 @@ function veThongSo() {
     }).join('') : '';
   }
   $('bt-inv-ghi').textContent = v.length ? 'Số liệu inverter chưa có trong danh mục được ước tính theo loại máy (1 pha, 3 pha áp thấp, 3 pha áp cao). Hãy đối chiếu datasheet và sửa trực tiếp trong bảng.' : 'Chưa chọn inverter. Chọn ở tab 3.';
-  for (const [id, gt] of [['bt-tmin', tMin()], ['bt-tmax', S.bt_tmax], ['bt-dcac', S.bt_dcac], ['bt-L', S.bt_L], ['bt-theo', S.bt_theo]]) if (document.activeElement !== $(id)) $(id).value = gt;
+  for (const [id, gt] of [['bt-tmin', tMin()], ['bt-tmax', S.bt_tmax], ['bt-dcac', S.bt_dcac], ['bt-theo', S.bt_theo]]) if (document.activeElement !== $(id)) $(id).value = gt;
 }
 
 function veMaiTay() {
@@ -103,22 +103,41 @@ function bangMay(k) {
   return h + '</table>';
 }
 
+const soChuoi = ds => ds.map(([L, n]) => `${n} chuỗi × ${L} tấm`).join(' + ');
+/** [[2 chuỗi, 4 MPPT], [1 chuỗi, 2 MPPT]] thành câu chữ. */
+const soMppt = ds => ds.length === 1 ? `${ds[0][0]} chuỗi trên mỗi MPPT` : ds.map(([c, n]) => `${n} MPPT có ${c} chuỗi`).join(', ');
+
+/** Ô chọn số tấm mỗi chuỗi và bảng các phương án máy chủ đề xuất. */
+function veChon(k) {
+  const co = k.lmin <= k.lmax ? Array.from({ length: k.lmax - k.lmin + 1 }, (_, i) => k.lmax - i) : [];
+  const ds = [[0, 'Tự đề xuất'], ...co.map(L => [L, `${L} tấm`])];
+  if (S.bt_L && !co.includes(S.bt_L)) ds.push([S.bt_L, `${S.bt_L} tấm (ngoài khoảng cho phép)`]);
+  $('bt-L').innerHTML = tuyChon(ds, S.bt_L);
+  $('bt-lech-o').hidden = !S.bt_L || S.bt_L >= k.lmax;
+  $('bt-lech').checked = S.bt_lech;
+  $('bt-lech-chu').textContent = `Cho một số chuỗi dài ${S.bt_L + 1} tấm để dùng hết tấm`;
+  const d = k.de_xuat || [];
+  $('bt-de-xuat').innerHTML = d.length ? `<h3>Phương án chia chuỗi</h3><div class="cuon"><table class="bang bt-pa"><tr><th>Phương án</th><th>Chia vào MPPT</th><th class="so">Tấm thừa</th><th class="so">Voc lúc lạnh</th><th></th></tr>${d.map((x, i) =>
+    `<tr${x.chon ? ' class="giam"' : ''}><td><b>${soChuoi(x.chuoi)}</b>${i ? '' : ' <span class="nhan-tt da_gui">Đề xuất</span>'}</td><td>${soMppt(x.mppt)}${x.het_mppt ? `, thiếu MPPT cho ${so(x.het_mppt)} tấm` : ''}</td><td class="so">${so(x.thua)}</td><td class="so">${so(x.voc)} V</td><td>${x.chon ? '<em>Đang dùng</em>' : `<button class="nut nho-nut" data-l="${x.L}" data-lech="${x.lech ? 1 : ''}">Chọn</button>`}</td></tr>`).join('')}</table></div>` : '';
+}
+
 async function tinh() {
   const r = KQ.r, toi = ++luot;
   const dung = [...S.ds_mai.filter(m => m.dung !== false), ...S.mai_tay.map(m => ({ ...m, lui_bien: S.lui_bien }))];
   const v = invDangChon();
   SO_DO = null;
   if (!r || r.trong || !dung.length) {
-    $('bt-so-do').innerHTML = $('bt-dien').innerHTML = '';
+    $('bt-so-do').innerHTML = $('bt-dien').innerHTML = $('bt-de-xuat').innerHTML = '';
     $('bt-ket-qua').innerHTML = canhBao([!r || r.trong ? 'Nhập dữ liệu ở tab 1 để có số tấm cần xếp.' : 'Chưa có mái nào. Hãy vẽ mái và lưu ở tab 4, hoặc thêm mái nhập tay.']);
     return;
   }
   const inv = v.map(x => ({ ten: x.v.ten, sl: x.sl, kw: x.v.kw, ...dienInv(x.v) }));
   let k;
   try {
-    k = await goi('bo-tri', { theo: S.bt_theo, so_tam: r.tam, tam: { ...tamPin(), ...dienPin() }, mai: dung, inv, t_min: tMin(), t_max: S.bt_tmax, tam_moi_chuoi: S.bt_L, dc_ac_max: S.bt_dcac });
+    k = await goi('bo-tri', { theo: S.bt_theo, so_tam: r.tam, tam: { ...tamPin(), ...dienPin() }, mai: dung, inv, t_min: tMin(), t_max: S.bt_tmax, tam_moi_chuoi: S.bt_L, lech_mot: S.bt_lech, dc_ac_max: S.bt_dcac });
   } catch (e) { if (toi === luot) { $('bt-ket-qua').innerHTML = canhBao([e.message], 'do'); $('bt-so-do').innerHTML = ''; } return; }
   if (toi !== luot) return;
+  veChon(k);
   const g = k.gioi_han[0], dat = k.chuoi.reduce((a, c) => a + c.tam, 0), w = tamPin().w;
   $('bt-dien').innerHTML = g ? the([
     ['Số tấm mỗi chuỗi cho phép', k.lmin <= k.lmax ? `${k.lmin} đến ${k.lmax} tấm` : 'Không có', k.lmin <= k.lmax ? '' : 'do'],
@@ -131,10 +150,12 @@ async function tinh() {
   const cb = [...k.canh_bao];
   if (S.bt_theo === 'so_tam' && k.thieu) cb.unshift(`Không đủ chỗ: cần ${so(k.can)} tấm, các mái chỉ còn ${so(k.tong_cho)} tấm, thiếu ${so(k.thieu)} tấm.`);
   if (S.bt_theo === 'bo_tri' && k.can !== r.tam) cb.push(`Các mái đang có ${so(k.can)} tấm, khác số ${so(r.tam)} tấm ở tab 2. Bấm "Đặt số tấm theo sức chứa của mái" ở tab 4 nếu muốn báo giá theo bố trí này.`);
-  const tom = `${so(dat)} tấm chia thành ${k.chuoi.length} chuỗi, đấu vào ${k.may.reduce((a, m) => a + m.mppt.length, 0)} MPPT của ${k.may.length} inverter.`;
-  const cong_thuc = g ? `<details><summary>Cách tính số tấm mỗi chuỗi</summary><p class="ghi-chu">Tối đa = làm tròn xuống của min(Điện áp DC tối đa ÷ Voc lúc lạnh, MPPT cao nhất ÷ Vmp lúc lạnh) = min(${so(g.vdc)} ÷ ${so(g.voc_lanh, 2)}, ${so(g.mppt_den)} ÷ ${so(g.vmp_lanh, 2)}) = ${g.lmax} tấm.<br>Tối thiểu = làm tròn lên của max(MPPT thấp nhất, điện áp khởi động) ÷ Vmp lúc nóng = ${so(Math.max(g.mppt_tu, g.v_khoi_dong))} ÷ ${so(g.vmp_nong, 2)} = ${g.lmin} tấm.<br>Voc lúc lạnh = Voc × (1 + hệ số Voc × (t thấp nhất − 25)); Vmp lúc nóng = Vmp × (1 + hệ số Pmax × (t tấm cao nhất − 25)).<br>Chuỗi mỗi MPPT = min(số chuỗi thiết kế, dòng vào tối đa ÷ Imp, dòng ngắn mạch tối đa ÷ Isc) = ${k.chuoi_moi_mppt}.<br>Tấm trên cùng một hướng được chia thành ít chuỗi nhất, dài gần bằng nhau. Chuỗi cùng số tấm và cùng hướng mới được đấu chung một MPPT. MPPT còn trống thì tách bớt để mỗi MPPT ít chuỗi hơn. Inverter nào đang có tỷ lệ DC/AC thấp nhất thì nhận chuỗi trước.</p></details>` : '';
+  const dem = (ds, khoa) => Object.entries(ds.reduce((a, x) => ({ ...a, [khoa(x)]: (a[khoa(x)] || 0) + 1 }), {})).map(([a, b]) => [Number(a), b]).sort((a, b) => b[0] - a[0]);
+  const mp = k.may.flatMap(m => m.mppt);
+  const tom = k.chuoi.length ? `${so(dat)} tấm chia thành ${soChuoi(dem(k.chuoi, c => c.tam))}, đấu vào ${mp.length} MPPT của ${k.may.length} inverter: ${soMppt(dem(mp, x => x.so_chuoi))}.` : 'Chưa đấu được chuỗi nào.';
+  const cong_thuc = g ? `<details><summary>Cách tính số tấm mỗi chuỗi</summary><p class="ghi-chu">Tối đa = làm tròn xuống của min(Điện áp DC tối đa ÷ Voc lúc lạnh, MPPT cao nhất ÷ Vmp lúc lạnh) = min(${so(g.vdc)} ÷ ${so(g.voc_lanh, 2)}, ${so(g.mppt_den)} ÷ ${so(g.vmp_lanh, 2)}) = ${g.lmax} tấm.<br>Tối thiểu = làm tròn lên của max(MPPT thấp nhất, điện áp khởi động) ÷ Vmp lúc nóng = ${so(Math.max(g.mppt_tu, g.v_khoi_dong))} ÷ ${so(g.vmp_nong, 2)} = ${g.lmin} tấm.<br>Voc lúc lạnh = Voc × (1 + hệ số Voc × (t thấp nhất − 25)); Vmp lúc nóng = Vmp × (1 + hệ số Pmax × (t tấm cao nhất − 25)).<br>Chuỗi mỗi MPPT = min(số chuỗi thiết kế, dòng vào tối đa ÷ Imp, dòng ngắn mạch tối đa ÷ Isc) = ${k.chuoi_moi_mppt}.<br>Số chuỗi được chia đều cho các MPPT trước, rồi mới tính số tấm: chuỗi trên cùng một MPPT cùng số tấm và cùng hướng, các MPPT chênh nhau tối đa một tấm mỗi chuỗi. Để chia đều, chuỗi có thể ngắn hơn mức tối đa nhưng không dưới 60% mức đó. Inverter nào đang có tỷ lệ DC/AC thấp nhất thì nhận chuỗi trước.</p></details>` : '';
   const bang = `<div class="cuon">${bangMay(k)}</div>`;
-  $('bt-ket-qua').innerHTML = canhBao(cb) + (cb.length ? '' : canhBao([tom], 'la')) + bang + cong_thuc;
+  $('bt-ket-qua').innerHTML = (k.chuoi.length ? canhBao([tom], 'la') : '') + canhBao(cb) + bang + cong_thuc;
   const hinh = k.mai.filter(m => m.dat).map(m => veMai(m, k.chuoi)).join('');
   const chu_giai = k.chuoi.length ? `<div class="chu-giai">${k.chuoi.map(c => `<span><i style="background:${mauChuoi(c.id)}"></i>${esc(c.nhan || '')} · ${c.tam} tấm${c.thua ? ' (chưa có MPPT)' : ''}</span>`).join('')}<span><i style="background:#b9bab3"></i>Chưa đấu</span></div>` : '';
   $('bt-so-do').innerHTML = hinh ? chu_giai + hinh + '<p class="ghi-chu">Mỗi màu là một chuỗi, nhãn PV là đầu vào trên inverter (N1, N2 là số thứ tự inverter khi có nhiều bộ). Đường đen là thứ tự đi dây từ cực + đến cực −. Vùng đỏ là vật cản. Mái vẽ theo hình chiếu từ trên xuống, phía trên là hướng Bắc với mái vẽ trên bản đồ.</p>' : '';
@@ -158,9 +179,15 @@ export function khoiTao() {
     for (const f of e.target.files) if (f.type.startsWith('image/')) { const i = new Image(); i.src = URL.createObjectURL(f); i.alt = f.name; $('ks-luoi-anh').append(i); }
     e.target.value = '';
   });
-  for (const [id, k] of [['bt-tmin', 'bt_tmin'], ['bt-tmax', 'bt_tmax'], ['bt-dcac', 'bt_dcac'], ['bt-L', 'bt_L']]) {
+  for (const [id, k] of [['bt-tmin', 'bt_tmin'], ['bt-tmax', 'bt_tmax'], ['bt-dcac', 'bt_dcac']]) {
     $(id).addEventListener('input', e => { if (e.target.value === '' || !e.target.checkValidity()) return; S[k] = Number(e.target.value); tinhSau(); });
   }
+  $('bt-L').onchange = e => { S.bt_L = Number(e.target.value); luu(); tinh(); };
+  $('bt-lech').onchange = e => { S.bt_lech = e.target.checked; luu(); tinh(); };
+  $('bt-de-xuat').addEventListener('click', e => {
+    const b = e.target.closest('[data-l]');
+    if (b) { S.bt_L = Number(b.dataset.l); S.bt_lech = !!b.dataset.lech; luu(); tinh(); }
+  });
   $('bt-theo').onchange = e => { S.bt_theo = e.target.value; tinhSau(); };
   $('bt-pin').addEventListener('input', e => {
     const k = e.target.dataset.k, v = Number(e.target.value), ma = tamPin().ma;
