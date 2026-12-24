@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Công cụ tính toán điện mặt trời</title>
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" href="bieu-tuong.png">
+<link rel="apple-touch-icon" href="bieu-tuong.png">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -12,7 +13,8 @@
 <div class="khung">
   <header class="khong-in">
     <div class="dau-trang">
-      <div>
+      <img class="logo" src="logo.png" width="187" height="243" alt="Logo HCM-UTE">
+      <div class="ten-trang">
         <h1>Công cụ tính toán điện mặt trời</h1>
         <p class="chi-nv">Dành cho nhân viên khảo sát: nhập phụ tải, vị trí, bố trí pin, chạy HOMER rồi xuất báo cáo cho khách hàng</p>
         <p class="chi-khach">Báo cáo giải pháp điện mặt trời cho công trình của bạn</p>
@@ -43,13 +45,29 @@
   <!-- ==================== 1. TIỀN ĐIỆN ==================== -->
   <section class="trang" id="trang-dien">
     <div class="the" id="yc-the">
-      <h2>Yêu cầu khảo sát khách gửi <span class="nho" id="yc-dem"></span></h2>
-      <p class="ghi-chu">Khách tự điền ở trang <a id="yc-link" href="khao-sat.html" target="_blank" rel="noopener">khao-sat.html</a> (gửi link này cho khách). Mở một yêu cầu để nạp tiền điện, vị trí, loại mái và liên lạc của khách vào công cụ rồi làm tiếp các tab sau.</p>
-      <div class="hang-nut"><button class="nut" id="yc-tai">Xem danh sách yêu cầu</button><label class="nut tha-nho">Mở file yêu cầu (.json)<input type="file" id="yc-file" accept=".json,application/json" hidden></label></div>
-      <label id="yc-khoa-o" hidden>Khóa quản trị (máy chủ công khai)<input type="password" id="yc-khoa" autocomplete="off"></label>
+      <div class="yc-dau">
+        <div>
+          <h2>Yêu cầu khảo sát</h2>
+          <p class="ghi-chu">Thông tin khách tự khai. Mở một yêu cầu để nạp vào công cụ.</p>
+        </div>
+        <div class="yc-nut">
+          <button class="nut" id="yc-tai">Làm mới</button>
+          <label class="nut" tabindex="0">Mở file yêu cầu<input type="file" id="yc-file" accept=".json,application/json" hidden></label>
+        </div>
+      </div>
+      <div id="yc-dang" class="yc-dang" hidden></div>
+      <div class="yc-lien">
+        <div><span>Biểu mẫu gửi cho khách</span><a id="yc-link" href="khao-sat.html" target="_blank" rel="noopener">khao-sat.html</a></div>
+        <button class="nut nho-nut" id="yc-chep">Sao chép link</button>
+      </div>
+      <div id="yc-bao"></div>
+      <label id="yc-khoa-o" class="hep" hidden>Khóa quản trị<input type="password" id="yc-khoa" autocomplete="off"></label>
+      <div class="yc-loc" id="yc-loc" hidden>
+        <div class="yc-tt" id="yc-tt" role="group" aria-label="Lọc theo trạng thái"></div>
+        <input type="search" id="yc-tim" placeholder="Tìm tên, số điện thoại, địa chỉ" aria-label="Tìm yêu cầu">
+      </div>
       <div id="yc-ds"></div>
       <div id="yc-chi-tiet"></div>
-      <div id="yc-dang" class="hop xanh" hidden></div>
     </div>
     <div class="the">
       <h2>Tiền điện hằng tháng</h2>
@@ -408,12 +426,11 @@
     </div>
     <div class="the">
       <h2>Thiết kế chuỗi và MPPT</h2>
-      <p class="ghi-chu">Cách tính như Huawei SmartDesign: số tấm mỗi chuỗi lấy theo điện áp hở mạch lúc trời lạnh nhất và điện áp làm việc lúc tấm nóng nhất; số chuỗi mỗi MPPT lấy theo dòng điện; chuỗi cùng một MPPT phải cùng hướng và cùng số tấm; các inverter được chia đều theo tỷ lệ DC/AC.</p>
+      <p class="ghi-chu">Số tấm mỗi chuỗi lấy theo điện áp hở mạch lúc trời lạnh nhất và điện áp làm việc lúc tấm nóng nhất; số chuỗi tối đa mỗi MPPT lấy theo dòng điện. Số chuỗi được chia đều cho các MPPT, chuỗi trên cùng một MPPT cùng hướng và cùng số tấm.</p>
       <div class="cot3">
         <label>Nhiệt độ môi trường thấp nhất (°C)<input type="number" min="-40" max="40" step="1" id="bt-tmin"></label>
         <label>Nhiệt độ tấm pin cao nhất (°C)<input type="number" min="20" max="100" step="1" id="bt-tmax"></label>
         <label>Tỷ lệ DC/AC tối đa<input type="number" min="0.5" max="3" step="0.05" id="bt-dcac"></label>
-        <label>Số tấm mỗi chuỗi (0 là tự chọn)<input type="number" min="0" max="100" step="1" id="bt-L"></label>
         <label>Số tấm đấu dây<select id="bt-theo"><option value="bo_tri">Mọi tấm đã bố trí ở tab 4</option><option value="so_tam">Đúng số tấm ở tab 2</option></select></label>
       </div>
       <details class="chi-tiet" open>
@@ -430,6 +447,11 @@
     <div class="the">
       <h2>Kết quả chia chuỗi</h2>
       <div class="cot2 the-so" id="bt-dien"></div>
+      <div class="bt-chon">
+        <label>Số tấm mỗi chuỗi<select id="bt-L"><option value="0">Tự đề xuất</option></select></label>
+        <label class="o-chon" id="bt-lech-o" hidden><input type="checkbox" id="bt-lech"><span id="bt-lech-chu"></span></label>
+      </div>
+      <div id="bt-de-xuat"></div>
       <div id="bt-ket-qua"></div>
       <div id="bt-so-do"></div>
     </div>
@@ -438,64 +460,7 @@
   <!-- ==================== 6. XỬ LÝ HOMER ==================== -->
   <section class="trang" id="trang-homer">
     <div class="the khong-in">
-      <h2>Xử lý kín bằng HOMER Pro</h2>
-      <p class="ghi-chu">Chỉ đưa vào HOMER khi đã có đủ ba thứ dưới đây. HOMER tìm công suất có lợi nhất nhưng không vượt sức chứa của mái; kết quả được đổi thành báo cáo dễ hiểu ở tab 7.</p>
-      <ul class="dieu-kien" id="hm-dk"></ul>
-      <label class="hep">Công suất tối đa lắp được (kWp), để trống thì lấy theo mái đã vẽ ở tab 4<input type="number" min="0" step="0.1" id="hm-kwp-tay"></label>
-      <h3>Bước 1. Xuất gói đầu vào cho HOMER</h3>
-      <div id="th-hm-o" hidden>
-        <p class="ghi-chu">Gói có file dự án <b>.homer</b> mở thẳng bằng HOMER Pro, đã khai sẵn tải 8760 giờ, tấm pin, inverter, pin lưu trữ (hệ hybrid), giá điện EVN, vị trí, bức xạ và chi phí từ báo giá tab 3. Ô để trống dùng số đề xuất (chữ mờ); nhập số vào ô để thay.</p>
-        <div id="th-hm-loi"></div>
-        <div class="cuon"><table class="bang nhap" id="th-hm-bang"></table></div>
-        <div class="cot3">
-          <label>Lãi suất chiết khấu danh nghĩa (%/năm)<input type="number" id="th-hm-lai" min="0" max="30" step="0.1"></label>
-          <label>Lạm phát (%/năm)<input type="number" id="th-hm-lp" min="0" max="30" step="0.1"></label>
-          <label>Vòng đời dự án (năm)<input type="number" id="th-hm-vd" min="5" max="40" step="1"></label>
-        </div>
-        <div class="hang-nut"><button class="nut nho-nut" id="th-hm-goc">Dùng lại số đề xuất</button></div>
-        <details class="chi-tiet"><summary>Giá điện ghi vào Grid</summary><div class="cuon"><table class="bang" id="th-hm-luoi"></table></div><p class="ghi-chu" id="th-hm-luoi-ghi"></p></details>
-        <details class="chi-tiet"><summary>Căn cứ của số đề xuất</summary><div id="th-hm-can-cu"></div></details>
-      </div>
-      <div class="hang-nut"><button class="nut" id="hm-thu-muc">Chọn thư mục trao đổi với HOMER</button><button class="nut chinh" id="hm-xuat">Xuất gói đầu vào HOMER</button><button class="nut" id="th-hm-tai" disabled>Chỉ tải file .homer</button></div>
-      <p class="ghi-chu" id="th-hm-ghi" aria-live="polite"></p>
-      <p class="ghi-chu" id="hm-thu-muc-ghi"></p>
-      <p class="ghi-chu">Khi tạo file .homer, trang gửi tọa độ ở tab 4 (chỉ tọa độ) tới NASA POWER để lấy bức xạ và nhiệt độ trung bình tháng, giống nút Download trong HOMER.</p>
-      <details class="chi-tiet" id="hm-nhap-o"><summary>Các số nhập vào HOMER (cũng có trong file hướng dẫn của gói)</summary><div class="cuon"><table class="bang" id="hm-nhap"></table></div></details>
-      <h3>Bước 2. Chạy trong HOMER Pro</h3>
-      <ol class="buoc-homer">
-        <li>Trong HOMER Pro bấm File > Open, chọn file <b>.homer</b> của gói đầu vào. Tải, PV, Converter, Grid (và pin nếu là hybrid) đã có sẵn.</li>
-        <li>Xem lại chi phí, giá điện và Search Space. Không để công suất PV vượt sức chứa của mái.</li>
-        <li>Bấm Calculate. Mở thẻ Tables, nhấp đúp phương án đầu bảng, bấm <b>Other... > Export...</b> ở góc dưới bên phải để lưu Time Series (CSV) vào thư mục trao đổi.</li>
-        <li>Nên xuất thêm bảng Optimization Results (nút <b>Export...</b> phía trên bảng ở thẻ Tables) vào cùng thư mục để báo cáo có công suất và chi phí HOMER chọn.</li>
-      </ol>
-      <details class="chi-tiet"><summary>Không mở được file .homer? Nhập tay</summary>
-        <ol class="buoc-tay">
-          <li>Tạo dự án mới tại tọa độ ở bảng trên, đặt đơn vị tiền tệ là VND (Project > Economics).</li>
-          <li>Load: Import file <b>1_phu_tai_8760.csv</b>.</li>
-          <li>PV: nhập Search Space, góc nghiêng, hướng, chi phí như bảng trên. Thêm Grid và Converter (và pin nếu là hybrid), rồi Calculate và Export như trên.</li>
-        </ol>
-      </details>
-      <h3>Bước 3. Nhận kết quả HOMER</h3>
-      <p class="vua" id="hm-trang-thai" aria-live="polite"></p>
-      <label class="tha" data-tha="hm-file">Hoặc bấm để chọn, kéo thả file kết quả HOMER (CSV hoặc Excel) vào đây<input type="file" id="hm-file" accept=".csv,.xlsx,.txt" multiple></label>
-      <div id="hm-da-nhan"></div>
-      <div id="hm-tham-so" hidden>
-        <h3>Thông số kinh tế cho báo cáo</h3>
-        <div class="cot3">
-          <label>Vốn đầu tư lấy theo<select id="hm-von-nguon"><option value="bao_gia">Báo giá ở tab 3</option><option value="homer">Initial capital của HOMER</option><option value="tay">Nhập tay</option></select></label>
-          <label id="hm-von-tay-o">Vốn đầu tư (đ)<input type="text" inputmode="numeric" id="hm-von-tay"></label>
-          <label id="hm-ty-gia-o">Tỷ giá (đ cho 1 đơn vị tiền của HOMER)<input inputmode="numeric" id="hm-ty-gia"></label>
-          <label>Tấm pin suy giảm mỗi năm (%)<input type="number" min="0" max="5" step="0.1" id="hm-suy-giam"></label>
-          <label>Giá điện tăng mỗi năm (%)<input type="number" min="0" max="15" step="0.5" id="hm-tang-gia"></label>
-          <label>Hệ số phát thải lưới (tCO2/MWh)<input type="number" min="0" max="2" step="0.001" id="hm-co2"></label>
-        </div>
-        <div class="cot2 the-so" id="hm-so"></div>
-        <div id="hm-canh-bao"></div>
-        <div class="hang-nut"><button class="nut chinh" id="hm-xem">Xem báo cáo khách hàng</button><button class="nut" id="hm-bo">Bỏ kết quả HOMER</button></div>
-      </div>
-    </div>
-    <div class="the khong-in">
-      <h2>Tải 8760 giờ cho HOMER Pro</h2>
+      <h2>Tải 8760 giờ</h2>
       <div id="th-trong"></div>
       <div id="th-ra" hidden>
         <h3>Số liệu lấy từ tab 1 và 2</h3>
@@ -529,14 +494,67 @@
         </div>
         <label class="truot">Dao động ngẫu nhiên<input type="range" min="0" max="30" step="1" id="th-dao"><output></output></label>
         <div class="cot2 the-so" id="th-so"></div>
-        <div class="hang-nut"><button class="nut chinh" id="th-csv">Tải CSV cho HOMER</button><button class="nut" id="th-excel">Tải Excel cân bằng từng giờ</button></div>
+        <div class="hang-nut"><button class="nut" id="th-excel">Tải Excel cân bằng từng giờ</button></div>
         <p class="ghi-chu" id="th-csv-ghi"></p>
-        <h3>Nhập vào HOMER cùng file tải</h3>
-        <div class="cuon"><table class="bang" id="th-homer"></table></div>
-        <p class="ghi-chu">File CSV là tổng điện tiêu thụ, chưa trừ điện mặt trời, vì HOMER tự tính phần đó từ công suất PV ở bảng trên. Nếu nhập tải đã trừ, điện mặt trời bị tính hai lần.</p>
+        <p class="ghi-chu">Đây là tổng điện tiêu thụ, chưa trừ điện mặt trời, vì HOMER tự tính phần đó.</p>
+        <h3>Cân bằng sơ bộ với hệ ở tab 2</h3>
         <div class="cot2 the-so" id="th-can"></div>
         <div id="th-bieu-do"></div>
         <p class="ghi-chu">Dạng ngày, mùa, dao động và ngày nắng hay mây là giả định, nên công suất đỉnh chỉ là ước tính. Có số đo thật thì nên dùng số đo.</p>
+      </div>
+    </div>
+    <div class="the khong-in">
+      <h2>Dữ liệu HOMER Pro</h2>
+      <p class="ghi-chu">Đủ ba mục dưới đây là xuất được file dự án mở thẳng bằng HOMER Pro. File đã khai sẵn tải 8760 giờ, PV, Converter, pin lưu trữ (hệ hybrid), giá điện EVN, vị trí, bức xạ và chi phí.</p>
+      <ul class="dieu-kien" id="hm-dk"></ul>
+      <label class="hep">Công suất tối đa lắp được (kWp), để trống thì lấy theo mái đã vẽ ở tab 4<input type="number" min="0" step="0.1" id="hm-kwp-tay"></label>
+      <div id="th-hm-o" hidden>
+        <div id="th-hm-loi"></div>
+        <h3>Search Space đề xuất</h3>
+        <p class="ghi-chu">HOMER thử mọi tổ hợp của các cỡ này rồi chọn phương án có chi phí vòng đời thấp nhất. Sửa được: các cỡ cách nhau bằng dấu chấm phẩy; xóa trống để lấy lại dải đề xuất.</p>
+        <div class="cuon"><table class="bang nhap bang-co" id="hm-co-bang"></table></div>
+        <p class="ghi-chu" id="hm-co-ghi"></p>
+        <h3>Chi phí và tuổi thọ</h3>
+        <p class="ghi-chu">Lấy từ báo giá tab 3. Ô để trống dùng số đề xuất (chữ mờ); nhập số vào ô để thay.</p>
+        <div class="cuon"><table class="bang nhap" id="th-hm-bang"></table></div>
+        <div class="cot3">
+          <label>Lãi suất chiết khấu danh nghĩa (%/năm)<input type="number" id="th-hm-lai" min="0" max="30" step="0.1"></label>
+          <label>Lạm phát (%/năm)<input type="number" id="th-hm-lp" min="0" max="30" step="0.1"></label>
+          <label>Vòng đời dự án (năm)<input type="number" id="th-hm-vd" min="5" max="40" step="1"></label>
+        </div>
+        <div class="hang-nut"><button class="nut nho-nut" id="th-hm-goc">Dùng lại mọi số đề xuất</button></div>
+        <details class="chi-tiet"><summary>Giá điện ghi vào Grid</summary><div class="cuon"><table class="bang" id="th-hm-luoi"></table></div><p class="ghi-chu" id="th-hm-luoi-ghi"></p></details>
+        <details class="chi-tiet"><summary>Căn cứ của số đề xuất</summary><div id="th-hm-can-cu"></div></details>
+        <details class="chi-tiet" id="hm-nhap-o"><summary>Xem lại các số ghi trong file</summary><div class="cuon"><table class="bang" id="hm-nhap"></table></div></details>
+      </div>
+      <button class="nut chinh thanh-xuat" id="hm-xuat" disabled>Xuất dữ liệu HOMER Pro<small>Tải về file .homer, mở thẳng bằng HOMER Pro</small></button>
+      <p class="ghi-chu" id="th-hm-ghi" aria-live="polite"></p>
+      <p class="ghi-chu">Khi tạo file, trang gửi tọa độ ở tab 4 (chỉ tọa độ) tới NASA POWER để lấy bức xạ và nhiệt độ trung bình tháng, giống nút Download trong HOMER.</p>
+      <h3>Chạy trong HOMER Pro</h3>
+      <ol class="buoc-homer">
+        <li>Bấm File > Open, chọn file <b>.homer</b> vừa tải về, xem lại số liệu rồi bấm Calculate.</li>
+        <li>Ở thẻ Tables, bấm <b>Export...</b> phía trên bảng Optimization Results để lưu bảng phương án (công suất và chi phí HOMER chọn).</li>
+        <li>Nhấp đúp phương án đầu bảng, bấm <b>Other... > Export...</b> ở góc dưới bên phải để lưu Time Series (CSV).</li>
+      </ol>
+      <h3>Nhận kết quả HOMER</h3>
+      <p class="vua" id="hm-trang-thai" aria-live="polite"></p>
+      <label class="tha" data-tha="hm-file">Bấm để chọn hoặc kéo thả file kết quả HOMER (CSV hoặc Excel) vào đây<input type="file" id="hm-file" accept=".csv,.xlsx,.txt" multiple></label>
+      <div class="hang-nut"><button class="nut nho-nut" id="hm-thu-muc">Tự nhận kết quả từ một thư mục</button></div>
+      <p class="ghi-chu" id="hm-thu-muc-ghi"></p>
+      <div id="hm-da-nhan"></div>
+      <div id="hm-tham-so" hidden>
+        <h3>Thông số kinh tế cho báo cáo</h3>
+        <div class="cot3">
+          <label>Vốn đầu tư lấy theo<select id="hm-von-nguon"><option value="bao_gia">Báo giá ở tab 3</option><option value="homer">Initial capital của HOMER</option><option value="tay">Nhập tay</option></select></label>
+          <label id="hm-von-tay-o">Vốn đầu tư (đ)<input type="text" inputmode="numeric" id="hm-von-tay"></label>
+          <label id="hm-ty-gia-o">Tỷ giá (đ cho 1 đơn vị tiền của HOMER)<input inputmode="numeric" id="hm-ty-gia"></label>
+          <label>Tấm pin suy giảm mỗi năm (%)<input type="number" min="0" max="5" step="0.1" id="hm-suy-giam"></label>
+          <label>Giá điện tăng mỗi năm (%)<input type="number" min="0" max="15" step="0.5" id="hm-tang-gia"></label>
+          <label>Hệ số phát thải lưới (tCO2/MWh)<input type="number" min="0" max="2" step="0.001" id="hm-co2"></label>
+        </div>
+        <div class="cot2 the-so" id="hm-so"></div>
+        <div id="hm-canh-bao"></div>
+        <div class="hang-nut"><button class="nut chinh" id="hm-xem">Xem báo cáo khách hàng</button><button class="nut" id="hm-bo">Bỏ kết quả HOMER</button></div>
       </div>
     </div>
   </section>
