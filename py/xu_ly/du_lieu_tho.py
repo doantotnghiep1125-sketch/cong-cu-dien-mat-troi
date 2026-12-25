@@ -22,6 +22,7 @@ from openpyxl import load_workbook
 
 from . import tai_8760
 from . import tinh_cong_suat as T
+from .boc_tach import hoa_don
 
 TOI_DA_DONG = 600_000            # số đo 1 phút trong hơn một năm
 TOI_DA_COT = 120
@@ -453,6 +454,94 @@ def _tou(d0, M):
     return ra
 
 
+def thang_lien(ds):
+    """12 tháng khác nhau (đủ một năm)."""
+    return len({x["thang"] for x in ds}) == 12
+
+
+def _ket_thang(ra, ds):
+    """Kết quả đọc khi file là điện năng từng tháng."""
+    du, ds = ds, ds[-12:] if len(ds) > 12 and thang_lien(ds[-12:]) else ds        # nhiều năm: tính theo 12 tháng gần nhất
+    return {**ra, "kieu": "thang", "bang_thang": None, "bang_du": du, "mo_ta": f"Điện năng theo tháng, {DON_VI[ra['don_vi']].split(' trong')[0]}", "tu": f"{ds[0]['thang']}/{ds[0]['nam']}", "den": f"{ds[-1]['thang']}/{ds[-1]['nam']}",
+            "so_ngay": None, "ngay_du": None, "thang_do": [{**x, "ngay_du": None, "so_ngay": None, "uoc": x["kwh"]} for x in ds],
+            "ap_dung": {"kwh": sum(x["kwh"] for x in ds) / len(ds)}, "du_lieu": {"kieu": "thang", "thang": ds}}
+
+
+RE_COT_THANG = re.compile(r"th[aá]ng(\s*/\s*n[aă]m)?|month", re.I)
+RE_COT_NAM = re.compile(r"n[aă]m|year", re.I)
+RE_COT_KWH = re.compile(r"[km]\s*wh|đi[eệ]n\s*n[aă]ng|s[aả]n\s*l[uư][oợ]ng|h[oó]a\s*đ[oơ]n|ti[eê]u\s*th[uụ]", re.I)
+RE_COT_BO = re.compile(r"m[oô]\s*ph[oỏ]ng|gh[eé]p|hi[eệ]u\s*ch[iỉ]nh|s[oơ]\s*b[oộ]|sau|tr[uư][oớ]c|t[yỷ]\s*l[eệ]|h[eệ]\s*s[oố]|trung\s*b[iì]nh|average|simul|ng[aà]y|day|đ/|vnđ|ti[eề]n", re.I)
+
+
+def _nhan_thang(v):
+    """(tháng, năm hoặc None, nhãn có ghi rõ là tháng) của một ô, hoặc None."""
+    if isinstance(v, (datetime, date)):
+        return (v.month, v.year, True) if v.day == 1 and v.year > 1950 else None
+    if isinstance(v, bool) or v is None:
+        return None
+    if isinstance(v, (int, float)):
+        return (int(v), None, False) if v == int(v) and 1 <= v <= 12 else None
+    x = hoa_don._thang_chu(str(v))
+    return (*x, not str(v).strip().isdigit()) if x else None
+
+
+def bang_thang(bang):
+    """Tìm bảng điện năng từng tháng (Tháng | ... | kWh) kèm trong file đo, thường ở trang khác. bang: [(tên trang, các hàng)].
+
+    Trả về {"trang", "cot", "ds": [{"nam", "thang", "kwh"}]} của bảng có nhiều tháng nhất, hoặc None. Trang có nhiều bảng cùng tên cột,
+    mỗi bảng một năm đặt cạnh nhau, thì gộp đủ các năm. Cần ít nhất 3 tháng liền nhau
+    và cột kWh; bỏ các cột mô phỏng, hiệu chỉnh, trung bình ngày vì không phải số của hóa đơn."""
+    tim = []
+    for trang, hang in bang:
+        hang = hang[:400]
+        for c in range(min(60, max((len(r) for r in hang), default=0))):
+            nh = [_nhan_thang(r[c]) if c < len(r) else None for r in hang]
+            i = 0
+            while i < len(hang):
+                j = i
+                while j < len(hang) and nh[j] and (j == i or (nh[j][0] == nh[j - 1][0] % 12 + 1)):
+                    j += 1
+                if j - i < 3 or j - i > 60:
+                    i = max(j, i + 1)
+                    continue
+                dau = next((q for q in range(i - 1, max(-1, i - 4), -1) if sum(isinstance(x, str) and x.strip() != "" for x in hang[q]) >= 2), None)
+                o = hang[dau] if dau is not None else ()
+                chu = lambda k: re.sub(r"\s+", " ", str(o[k])).strip() if k < len(o) and o[k] is not None else ""
+                if all(x[2] for x in nh[i:j]) or RE_COT_THANG.search(chu(c)):
+                    for k in range(c + 1, min(len(o), c + 16)):
+                        if k > c + 1 and RE_COT_THANG.fullmatch(chu(k)):
+                            break                                    # sang bảng khác
+                        if not RE_COT_KWH.search(chu(k)) or RE_COT_BO.search(chu(k)):
+                            continue
+                        he = 1000 if re.search(r"mwh", chu(k), re.I) else 1
+                        v = [hoa_don.so_bang(x) if isinstance(x, str) and re.fullmatch(r"[\d.,]+", x.strip()) else _so(x) for x in (r[k] if k < len(r) else None for r in hang[i:j])]
+                        so = [(n, x * he) for n, x in zip(nh[i:j], v) if x is not None and x > 0]
+                        if len(so) < 3:
+                            continue
+                        nam = next((int(m[0]) for q in range(i - 1, max(-1, i - 8), -1) for x in hang[q] if isinstance(x, str) and (m := re.search(r"\b20\d\d\b", x))), None)
+                        cn = next((q for q in range(c + 1, k) if RE_COT_NAM.fullmatch(chu(q))), None)
+                        if cn is not None:                           # có cột năm riêng
+                            so = [((t, n or (int(y) if (y := _so(r[cn]) if cn < len(r) else None) and 1990 <= y <= 2100 else None), g), x * he)
+                                  for (t, n, g), x, r in zip(nh[i:j], v, hang[i:j]) if x is not None and x > 0]
+                        ds, truoc = [], None
+                        for (t, n, _), x in so:
+                            n = n or (truoc[1] + (t < truoc[0]) if truoc and truoc[1] else nam)
+                            ds.append({"nam": n, "thang": t, "kwh": round(float(x), 3)})
+                            truoc = (t, n)
+                        tim.append({"trang": trang, "cot": chu(k), "ds": ds})
+                        break
+                i = j
+    if not tim:
+        return None
+    tot = max(tim, key=lambda b: len(b["ds"]))
+    khoa = lambda b: {x["nam"] for x in b["ds"]}
+    if None not in khoa(tot):
+        for b in tim:
+            if b is not tot and (b["trang"], b["cot"]) == (tot["trang"], tot["cot"]) and None not in khoa(b) and not khoa(b) & khoa(tot):
+                tot["ds"] = sorted(tot["ds"] + b["ds"], key=lambda x: (x["nam"], x["thang"]))
+    return tot
+
+
 def doc(du_lieu, ten, tuy=""):
     """Đọc file, trả về số liệu đã chuẩn hóa để tab 1 hiển thị và tab 6 dựng tải 8760 giờ.
 
@@ -468,7 +557,13 @@ def doc(du_lieu, ten, tuy=""):
             ket.append((trang, _phan_tich(hang)))
         except ValueError as e:
             loi = loi or e
+    thang_file = bang_thang(bang)
     if not ket:
+        if thang_file:                        # file chỉ có bảng điện năng tháng, cột tháng ghi 1 đến 12
+            nam = date.today().year - 1
+            canh = [] if all(x["nam"] for x in thang_file["ds"]) else [f"Bảng không ghi năm, tạm lấy năm {nam}."]
+            return _ket_thang({"file": ten, "trang": thang_file["trang"], "trang_ds": [thang_file["trang"]], "bang": "doc", "cot": [thang_file["cot"]], "cot_chon": 0, "don_vi": "kwh", "don_vi_ds": ["kwh"],
+                               "moc": "dau", "co_moc": False, "buoc": 43200, "canh_bao": canh}, [{**x, "nam": x["nam"] or nam} for x in thang_file["ds"]])
         raise loi or ValueError("Không tìm thấy số liệu trong file.")
     trang, p = next((x for x in ket if x[0] == tuy.get("trang")), max(ket, key=lambda x: len(x[1]["dong"])))
 
@@ -512,7 +607,7 @@ def doc(du_lieu, ten, tuy=""):
     ra = {"file": ten, "trang": trang, "trang_ds": [t for t, _ in ket], "kieu": kieu, "bang": "ngang" if p["ngang"] else "doc", "cot": cot_ds,
           "cot_chon": 0 if cot is None else p["so_cot"].index(cot), "don_vi": don_vi,
           "don_vi_ds": [k for k in DON_VI if kieu == "gio" or k in ("kwh", "wh") or (kieu == "ngay" and k == "chi_so")],
-          "moc": moc, "co_moc": kieu == "gio" and not p["ngang"] and don_vi != "chi_so", "buoc": buoc, "canh_bao": canh}
+          "moc": moc, "co_moc": kieu == "gio" and not p["ngang"] and don_vi != "chi_so", "buoc": buoc, "canh_bao": canh, "bang_thang": thang_file if kieu != "thang" else None}
     if kieu == "thang":
         e = v / (1000 if don_vi == "wh" else 1)
         thang = {}
@@ -520,9 +615,7 @@ def doc(du_lieu, ten, tuy=""):
             d = GOC + timedelta(seconds=float(t))
             thang[(d.year, d.month)] = float(x)
         ds = [{"nam": y, "thang": k, "kwh": x} for (y, k), x in sorted(thang.items())]
-        return {**ra, "mo_ta": f"Điện năng theo tháng, {DON_VI[don_vi].split(' trong')[0]}", "tu": f"{ds[0]['thang']}/{ds[0]['nam']}", "den": f"{ds[-1]['thang']}/{ds[-1]['nam']}",
-                "so_ngay": None, "ngay_du": None, "thang_do": [{**x, "ngay_du": None, "so_ngay": None, "uoc": x["kwh"]} for x in ds],
-                "ap_dung": {"kwh": sum(x["kwh"] for x in ds) / len(ds)}, "du_lieu": {"kieu": "thang", "thang": ds}}
+        return _ket_thang(ra, ds)
     so_diem, gio_tt = len(tg), {"thieu_mot_phan": 0, "trong": 0}
     if kieu == "gio":
         d0, M, bo, gio_tt = _theo_gio(tg, v, buoc, don_vi, moc)
@@ -556,7 +649,7 @@ def doc(du_lieu, ten, tuy=""):
         canh.append(f"{gio_tt['trong']} giờ không có số đo nào: để trống, mẫu tải của giờ đó lấy trung bình các ngày cùng thứ có số đo.")
     so_thang = len({(d0 + timedelta(int(i))).month for i in np.flatnonzero(co_so)})
     if so_thang < 12:
-        canh.append(f"Số đo chỉ có {so_thang} tháng. Các tháng còn lại dùng cùng mẫu tải; nên hiệu chỉnh theo điện năng hóa đơn từng tháng ở tab 6.")
+        canh.append(f"Số đo chỉ có {so_thang} tháng. Các tháng còn lại dùng cùng mẫu tải; " + ("tab 6 hiệu chỉnh theo bảng điện năng tháng có trong file." if thang_file else "nên hiệu chỉnh theo điện năng hóa đơn từng tháng ở tab 6."))
     ap = _ap_dung(M)
     if kieu == "gio" and ok.sum():
         ap["tou"] = _tou(d0, M)

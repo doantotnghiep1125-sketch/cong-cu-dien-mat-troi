@@ -28,6 +28,8 @@ def _hoa_don(du_lieu, ten):
     from .boc_tach import hoa_don
     with KHOA_DOC:
         h = hoa_don.boc_tach(du_lieu, ten)
+    if "bang" in h:                      # ảnh bảng điện năng 12 tháng: trả từng tháng, tab 1 tách thành từng dòng
+        return {"file": ten, "cach_doc": h["cach_doc"], "van_ban": h["van_ban"], **h["bang"]}
     return {"file": ten, "cach_doc": h["cach_doc"], "loi_doc": h["loi_doc"], "van_ban": h["van_ban"], **{k: h[k] for k in KHOA_HD}, "loi": hoa_don.kiem_tra(h)}
 
 
