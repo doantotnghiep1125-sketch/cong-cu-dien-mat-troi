@@ -155,4 +155,89 @@ def tong_kwh(h):
 
 def boc_tach(du_lieu: bytes, ten: str):
     dong, cach = doc_file(du_lieu, ten)
-    return {"file": ten, "cach_doc": cach, **phan_tich(dong), "van_ban": van_ban(dong)}
+    kq = {"file": ten, "cach_doc": cach, **phan_tich(dong), "van_ban": van_ban(dong)}
+    if not tong_kwh(kq) and (b := bang_thang(dong)):     # không phải hóa đơn EVN mà là bảng điện năng từng tháng
+        kq["bang"] = b
+    return kq
+
+
+# ---- Bảng điện năng 12 tháng (ảnh chụp bảng Excel, bảng tổng hợp), không phải hóa đơn EVN ----
+THANG_CHU = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6, "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12}
+THANG_DU = {"january": 1, "february": 2, "march": 3, "april": 4, "june": 6, "july": 7, "august": 8, "september": 9,
+            "october": 10, "november": 11, "december": 12, "sept": 9}
+TONG_CHU = re.compile(r"^(annual|total|sum|tong|tongcong|canam|cong|year)", re.I)
+
+
+def so_bang(s):
+    """'44,300' và '44.300' đều là 44300 (dấu ngăn hàng nghìn); '1234,5' là 1234.5."""
+    s = s.strip().rstrip(".,")
+    if re.fullmatch(r"\d{1,3}([.,]\d{3})+", s):
+        return float(re.sub(r"[.,]", "", s))
+    return so_vn(s)
+
+
+def _thang_chu(chu):
+    """Tháng từ nhãn 'Jan', 'January', 'Tháng 1', 'T01', '1', '01/2021'. Trả về (tháng, năm hoặc None) hoặc None."""
+    s = bo_dau(chu).strip().lower().replace(" ", "")
+    if s[:3] in THANG_CHU and (len(s) <= 4 or s in THANG_DU or s == "may"):
+        return THANG_CHU[s[:3]], None
+    if s in THANG_DU:
+        return THANG_DU[s], None
+    if m := re.fullmatch(r"(?:thang|th|t)?\.?(\d{1,2})(?:[/.-](20\d\d))?", s):
+        if 1 <= int(m[1]) <= 12:
+            return int(m[1]), int(m[2]) if m[2] else None
+    return None
+
+
+def bang_thang(dong):
+    """Tìm bảng tháng | (năm) | kWh. Trả về {'bang': [{thang, nam, kwh}], 'tong': số hoặc None, 'loi': [...]} hoặc None."""
+    hang, tong, cho_tong = [], None, False
+    for d in dong:
+        o = [x.chu.strip() for x in d if x.chu.strip()]
+        if not o:
+            continue
+        if any(TONG_CHU.match(re.sub(r"[^a-z]", "", bo_dau(t))) for t in o):
+            so = [so_bang(t) for t in o if re.fullmatch(r"[\d.,]+", t) and re.search(r"\d", t)]
+            if so:
+                tong = so[-1]
+            else:
+                cho_tong = True
+            continue
+        if cho_tong and len(o) == 1 and re.fullmatch(r"[\d.,]+", o[0]):
+            tong, cho_tong = so_bang(o[0]), False
+            continue
+        cho_tong = False
+        thang = _thang_chu(o[0])
+        nam = next((int(t) for t in o[1:] if re.fullmatch(r"(19|20)\d\d", t)), None)
+        if thang and thang[1]:
+            nam = thang[1]
+        so = [so_bang(t) for t in o[1:] if re.fullmatch(r"[\d.,]+", t) and re.search(r"\d", t) and not re.fullmatch(r"(19|20)\d\d", t)]
+        if not so:
+            continue
+        if thang is None and not (re.search(r"[a-zA-Z]", o[0]) or nam):
+            continue                    # dòng không có nhãn tháng nào: bỏ
+        hang.append([thang[0] if thang else None, nam, so[-1]])
+    # nhãn tháng đọc sai (vd 'Jul' thành 'lnf'): suy ra từ tháng liền trước, liền sau
+    for i, h in enumerate(hang):
+        if h[0] is None:
+            if i and hang[i - 1][0]:
+                h[0] = hang[i - 1][0] % 12 + 1
+            elif i + 1 < len(hang) and hang[i + 1][0]:
+                h[0] = (hang[i + 1][0] - 2) % 12 + 1
+    hang = [h for h in hang if h[0]]
+    if len(hang) < 3:
+        return None
+    nam_chung = max({h[1] for h in hang if h[1]}, key=[h[1] for h in hang].count, default=None)
+    loi = []
+    if nam_chung is None:
+        nam_chung = date.today().year - 1
+        loi.append(f"Bảng không ghi năm, tạm lấy năm {nam_chung}; sửa lại nếu sai")
+    bang, truoc = [], None
+    for t, n, kwh in hang:
+        n = n or (truoc[1] + (1 if t < truoc[0] else 0) if truoc else nam_chung)
+        bang.append({"thang": t, "nam": n, "kwh": kwh})
+        truoc = (t, n)
+    cong = sum(b["kwh"] for b in bang)
+    if tong is not None and not _gan(cong, tong):
+        loi.append(f"Cộng {len(bang)} tháng được {cong:,.0f} kWh, bảng ghi tổng {tong:,.0f} kWh; hãy đối chiếu lại".replace(",", "."))
+    return {"bang": bang, "tong": tong, "loi": loi}
