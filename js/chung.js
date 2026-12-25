@@ -16,7 +16,7 @@ const MAC_DINH = {
   ds_mai: [], mai_tay: [], bt: null, khao_sat: {}, lop_nen: 'g', dien_pin: {}, dien_inv: {}, bt_tmin: null, bt_tmax: 70, bt_dcac: 1.3, bt_L: 0, bt_lech: false, bt_theo: 'bo_tri',
   tc_loai: null, tc_sua: {}, tc_xn: {},
   hd_thang: [], toa_do: null, map_zoom: 19, kieu_tai: '', mua: 'nam', dao_dong: 10, nguon_tai: 'hoa_don', tho: null,
-  lam_viec: [true, true, true, true, true, true, false], ngay_nghi: null, nam_lich: null, cach_dung: 'mau_thu', hieu_chinh: 'khong', doi_chieu: null, dc_thang: null, bo_ngay: '', hm: {},
+  lam_viec: [true, true, true, true, true, true, false], ngay_nghi: null, nam_lich: null, cach_dung: 'mau_thu', hieu_chinh: 'khong', doi_chieu: null, hd_doc: [], hd_uu: 'hd', bo_ngay: '', hm: {},
 };
 let cu = {};
 try { cu = JSON.parse(localStorage.getItem(KHOA)) || {}; } catch { /* dữ liệu lưu bị hỏng: dùng mặc định */ }

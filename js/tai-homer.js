@@ -96,12 +96,29 @@ const ds = a => `<ul>${a.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')
 const TEN_CACH = { mau_thu: 'Mẫu 24 giờ theo từng thứ: mỗi giờ là trung bình công suất giờ đó của các ngày đo cùng thứ (giống cách xử lý tay trong Excel)', chuan: 'Ngày điển hình = điện năng chuẩn hóa × dạng trung bình của tháng và thứ đó', ghep: 'Ghép ngày đo thật cùng loại, cùng tháng (ưu tiên cùng thứ)' };
 const isoTuVN = s => { const m = s.trim().match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null; };
 const boNgay = () => (S.bo_ngay || '').split(/[,;\s]+/).map(isoTuVN).filter(Boolean);
-/** Điện năng hóa đơn 12 tháng để hiệu chỉnh: nhập tay, hoặc lấy từ hóa đơn đã đọc (cùng tháng nhiều năm thì trung bình). */
-function hoaDon12() {
-  if (Array.isArray(S.dc_thang)) return S.dc_thang;
-  const ra = Array(12).fill(null), dem = Array(12).fill(0);
-  for (const h of S.doi_chieu?.thang || []) if (h.thang >= 1 && h.thang <= 12 && h.kwh > 0) { ra[h.thang - 1] = (ra[h.thang - 1] || 0) + h.kwh; dem[h.thang - 1]++; }
-  return ra.map((x, i) => x == null ? null : Math.round(x / dem[i]));
+/** Điện năng 12 tháng lấy tự động từ tab 1: bảng tháng nằm trong file đo và các hóa đơn đã đọc (một tháng có ở cả hai thì theo nguồn đọc sau cùng, S.hd_uu).
+ *  Một tháng có số của nhiều năm: lấy đúng năm của số đo nếu có, không thì lấy trung bình. Mỗi ô: { v, nguon, nam } hoặc null. */
+function tuTab1() {
+  const m = new Map(), dat = (ds, nguon) => { for (const h of ds || []) if (h.thang >= 1 && h.thang <= 12 && h.kwh > 0) m.set(`${nguon}-${h.nam || 0}-${h.thang}`, { ...h, nguon }); };
+  dat(S.tho?.hd, 'file'); dat(S.doi_chieu?.thang, 'hd'); dat(S.hd_thang, 'hd'); dat(S.hd_doc, 'hd');
+  const nam = [S.tho?.tu, S.tho?.den].map(x => Number(String(x || '').slice(0, 4)));
+  return Array.from({ length: 12 }, (_, i) => {
+    let a = [...m.values()].filter(h => h.thang === i + 1);
+    const uu = a.filter(h => h.nguon === (S.hd_uu || 'hd'));
+    if (uu.length) a = uu;
+    const dung = a.filter(h => h.nam && h.nam >= nam[0] && h.nam <= nam[1]);
+    if (dung.length) a = dung;
+    return a.length ? { v: Math.round(a.reduce((x, h) => x + h.kwh, 0) / a.length), nguon: a[0].nguon, nam: a.map(h => h.nam).filter(Boolean) } : null;
+  });
+}
+const hoaDon12 = () => tuTab1().map(x => x?.v ?? null);
+/** 12 ô chỉ hiện số nhận diện được từ tab 1, không gõ tay. */
+function veThangHd() {
+  const hd = tuTab1(), co = hd.filter(Boolean), nam = [...new Set(co.flatMap(x => x.nam))].sort();
+  $('th-dc-thang').innerHTML = hd.map((x, i) => `<div class="o-thang${x ? ' co' : ''}">Tháng ${i + 1}<b>${x ? so(x.v) : 'chưa có'}</b></div>`).join('');
+  const ten = [...new Set(co.map(x => x.nguon === 'file' ? `file ${S.tho.hd_file || S.tho.file}${S.tho.hd_trang ? ` (trang ${S.tho.hd_trang})` : ''}` : 'hóa đơn đã đọc ở tab 1'))].join(' và ');
+  $('th-dc-tom').textContent = co.length ? `Nhận diện ${co.length}/12 tháng từ ${ten}${nam.length ? `, số liệu năm ${nam.join(', ')}` : ''}.${co.length < 12 ? ' Tháng chưa có nhân hệ số chung.' : ''}`
+    : 'Chưa nhận diện được: file đo không kèm bảng điện năng từng tháng và tab 1 chưa đọc hóa đơn nào.';
 }
 function veBuoc(t) {
   const o = t.tho, coTho = !!o && o.kieu !== 'thang';
@@ -113,10 +130,7 @@ function veBuoc(t) {
   $('th-dc-o').hidden = S.hieu_chinh !== 'nam';
   $('th-dc-thang-o').hidden = S.hieu_chinh !== 'thang';
   if (document.activeElement !== $('th-dc-kwh')) $('th-dc-kwh').value = dc.kwh ? so(dc.kwh) : '';
-  if (!$('th-dc-thang-o').contains(document.activeElement)) {
-    const h = hoaDon12();
-    $('th-dc-thang').innerHTML = h.map((x, i) => `<label>Tháng ${i + 1}<input inputmode="numeric" data-thang="${i}" value="${x == null ? '' : so(x)}"></label>`).join('');
-  }
+  veThangHd();
   if (document.activeElement !== $('th-bo')) $('th-bo').value = S.bo_ngay || '';
   const c = o.lam_sach || {}, b2 = o.buoc2, b3 = o.buoc3, b4 = o.buoc4, b5 = o.buoc5;
   const h1 = ds([c.gop,
@@ -146,7 +160,7 @@ function veBuoc(t) {
 export function canhBaoTai(t) {
   const ra = [], b5 = t.tho?.buoc5;
   if (b5 && b5.kieu !== 'khong' && (b5.he_so_tb < 0.1 || b5.he_so_tb > 10))
-    ra.push(`Bước 5 đang nhân tải đo được với ${so(b5.he_so_tb, b5.he_so_tb < 0.1 ? 5 : 1)}: điện năng hóa đơn nhập vào lệch hơn 10 lần so với số đo, tải 8760 giờ chỉ còn ${so(t.nam)} kWh/năm. Hãy kiểm tra các ô điện năng hóa đơn ở Bước 5 (gõ 67.500 hoặc 67500 cho 67 nghìn kWh; bản trước hiểu nhầm 67.500 thành 67,5).`);
+    ra.push(`Bước 5 đang nhân tải đo được với ${so(b5.he_so_tb, b5.he_so_tb < 0.1 ? 5 : 1)}: điện năng hóa đơn lệch hơn 10 lần so với số đo, tải 8760 giờ chỉ còn ${so(t.nam)} kWh/năm. Hãy kiểm tra cột và đơn vị của số đo ở tab 1, và điện năng hóa đơn ở Bước 5.`);
   const nang = t.nam_can_bang?.nang;
   if (nang > 3 * t.nam) ra.push(`Tải cả năm ${so(t.nam)} kWh nhỏ hơn nhiều so với ${so(nang)} kWh điện mặt trời của hệ ${so(t.kwp, 2)} kWp. Kiểm tra lại dữ liệu tải ở tab 1 và Bước 5 trước khi xuất file cho HOMER.`);
   return ra;
@@ -219,12 +233,10 @@ export function khoiTao() {
   $('th-le-xoa').onclick = () => { S.ngay_nghi = { nam: TAI.lich.nam, ds: [] }; luuVaTinh(); };
   $('th-nam').addEventListener('change', e => { S.nam_lich = e.target.value ? Number(e.target.value) : null; S.ngay_nghi = null; luuVaTinh(); });
   $('th-bo').addEventListener('change', e => { S.bo_ngay = e.target.value; luuVaTinh(); });
-  $('th-dc-thang').addEventListener('change', e => {
-    const o = e.target.closest('[data-thang]');
-    if (!o) return;
-    const h = hoaDon12().slice();
-    h[Number(o.dataset.thang)] = soNguyen(o.value);
-    S.dc_thang = h; luuVaTinh();
+  document.addEventListener('hoa-don-doc', () => {
+    if ((S.hd_doc || []).length) S.hd_uu = 'hd';
+    if (S.nguon_tai === 'tho' && S.tho && S.hieu_chinh !== 'thang' && (S.hd_doc || []).length) S.hieu_chinh = 'thang';     // có hóa đơn thì hiệu chỉnh từng tháng ngay
+    if (TAI?.tho) { veThangHd(); luuVaTinh(); }
   });
   $('th-cach').addEventListener('change', e => { S.cach_dung = e.target.value; luuVaTinh(); });
   $('th-hc').addEventListener('change', e => { S.hieu_chinh = e.target.value; luuVaTinh(); });

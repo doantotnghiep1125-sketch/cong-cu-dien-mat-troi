@@ -12,6 +12,33 @@ async function doc(tuy = {}) {
   } catch (e) { $('tho-tien-do').textContent = e.message; }
   ve();
 }
+/** Nút "Dùng dữ liệu đo này": đưa số đo sang tab 2, kèm bảng điện năng tháng nhận diện được cho tab 6. */
+function apDung() {
+  const a = R.ap_dung, cu = S.tho;
+  if (R.kieu === 'thang' && cu && cu.kieu !== 'thang') {          // đã có số đo theo giờ: bảng tháng dùng để hiệu chỉnh, không thay số đo
+    Object.assign(cu, { hd: R.bang_du, hd_trang: R.trang, hd_file: R.file });
+    S.hd_uu = 'file';
+    Object.assign(S, { nguon_tai: 'tho', hieu_chinh: 'thang' });
+    return doi();
+  }
+  const moi = !cu || cu.file !== R.file, b = R.bang_thang;
+  const giu = cu?.kieu === 'thang' ? { hd: cu.hd_du || cu.thang, hd_file: cu.file } : !moi ? { hd: cu.hd, hd_trang: cu.hd_trang, hd_file: cu.hd_file } : {};     // bảng tháng đã nạp trước đó vẫn dùng để hiệu chỉnh
+  // giữ mức điện ở tab 1 trước khi tab 1, 2 chuyển sang số đo
+  if (S.nguon_tai !== 'tho' || S.kieu === 'tien' || !S.doi_chieu) S.doi_chieu = { thang: S.hd_thang.slice(), kwh: Math.round(KQ.r?.tong || 0) };
+  S.tho = { file: R.file, mo_ta: R.mo_ta, tu: R.tu, den: R.den, ...(b ? { hd: b.ds, hd_trang: b.trang } : R.kieu === 'thang' ? { hd_du: R.bang_du } : giu), ...R.du_lieu };     // chỉ lưu số đo và điện năng tháng
+  S.nguon_tai = 'tho';
+  if (b || cu?.kieu === 'thang') S.hd_uu = 'file';
+  const co = S.tho.hd?.length || S.doi_chieu.thang.length || S.hd_doc.length;
+  if (moi) Object.assign(S, { nam_lich: null, ngay_nghi: null, bo_ngay: '', hieu_chinh: co ? 'thang' : 'khong' });
+  else if (b) S.hieu_chinh = 'thang';
+  S.hd_thang = [];
+  if (a.tou && S.loai === 'ba_gia') {
+    S.kieu = 'khung';
+    for (const t of ['BT', 'CD', 'TD']) S['kwh_' + t] = Math.round(a.tou[S.khung === 'cu' ? 'cu' : 'moi'][t]);
+  } else { S.kieu = 'kwh'; S.kwh = Math.round(a.kwh); }
+  if (a.ty_le_ngay != null) S.ty_le_ngay = Math.min(99, Math.max(1, Math.round(a.ty_le_ngay)));
+  doi();
+}
 const tuyChonHienTai = () => ({ trang: R.trang, cot: R.cot_chon, don_vi: R.don_vi, moc: R.moc, lam_sach: $('tho-sach').checked });
 const ngayVN = s => s.split('-').reverse().join('/');
 
@@ -90,23 +117,7 @@ export function khoiTao() {
   $('tho-sach').addEventListener('change', () => { if (R) doc(tuyChonHienTai()); });
   $('tho-tai-gio').onclick = taiTheoGio;
   $('tho-xoa').onclick = () => { R = null; $('tho-tien-do').textContent = ''; ve(); };
-  $('tho-dung').onclick = () => {
-    const a = R.ap_dung;
-    S.tho = { file: R.file, mo_ta: R.mo_ta, tu: R.tu, den: R.den, ...R.du_lieu };     // chỉ lưu số đo, không lưu nội dung khác của file
-    S.nguon_tai = 'tho';
-    // giữ số liệu hóa đơn trước khi tab 1, 2 chuyển sang số đo, để bước 5 ở tab 6 hiệu chỉnh theo hóa đơn
-    if (S.kieu !== 'kwh' || S.hd_thang.length || !S.doi_chieu) S.doi_chieu = { thang: S.hd_thang.slice(), kwh: Math.round(KQ.r?.tong || 0) };
-    if (S.doi_chieu.thang.length) S.hieu_chinh = 'thang';
-    S.nam_lich = null; S.ngay_nghi = null; S.bo_ngay = '';      // năm lịch theo năm của số đo mới
-    S.hd_thang = [];
-    if (a.tou && S.loai === 'ba_gia') {
-      S.kieu = 'khung';
-      for (const t of ['BT', 'CD', 'TD']) S['kwh_' + t] = Math.round(a.tou[S.khung === 'cu' ? 'cu' : 'moi'][t]);
-    } else { S.kieu = 'kwh'; S.kwh = Math.round(a.kwh); }
-    if (a.ty_le_ngay != null) S.ty_le_ngay = Math.min(99, Math.max(1, Math.round(a.ty_le_ngay)));
-    doi();
-    moTab('congsuat');
-  };
+  $('tho-dung').onclick = () => { apDung(); moTab('congsuat'); };
   khiCoKetQua(ghiNguon);
   ghiNguon();
 }

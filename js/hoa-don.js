@@ -1,14 +1,42 @@
 // Tab 1: trích xuất hóa đơn điện
-import { $, S, DM, esc, so, goi, guiFile, taiExcel, canhBao, doi, moTab, khiCoKetQua } from './chung.js';
+import { $, S, DM, esc, so, goi, guiFile, taiExcel, canhBao, doi, luu, moTab, khiCoKetQua } from './chung.js';
 
 const COT = [['thang', 'Tháng', 'number'], ['nam', 'Năm', 'number'], ['tu', 'Từ ngày', 'date'], ['den', 'Đến ngày', 'date'], ['BT', 'Bình thường (kWh)', 'number'], ['CD', 'Cao điểm (kWh)', 'number'],
   ['TD', 'Thấp điểm (kWh)', 'number'], ['KT', 'Không chia giờ (kWh)', 'number'], ['tong', 'Tổng trên hóa đơn (kWh)', 'number'], ['tien', 'Tiền thanh toán (đ)', 'number']];
 let HD = [], THANG = [];      // chỉ giữ trong bộ nhớ, không lưu xuống máy
+let daDoc = false;
+
+/** Ghi điện năng từng tháng của các hóa đơn đã đọc (chỉ tháng, năm, kWh) để tab 6 tự điền, không cần nhập tay. */
+function ghiThang() {
+  S.hd_doc = THANG.map(({ thang, nam, kwh }) => ({ thang, nam, kwh }));
+  luu();
+  document.dispatchEvent(new Event('hoa-don-doc'));
+}
+
+/** Đọc một hay nhiều file hóa đơn (ảnh, PDF). */
+async function docHoaDon(files) {
+  const bao = t => { $('hd-tien-do').textContent = t; };
+  const hong = [];
+  for (const [i, f] of files.entries()) {
+    bao(`Đang đọc ${f.name} (${i + 1}/${files.length})…`);
+    try { themKetQua(await guiFile('hoa-don', f)); daDoc = true; } catch (l) { hong.push(`${f.name}: ${l.message}`); }
+  }
+  bao(hong.join(' '));
+  await kiemTra().catch(l => bao(l.message));
+  return { hong, thang: THANG.length };
+}
+
+/** Ảnh bảng điện năng 12 tháng (vd chụp bảng Excel) được tách thành từng dòng tháng; hóa đơn EVN giữ nguyên. */
+function themKetQua(r) {
+  if (!r.bang) { HD.push(r); return; }
+  r.bang.forEach((b, i) => HD.push({ file: `${r.file} (tháng ${b.thang}/${b.nam})`, cach_doc: r.cach_doc + ', bảng điện năng từng tháng', van_ban: i ? '' : r.van_ban,
+    thang: b.thang, nam: b.nam, tu: null, den: null, BT: null, CD: null, TD: null, KT: b.kwh, tong: b.kwh, tien: null, bang: true, loi_doc: i ? [] : r.loi }));
+}
 
 async function kiemTra() {
   if (!HD.length) return ve();
   const kq = await goi('hoa-don/kiem-tra', { hoa_don: HD.map(h => Object.fromEntries(COT.map(([k]) => [k, h[k]]))) });
-  HD.forEach((h, i) => { h.loi = [...kq[i].loi, ...(h.da_sua ? [] : h.loi_doc)]; h.kwh = kq[i].kwh; });
+  HD.forEach((h, i) => { h.loi = [...kq[i].loi.filter(l => !(h.bang && l.startsWith('Thiếu ngày'))), ...(h.da_sua ? [] : h.loi_doc)]; h.kwh = kq[i].kwh; });
   ve();
 }
 
@@ -26,7 +54,7 @@ function gopThang() {
 
 function ve() {
   $('hd-ket-qua').hidden = !HD.length;
-  if (!HD.length) return;
+  if (!HD.length) { if (daDoc) { THANG = []; ghiThang(); } return; }
   $('hd-bang').innerHTML = `<tr><th>File</th>${COT.map(c => `<th>${c[1]}</th>`).join('')}<th></th></tr>` + HD.map((h, i) =>
     `<tr><td>${esc(h.file)}</td>${COT.map(([k, ten, t]) => `<td><input type="${t}" step="any" data-i="${i}" data-k="${k}" value="${esc(h[k] ?? '')}" aria-label="${ten}"></td>`).join('')}<td><button class="nut" data-bo="${i}">Bỏ</button></td></tr>`).join('');
   THANG = gopThang();
@@ -37,19 +65,16 @@ function ve() {
   $('hd-thang').innerHTML = '<tr><th>Tháng</th><th class="so">Điện năng (kWh)</th><th class="so">Tiền (đ)</th></tr>' + THANG.map(t => `<tr><td>${t.thang}/${t.nam}</td><td class="so">${so(t.kwh)}</td><td class="so">${t.tien ? so(t.tien) : ''}</td></tr>`).join('')
     + (THANG.length > 1 ? `<tr><th>Trung bình</th><th class="so">${so(tb)}</th><th></th></tr>` : '');
   $('hd-dung').disabled = !THANG.length;
-  $('hd-chu').textContent = HD.map(h => `${h.file} (${h.cach_doc})\n${h.van_ban}`).join('\n\n');
+  $('hd-dung').textContent = S.nguon_tai === 'tho' && S.tho ? 'Dùng để hiệu chỉnh số đo thô (tab 6)' : 'Dùng số trung bình này để tính';
+  ghiThang();
+  $('hd-chu').textContent = HD.filter(h => h.van_ban).map(h => `${h.file} (${h.cach_doc})\n${h.van_ban}`).join('\n\n');
 }
 
 export function khoiTao() {
   $('hd-file').addEventListener('change', async e => {
-    const files = [...e.target.files], hong = [];
+    const files = [...e.target.files];
     e.target.value = '';
-    for (const [i, f] of files.entries()) {
-      $('hd-tien-do').textContent = `Đang đọc ${f.name} (${i + 1}/${files.length})…`;
-      try { HD.push(await guiFile('hoa-don', f)); } catch (l) { hong.push(`${f.name}: ${l.message}`); }
-    }
-    $('hd-tien-do').textContent = hong.join(' ');
-    await kiemTra().catch(l => { $('hd-tien-do').textContent = l.message; });
+    await docHoaDon(files);
   });
   $('hd-bang').addEventListener('change', e => {
     const { i, k } = e.target.dataset;
@@ -60,6 +85,13 @@ export function khoiTao() {
   $('hd-bang').addEventListener('click', e => { const i = e.target.dataset.bo; if (i != null) { HD.splice(i, 1); kiemTra(); } });
   $('hd-xoa').onclick = () => { HD = []; ve(); };
   $('hd-dung').onclick = () => {
+    if (S.nguon_tai === 'tho' && S.tho) {           // đang dùng số đo thô: hóa đơn chỉ để hiệu chỉnh từng tháng, giữ nguyên số đo
+      S.doi_chieu = { thang: S.hd_doc.slice(), kwh: S.doi_chieu?.kwh || 0 };
+      S.hieu_chinh = 'thang';
+      doi();
+      moTab('homer');
+      return;
+    }
     const tb = k => Math.round(THANG.reduce((a, t) => a + t[k], 0) / THANG.length * 10) / 10;
     S.kwh = tb('kwh');
     S.nguon_tai = 'hoa_don';
