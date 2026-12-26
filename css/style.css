@@ -324,6 +324,8 @@ textarea { display: block; width: 100%; margin-top: 5px; padding: 8px 10px; bord
 .bt-chon > label:first-child { flex: 0 1 260px; }
 .bt-chon .o-chon { padding-bottom: 10px; }
 .bt-pa .nhan-tt { margin-left: 6px; }
+.so-sanh-pa td:first-child { min-width: 230px; } .so-sanh-pa td.so { white-space: nowrap; }
+.so-sanh-pa .nhan-tt { margin: 2px 4px 2px 0; } .so-sanh-pa b { display: block; } .so-sanh-pa .thiet-bi { display: block; color: var(--chu2); margin: 2px 0; } textarea.hm-co { width: 100%; resize: vertical; font: inherit; line-height: 1.5; }
 
 /* Tab 4: tiêu chuẩn lắp đặt */
 .tc-loai button b { display: block; font-size: 16px; }
