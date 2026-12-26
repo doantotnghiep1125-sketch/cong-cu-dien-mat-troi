@@ -139,7 +139,7 @@ def danh_muc():
 
 
 NHAN_FILE = {"/api/hoa-don": _hoa_don, "/api/mai/anh": _nhan_anh, "/api/datasheet": _datasheet, "/api/du-lieu-tho": du_lieu_tho.doc, "/api/homer/doc": ket_qua_homer.doc}
-CO_LOAI = ("/api/datasheet", "/api/du-lieu-tho")         # hai việc này nhận thêm tham số "loại"
+CO_LOAI = ("/api/datasheet", "/api/du-lieu-tho", "/api/homer/doc")      # nhận thêm một tham số; với homer/doc là DC/AC tối đa
 NHAN_JSON = {"/api/hoa-don/kiem-tra": _kiem_tra_hoa_don, "/api/datasheet/kiem-tra": _kiem_tra_datasheet, "/api/tinh": he_thong.tinh, "/api/mai/khoanh": _khoanh, "/api/mai/vat-can": _vat_can,
              "/api/mai/tinh": he_thong.mai, "/api/bo-tri": he_thong.bo_tri, "/api/excel": _excel, "/api/tai-8760": he_thong.tai_homer, "/api/ban-do": ban_do.tim,
              "/api/homer": homer.tao, "/api/homer/luoi": homer.mo_ta_luoi, "/api/homer/bao-cao": ket_qua_homer.bao_cao, "/api/khao-sat": khao_sat.luu}

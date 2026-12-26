@@ -174,6 +174,7 @@ TOI_UU = {   # vai trò -> (từ khóa bắt buộc, từ khóa loại trừ, đ
     "pv_kw": ((r"\bpv\b|photovoltaic|flat plate",), ("production", "cost", "capital", "npc", "o&m", "hours", "lcoe", "output", "mean"), "kw"),
     "pin": ((r"li-ion|lithium|battery|batteries|storage|lead acid|\bbess\b|\d+ ?kwh",), ("cost", "capital", "npc", "o&m", "autonomy", "throughput", "life", "nominal", "usable"), None),
     "bo_doi_dien": ((r"converter|inverter",), ("cost", "capital", "npc", "o&m", "hours", "losses", "mean"), "kw"),
+    "ty_le": ((r"\bpv[ -](inv|mppt)\b",), ("cost", "capital", "npc", "o&m", "hours", "output", "input", "mean"), None),      # DC/AC của inverter gắn với PV
     "npc": ((r"\bnpc\b|net present cost",), ("pv", "converter", "battery", "grid /"), None),
     "coe": ((r"\bcoe\b|cost of energy|levelized cost",), ("pv", "lcoe"), None),
     "van_hanh": ((r"operating cost",), ("pv", "converter", "battery"), None),
@@ -185,7 +186,7 @@ TOI_UU = {   # vai trò -> (từ khóa bắt buộc, từ khóa loại trừ, đ
 }
 
 
-def _doc_toi_uu(dong, i):
+def _doc_toi_uu(dong, i, tran=None):
     """Bảng kết quả tối ưu: mỗi dòng một phương án. Dòng trên tiêu đề (nếu có) là nhóm cột, ví dụ Architecture, Cost."""
     cot = [str(o or "").strip() for o in dong[i]]
     nhom = [""] * len(cot)
@@ -204,6 +205,8 @@ def _doc_toi_uu(dong, i):
                 continue
             if don_vi and don_vi != dv[j].lower().replace(" ", ""):
                 continue
+            if k == "ty_le" and dv[j]:
+                continue                   # khai inverter của PV theo kW, không phải tỷ số
             if k in ("pv_kw", "pin", "bo_doi_dien") and nhom[j] and not re.search(r"architecture|kiến trúc|system", nhom[j].lower()) and "cost" in nhom[j].lower():
                 continue
             vai[k] = j
@@ -212,17 +215,80 @@ def _doc_toi_uu(dong, i):
         raise ValueError("File không giống Time Series hay bảng Optimization Results của HOMER. Hãy kiểm tra lại file đã xuất.")
     tien_te = dv[vai["npc"]] if "npc" in vai else (dv[vai["von"]] if "von" in vai else "")
     ds = []
-    for r in dong[i + 1:i + 301]:
+    for r in dong[i + 1:i + 20001]:
         h = {k: so_file(r[j]) if j < len(r) else None for k, j in vai.items()}
         if sum(v is not None for v in h.values()) >= 2:
             ds.append({k: v for k, v in h.items()})
     if not ds:
         raise ValueError("Bảng kết quả tối ưu không có dòng số liệu nào.")
-    return {"loai": "toi_uu", "tien_te": tien_te.strip() or "$", "cot": {k: cot[j] for k, j in vai.items()}, "ds": ds, "canh_bao": []}
+    canh_bao = []
+    if "ty_le" in vai:
+        ds, canh_bao = _theo_ty_le(ds, "bo_doi_dien" in vai)
+    # Bảng Overall ghi mỗi hệ hai dòng theo kiểu điều khiển (LF, CC): giữ dòng có NPC thấp hơn
+    if all(k in vai for k in ("pv_kw", "npc")):
+        he = {}
+        for h in ds:
+            k = tuple(h.get(x) or 0 for x in ("pv_kw", "bo_doi_dien", "pin"))
+            if k not in he or (h["npc"] is not None and (he[k]["npc"] is None or h["npc"] < he[k]["npc"])):
+                he[k] = h
+        ds = list(he.values())
+    return {"loai": "toi_uu", "tien_te": tien_te.strip() or "$", "cot": {k: cot[j] for k, j in vai.items()}, "ds": ds, "theo_ty": "ty_le" in vai, "canh_bao": canh_bao, **so_sanh(ds, tran)}
 
 
-def doc(du_lieu, ten="ket_qua.csv"):
-    """Đọc một file kết quả HOMER (Time Series hoặc Optimization Results)."""
+def _theo_ty_le(ds, co_converter):
+    """File khai inverter theo tỷ số DC/AC: đổi tỷ số ra công suất inverter = PV ÷ tỷ số.
+
+    Bảng có cả Converter (hybrid) thì công suất là số nhỏ hơn trong hai số. Trong file của trang, giá inverter nằm ở PV nên hệ
+    chỉ có pin, không PV, thiếu tiền inverter: bỏ các dòng đó để không so sai.
+    """
+    giu, bo = [], []
+    for h in ds:
+        ty, pv, kw = h.pop("ty_le", None), h.get("pv_kw"), h.get("bo_doi_dien")
+        rieng = round(pv / ty, 2) if pv and ty else None
+        h["bo_doi_dien"] = min(rieng, kw) if rieng and kw else rieng
+        (bo if co_converter and h.get("pin") and not pv else giu).append(h)
+    if not giu:
+        return ds, []
+    npc = lambda L: min((h["npc"] for h in L if h.get("npc") is not None), default=math.inf)
+    return giu, ["HOMER xếp đầu một hệ chỉ có pin lưu trữ, không có PV. File này tính tiền inverter theo PV nên hệ đó thiếu tiền inverter; trang không đưa vào so sánh."] if npc(bo) < npc(giu) else []
+
+
+def so_sanh(ds, tran=None):
+    """So các phương án HOMER với phương án chỉ dùng điện lưới; ghi thêm vào từng dòng của ds.
+
+    dc_ac: tỷ số công suất PV và Converter. tk_nam: chi phí mỗi năm (Operating cost) giảm được.
+    tk_doi: NPC giảm được. hoan_von: vốn tăng thêm chia cho tk_nam (năm).
+    vuot: DC/AC lớn hơn tran, mức tối đa đặt trên web; HOMER không biết giới hạn này nên các dòng đó không được đề xuất.
+    Trả về chỉ số dòng: goc (chỉ điện lưới), tot (NPC thấp nhất), chon (NPC thấp nhất trong các phương án có PV), nhanh, nhieu;
+    tot_homer là dòng NPC thấp nhất kể cả khi vượt tran.
+    """
+    co = lambda r, k: r.get(k) is not None
+    npc = lambda i: ds[i]["npc"]
+    tat = range(len(ds))
+    luoi = [i for i in tat if not ds[i].get("pv_kw") and not ds[i].get("pin") and co(ds[i], "npc")]
+    goc = min(luoi, key=npc, default=None)
+    for r in ds:
+        r["dc_ac"] = round(r["pv_kw"] / r["bo_doi_dien"], 3) if r.get("pv_kw") and r.get("bo_doi_dien") else None
+        r["vuot"] = bool(tran and r["dc_ac"] and r["dc_ac"] > tran * 1.005)
+        r["tk_nam"] = r["tk_doi"] = r["hoan_von"] = None
+        if goc is None or r is ds[goc]:
+            continue
+        g = ds[goc]
+        if co(r, "npc"):
+            r["tk_doi"] = g["npc"] - r["npc"]
+        if co(r, "van_hanh") and co(g, "van_hanh"):
+            r["tk_nam"] = g["van_hanh"] - r["van_hanh"]
+            if co(r, "von") and r["tk_nam"] > 0:
+                r["hoan_von"] = round(max(0.0, r["von"] - (g.get("von") or 0)) / r["tk_nam"], 2)
+    pv = [i for i in tat if ds[i].get("pv_kw")]
+    pv = [i for i in pv if not ds[i]["vuot"]] or pv          # mọi dòng đều vượt thì đành lấy trong đó
+    it = lambda k, dau=1, L=pv: min((i for i in L if co(ds[i], k)), key=lambda i: dau * ds[i][k], default=None)
+    tot, chon = it("npc", 1, [i for i in tat if not ds[i].get("pv_kw")] + pv), it("npc")
+    return {"goc": goc, "tot": tot, "chon": chon if chon is not None else (pv[0] if pv else 0), "tot_homer": it("npc", 1, tat), "tran": tran, "nhanh": it("hoan_von"), "nhieu": it("tk_nam", -1)}
+
+
+def doc(du_lieu, ten="ket_qua.csv", tran=""):
+    """Đọc một file kết quả HOMER (Time Series hoặc Optimization Results). tran: DC/AC tối đa đặt trên web, để trống thì không xét."""
     if not du_lieu:
         raise ValueError("File trống.")
     if len(du_lieu) > 60_000_000:
@@ -239,7 +305,8 @@ def doc(du_lieu, ten="ket_qua.csv"):
         j_tg = next((j for j, t in enumerate(ten_cot) if re.search(r"time|date|thời gian|giờ", t)), 0)
         kq = _doc_gio(ten_cot, cot, so_lieu, [r[j_tg] if j_tg < len(r) else None for r in so_lieu[:1]])
     else:
-        kq = _doc_toi_uu(dong, i)
+        t = so_file(tran)
+        kq = _doc_toi_uu(dong, i, t if t and t > 0 else None)
     return {**kq, "file": str(ten)[:200]}
 
 
