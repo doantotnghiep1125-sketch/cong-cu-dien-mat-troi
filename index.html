@@ -505,15 +505,20 @@
     </div>
     <div class="the khong-in">
       <h2>Dữ liệu HOMER Pro</h2>
-      <p class="ghi-chu">Đủ ba mục dưới đây là xuất được file dự án mở thẳng bằng HOMER Pro. File đã khai sẵn tải 8760 giờ, PV, Converter, pin lưu trữ (hệ hybrid), giá điện EVN, vị trí, bức xạ và chi phí.</p>
+      <p class="ghi-chu">Đủ ba mục dưới đây là xuất được file dự án mở thẳng bằng HOMER Pro. File đã khai sẵn tải 8760 giờ, PV, inverter, pin lưu trữ (hệ hybrid), giá điện EVN, vị trí, bức xạ và chi phí.</p>
       <ul class="dieu-kien" id="hm-dk"></ul>
-      <label class="hep">Công suất tối đa lắp được (kWp), để trống thì lấy theo mái đã vẽ ở tab 4<input type="number" min="0" step="0.1" id="hm-kwp-tay"></label>
+      <label class="hep">Công suất PV lớn nhất đưa vào HOMER (kWp), để trống thì lấy công suất đã tính sau tab 4 và tab 5<input type="number" min="0" step="0.1" id="hm-kwp-tay"></label>
       <div id="th-hm-o" hidden>
         <div id="th-hm-loi"></div>
-        <h3>Search Space đề xuất</h3>
-        <p class="ghi-chu">HOMER thử mọi tổ hợp của các cỡ này rồi chọn phương án có chi phí vòng đời thấp nhất. Sửa được: các cỡ cách nhau bằng dấu chấm phẩy; xóa trống để lấy lại dải đề xuất.</p>
+        <h3>Hệ đã thiết kế trên web</h3>
+        <div class="cot2 the-so" id="hm-thiet-ke"></div>
+        <div id="hm-het-mai-o" hidden><p class="ghi-chu" id="hm-het-mai-ghi"></p><div class="hang-nut"><button class="nut nho-nut" id="hm-het-mai"></button></div></div>
+        <h3>Search Space</h3>
+        <p class="ghi-chu">Các cỡ chạy từ 0 đến mức lớn nhất để HOMER tự chọn. Mỗi mức PV là số tấm nguyên × công suất tấm, mỗi mức pin là số bộ nguyên. Sửa được từng ô: các cỡ cách nhau bằng dấu chấm phẩy; xóa trống để lấy lại dải đề xuất.</p>
+        <label class="hep">Cách khai inverter<select id="hm-ghep"><option value="">Theo tỷ số DC/AC (đề xuất)</option><option value="rieng">Converter riêng: số máy × công suất</option></select></label>
         <div class="cuon"><table class="bang nhap bang-co" id="hm-co-bang"></table></div>
         <p class="ghi-chu" id="hm-co-ghi"></p>
+        <details class="chi-tiet"><summary>Xem mỗi cỡ là bao nhiêu tấm, máy, bộ</summary><div id="hm-co-tb"></div></details>
         <h3>Chi phí và tuổi thọ</h3>
         <p class="ghi-chu">Lấy từ báo giá tab 3. Ô để trống dùng số đề xuất (chữ mờ); nhập số vào ô để thay.</p>
         <div class="cuon"><table class="bang nhap" id="th-hm-bang"></table></div>
@@ -533,7 +538,7 @@
       <h3>Chạy trong HOMER Pro</h3>
       <ol class="buoc-homer">
         <li>Bấm File > Open, chọn file <b>.homer</b> vừa tải về, xem lại số liệu rồi bấm Calculate.</li>
-        <li>Ở thẻ Tables, bấm <b>Export...</b> phía trên bảng Optimization Results để lưu bảng phương án (công suất và chi phí HOMER chọn).</li>
+        <li>Ở thẻ Tables, chọn ô <b>Overall</b> (góc trên bên phải bảng Optimization Results) để có đủ mọi trường hợp (để Categorized thì mỗi loại hệ chỉ hiện một dòng), rồi bấm <b>Export...</b> để lưu bảng phương án.</li>
         <li>Nhấp đúp phương án đầu bảng, bấm <b>Other... > Export...</b> ở góc dưới bên phải để lưu Time Series (CSV).</li>
       </ol>
       <h3>Nhận kết quả HOMER</h3>
@@ -542,6 +547,7 @@
       <div class="hang-nut"><button class="nut nho-nut" id="hm-thu-muc">Tự nhận kết quả từ một thư mục</button></div>
       <p class="ghi-chu" id="hm-thu-muc-ghi"></p>
       <div id="hm-da-nhan"></div>
+      <div id="hm-so-sanh" hidden></div>
       <div id="hm-tham-so" hidden>
         <h3>Thông số kinh tế cho báo cáo</h3>
         <div class="cot3">
