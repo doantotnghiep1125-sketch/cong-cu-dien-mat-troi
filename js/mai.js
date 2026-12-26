@@ -155,6 +155,17 @@ async function xepLaiMoiMai() {
   doi();
 }
 
+/** Tab 6: dùng hết sức chứa của mái. Tính lại số tấm, inverter, báo giá trước rồi mới xếp lại mái và chia chuỗi. */
+let choKetQua = null;
+export async function dungHetMai() {
+  S.so_tam = sucChua();
+  S.inv_tay = false;                       // chọn lại inverter theo công suất mới
+  await new Promise(xong => { choKetQua = xong; doi(); });
+  await xepLaiMoiMai();
+}
+/** Số tấm tối đa của các mái đang dùng. */
+export const sucChua = () => Math.max(1, S.ds_mai.reduce((a, m) => a + (m.dung === false ? 0 : m.tam_max ?? m.tam), 0));
+
 /** Mở một ảnh để đo. da_co_ti_le: ảnh chụp từ bản đồ, không cần đo tỉ lệ nữa. */
 export async function moAnh(f, da_co_ti_le = false) {
     try {
@@ -216,7 +227,7 @@ export function khoiTao() {
     doi(); capNhat();
   };
   $('mai-ds').addEventListener('click', e => { const i = e.target.dataset.xoa; if (i != null) { S.ds_mai.splice(i, 1); doi(); } });
-  $('mai-gioi-han').onclick = () => { S.so_tam = Math.max(1, S.ds_mai.reduce((a, m) => a + (m.dung === false ? 0 : m.tam_max ?? m.tam), 0)); doi(); };
+  $('mai-gioi-han').onclick = () => { S.so_tam = sucChua(); doi(); };
   $('mai-excel').onclick = () => taiExcel('dien_tich_mai.xlsx', { 'Mai': [['Mái', 'Diện tích (m²)', 'Dùng được (m²)', 'Độ nghiêng (°)', 'HOMER azimuth (°)', 'Số tấm', 'Công suất (kWp)'], ...S.ds_mai.map(m => [m.ten, +m.mai_m2.toFixed(1), +m.dung_duoc_m2.toFixed(1), m.nghieng, m.homer, m.tam, +m.kwp.toFixed(2)])], ...bangExcelTieuChuan() });
-  khiCoKetQua(async () => { await tinhLaiMaiDaLuu(); veDanhSach(); capNhat(); });
+  khiCoKetQua(async () => { await tinhLaiMaiDaLuu(); veDanhSach(); capNhat(); choKetQua?.(); choKetQua = null; });
 }

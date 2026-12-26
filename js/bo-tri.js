@@ -6,7 +6,7 @@ import { tcHienTai } from './tieu-chuan.js';
 const VIEC = ['Đo chiều dài, chiều rộng từng mặt mái', 'Ghi hướng và độ dốc của mái', 'Tìm vật che nắng: cây, nhà cao, bồn nước, ăng-ten', 'Xem loại mái, kết cấu đỡ, chỗ rỉ sét hoặc dột',
   'Chọn chỗ đặt inverter, tủ điện và đo khoảng cách lên mái', 'Xác định điểm đấu nối và vị trí công tơ', 'Đo đường vận chuyển vật tư lên mái', 'Hỏi kế hoạch dùng điện sắp tới: xe điện, mở rộng sản xuất', 'Chụp ảnh mái, công tơ, tủ điện và tuyến dây'];
 const MAU = ['#1f6fd1', '#d9541e', '#0a8f76', '#8a4fc7', '#c2307a', '#6b8a12', '#2f8fb0', '#b8860b', '#4b5bd6', '#a33b3b', '#13806b', '#7a5c2e'];
-export let SO_DO = null;          // {html, tom, bang, canh_bao} để dùng lại trong Thuyết minh
+export let SO_DO = null;          // {html, tom, bang, canh_bao, dien} để dùng lại ở tab 6 và tab 7; dien: DC, AC đã đấu
 let luot = 0, hen;
 
 const PIN_COT = [['voc', 'Voc (V)'], ['vmp', 'Vmp (V)'], ['isc', 'Isc (A)'], ['imp', 'Imp (A)'], ['he_so_voc', 'Hệ số nhiệt Voc (%/°C)'], ['he_so_vmp', 'Hệ số nhiệt Pmax (%/°C)']];
@@ -33,7 +33,7 @@ function uocTinh(v) {
   const i1 = v.kw >= 30 ? 20 : 16;
   return { mppt: v.mppt, day: v.day, ...d, imax: i1 * v.day, isc_max: Math.round(i1 * 1.5) * v.day };
 }
-const dienInv = v => ({ ...uocTinh(v), ...(S.dien_inv[v.ma] || {}) });
+export const dienInv = v => ({ ...uocTinh(v), ...(S.dien_inv[v.ma] || {}) });
 
 function tMin() {
   if (S.bt_tmin != null) return S.bt_tmin;
@@ -54,7 +54,8 @@ function veThongSo() {
     }).join('') : '';
   }
   $('bt-inv-ghi').textContent = v.length ? 'Số liệu inverter chưa có trong danh mục được ước tính theo loại máy (1 pha, 3 pha áp thấp, 3 pha áp cao). Hãy đối chiếu datasheet và sửa trực tiếp trong bảng.' : 'Chưa chọn inverter. Chọn ở tab 3.';
-  for (const [id, gt] of [['bt-tmin', tMin()], ['bt-tmax', S.bt_tmax], ['bt-dcac', S.bt_dcac], ['bt-theo', S.bt_theo]]) if (document.activeElement !== $(id)) $(id).value = gt;
+  for (const [id, gt] of [['bt-tmin', tMin()], ['bt-tmax', S.bt_tmax], ['bt-dcac', S.bt_dcac], ['bt-theo', cachDau()]]) if (document.activeElement !== $(id)) $(id).value = gt;
+  $('bt-theo').disabled = theoHomer();
 }
 
 function veMaiTay() {
@@ -121,6 +122,10 @@ function veChon(k) {
     `<tr${x.chon ? ' class="giam"' : ''}><td><b>${soChuoi(x.chuoi)}</b>${i ? '' : ' <span class="nhan-tt da_gui">Đề xuất</span>'}</td><td>${soMppt(x.mppt)}${x.het_mppt ? `, thiếu MPPT cho ${so(x.het_mppt)} tấm` : ''}</td><td class="so">${so(x.thua)}</td><td class="so">${so(x.voc)} V</td><td>${x.chon ? '<em>Đang dùng</em>' : `<button class="nut nho-nut" data-l="${x.L}" data-lech="${x.lech ? 1 : ''}">Chọn</button>`}</td></tr>`).join('')}</table></div>` : '';
 }
 
+/** Đang dùng phương án của HOMER thì chỉ đấu đúng số tấm HOMER chọn, dù mái ở tab 4 xếp nhiều hơn. */
+const theoHomer = () => S.homer?.toi_uu?.ds?.[S.homer.chon]?.pv_kw > 0;
+const cachDau = () => theoHomer() ? 'so_tam' : S.bt_theo;
+
 async function tinh() {
   const r = KQ.r, toi = ++luot;
   const dung = [...S.ds_mai.filter(m => m.dung !== false), ...S.mai_tay.map(m => ({ ...m, lui_bien: S.lui_bien }))];
@@ -134,7 +139,7 @@ async function tinh() {
   const inv = v.map(x => ({ ten: x.v.ten, sl: x.sl, kw: x.v.kw, ...dienInv(x.v) }));
   let k;
   try {
-    k = await goi('bo-tri', { theo: S.bt_theo, so_tam: r.tam, tam: { ...tamPin(), ...dienPin() }, mai: dung, inv, t_min: tMin(), t_max: S.bt_tmax, tam_moi_chuoi: S.bt_L, lech_mot: S.bt_lech, dc_ac_max: S.bt_dcac });
+    k = await goi('bo-tri', { theo: cachDau(), so_tam: r.tam, tam: { ...tamPin(), ...dienPin() }, mai: dung, inv, t_min: tMin(), t_max: S.bt_tmax, tam_moi_chuoi: S.bt_L, lech_mot: S.bt_lech, dc_ac_max: S.bt_dcac });
   } catch (e) { if (toi === luot) { $('bt-ket-qua').innerHTML = canhBao([e.message], 'do'); $('bt-so-do').innerHTML = ''; } return; }
   if (toi !== luot) return;
   veChon(k);
@@ -148,8 +153,8 @@ async function tinh() {
     ['Công suất DC đã đấu', so(dat * w / 1000, 2) + ' kWp', 'noi'],
   ]) : '';
   const cb = [...k.canh_bao];
-  if (S.bt_theo === 'so_tam' && k.thieu) cb.unshift(`Không đủ chỗ: cần ${so(k.can)} tấm, các mái chỉ còn ${so(k.tong_cho)} tấm, thiếu ${so(k.thieu)} tấm.`);
-  if (S.bt_theo === 'bo_tri' && k.can !== r.tam) cb.push(`Các mái đang có ${so(k.can)} tấm, khác số ${so(r.tam)} tấm ở tab 2. Bấm "Đặt số tấm theo sức chứa của mái" ở tab 4 nếu muốn báo giá theo bố trí này.`);
+  if (cachDau() === 'so_tam' && k.thieu) cb.unshift(`Không đủ chỗ: cần ${so(k.can)} tấm, các mái chỉ còn ${so(k.tong_cho)} tấm, thiếu ${so(k.thieu)} tấm.`);
+  if (cachDau() === 'bo_tri' && k.can !== r.tam) cb.push(`Các mái đang có ${so(k.can)} tấm, khác số ${so(r.tam)} tấm ở tab 2. Bấm "Đặt số tấm theo sức chứa của mái" ở tab 4 nếu muốn báo giá theo bố trí này.`);
   const dem = (ds, khoa) => Object.entries(ds.reduce((a, x) => ({ ...a, [khoa(x)]: (a[khoa(x)] || 0) + 1 }), {})).map(([a, b]) => [Number(a), b]).sort((a, b) => b[0] - a[0]);
   const mp = k.may.flatMap(m => m.mppt);
   const tom = k.chuoi.length ? `${so(dat)} tấm chia thành ${soChuoi(dem(k.chuoi, c => c.tam))}, đấu vào ${mp.length} MPPT của ${k.may.length} inverter: ${soMppt(dem(mp, x => x.so_chuoi))}.` : 'Chưa đấu được chuỗi nào.';
@@ -159,7 +164,8 @@ async function tinh() {
   const hinh = k.mai.filter(m => m.dat).map(m => veMai(m, k.chuoi)).join('');
   const chu_giai = k.chuoi.length ? `<div class="chu-giai">${k.chuoi.map(c => `<span><i style="background:${mauChuoi(c.id)}"></i>${esc(c.nhan || '')} · ${c.tam} tấm${c.thua ? ' (chưa có MPPT)' : ''}</span>`).join('')}<span><i style="background:#b9bab3"></i>Chưa đấu</span></div>` : '';
   $('bt-so-do').innerHTML = hinh ? chu_giai + hinh + '<p class="ghi-chu">Mỗi màu là một chuỗi, nhãn PV là đầu vào trên inverter (N1, N2 là số thứ tự inverter khi có nhiều bộ). Đường đen là thứ tự đi dây từ cực + đến cực −. Vùng đỏ là vật cản. Mái vẽ theo hình chiếu từ trên xuống, phía trên là hướng Bắc với mái vẽ trên bản đồ.</p>' : '';
-  SO_DO = { html: chu_giai + hinh, tom, bang, canh_bao: cb };
+  const dc = k.may.reduce((a, m) => a + m.dc, 0), chuoi = k.chuoi.filter(c => !c.thua);
+  SO_DO = { html: chu_giai + hinh, tom, bang, canh_bao: cb, dien: dc > 0 ? { dc, ac: k.may.reduce((a, m) => a + m.kw, 0), tam: chuoi.reduce((a, c) => a + c.tam, 0), chuoi: chuoi.length, moi_mppt: k.chuoi_moi_mppt } : null };
   document.dispatchEvent(new Event('so-do-xong'));
 }
 

@@ -69,8 +69,8 @@ function baoCaoHomer() {
     <h2>2. Hệ thống lắp đặt (mô phỏng bằng HOMER Pro)</h2>
     ${hang([['Loại hệ thống', hy ? 'Hybrid: có pin lưu trữ, vẫn có điện khi lưới mất (theo dung lượng pin)' : 'Hòa lưới: dùng điện mặt trời trước, thiếu thì lấy điện lưới tự động'],
       ['Công suất tấm pin', `${gon(kwp)} kWp${tam ? `, khoảng ${so(tam)} tấm ${p.ten}` : ''}`],
-      kwpToiDa() > 0 && ['Mái nhà lắp tối đa được', `${gon(kwpToiDa())} kWp. Công suất lắp đặt do HOMER Pro chọn là mức có lợi nhất về kinh tế trong giới hạn này.`],
-      ['Inverter', pa?.bo_doi_dien ? `${gon(pa.bo_doi_dien)} kW${inv.length ? ` (${inv.map(x => `${x.sl} × ${x.v.ten}`).join('; ')})` : ''}` : inv.map(x => `${x.sl} × ${x.v.ten}`).join('; ') || 'Theo thiết kế'],
+      kwpToiDa() > 0 && ['Mái nhà lắp tối đa được', `${gon(kwpToiDa())} kWp`],
+      ['Inverter', pa?.bo_doi_dien && !S.homer?.toi_uu?.theo_ty ? `${gon(pa.bo_doi_dien)} kW${inv.length ? ` (${inv.map(x => `${x.sl} × ${x.v.ten}`).join('; ')})` : ''}` : inv.map(x => `${x.sl} × ${x.v.ten}`).join('; ') || 'Theo thiết kế'],
       hy && b && ['Pin lưu trữ', `${S.bess_sl} × ${b.ten}`],
       p.bao_hanh && ['Bảo hành tấm pin', p.bao_hanh]])}
     ${maiDung().length ? `<p class="ghi-chu">Diện tích mái sử dụng: ${so(maiDung().reduce((a, m) => a + (m.dung_duoc_m2 || 0), 0))} m² trên ${maiDung().length} mặt mái.</p>` : ''}
