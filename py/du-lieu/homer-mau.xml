@@ -1930,7 +1930,7 @@
       </CapitalCostMultiplierSensitivity>
       <CostMatrix />
       <Id>d9817ad1-daa8-4caa-8638-3a153d976e13</Id>
-      <IsAc>false</IsAc>
+      <IsAc>{{PV_AC}}</IsAc>
       <Manufacturer>{{PV_HANG}}</Manufacturer>
       <Modified>2016-11-19T04:56:11.9774163+07:00</Modified>
       <Name>{{PV_TEN}}</Name>
@@ -1963,8 +1963,7 @@
       <ConsiderTemperatureEffectSensitivity z:Id="i122">
         <boolean>{{PV_NHIET}}</boolean>
       </ConsiderTemperatureEffectSensitivity>
-      <DcAcRatioOptimization z:Id="i123">
-        <decimal>1</decimal>
+      <DcAcRatioOptimization z:Id="i123">{{PV_TY_LE}}
       </DcAcRatioOptimization>
       <DcCapacityOptimization z:Id="i124">
         <decimal>1</decimal>
@@ -1978,10 +1977,10 @@
               <UnitCost>0</UnitCost>
             </CostCalculatorItem>
           </CapitalCostDetail>
-          <Initial>0</Initial>
-          <Operating>0</Operating>
+          <Initial>{{PV_INV_VON}}</Initial>
+          <Operating>{{PV_INV_OM}}</Operating>
           <Quantity>1</Quantity>
-          <Replacement>0</Replacement>
+          <Replacement>{{PV_INV_THAY}}</Replacement>
           <ReplacementCostDetail>
             <CostCalculatorItem z:Id="i127">
               <Name>Replacement</Name>
@@ -1991,12 +1990,12 @@
           </ReplacementCostDetail>
         </Cost>
       </DcCostMatrix>
-      <DcEfficiency>95</DcEfficiency>
+      <DcEfficiency>{{PV_INV_HS}}</DcEfficiency>
       <DcEfficiencyTable />
       <DcLifetimeSensitivity z:Id="i128">
-        <decimal>15</decimal>
+        <decimal>{{PV_INV_TUOI}}</decimal>
       </DcLifetimeSensitivity>
-      <DcMatchToPv>true</DcMatchToPv>
+      <DcMatchToPv>{{PV_INV_BO_QUA}}</DcMatchToPv>
       <DegradationMultiYear z:Id="i129">
         <Direction>Decreasing</Direction>
         <Value>0</Value>
@@ -2092,7 +2091,7 @@
         <decimal>{{PV_HE_SO_NHIET}}</decimal>
       </TemperatureCoefficientOfPowerSensitivity>
       <Tracking>0</Tracking>
-      <UseDcAcRatio>false</UseDcAcRatio>
+      <UseDcAcRatio>{{PV_THEO_TY_LE}}</UseDcAcRatio>
       <UseDefaultAzimuth>{{PV_HUONG_MAC_DINH}}</UseDefaultAzimuth>
       <UseDefaultSlope>{{PV_NGHIENG_MAC_DINH}}</UseDefaultSlope>
     </PV>
