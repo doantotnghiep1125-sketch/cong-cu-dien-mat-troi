@@ -1,7 +1,7 @@
 // Tab 6: dữ liệu HOMER Pro.
 // Đủ phụ tải, vị trí và công suất tối đa thì một nút tải về file dự án .homer. Nhân viên chạy HOMER, xuất kết quả rồi thả
 // vào trang (hoặc lưu vào một thư mục để trang tự nhận, Chrome và Edge); trang tính số liệu cho báo cáo khách hàng ở tab 7.
-import { $, S, KQ, esc, so, gon, tien, the, goi, guiFile, yeuCau, tamPin, canhBao, baoLoi, luu, moTab, khiCoKetQua, luuVeMay, soNguyen, doi as doiTinh } from './chung.js';
+import { $, S, KQ, esc, so, gon, tien, the, goi, guiFile, yeuCau, tamPin, canhBao, baoLoi, luu, moTab, TRINH_DUYET, CONG_KHAI, khiCoKetQua, luuVeMay, soNguyen, doi as doiTinh } from './chung.js';
 import { TAI } from './tai-homer.js';
 import { BAO_GIA, dsInv, invDangChon } from './bao-gia.js';
 import { timMay } from './homer-co.js';
@@ -120,7 +120,7 @@ async function quet() {
   try {
     const moi = [];
     for await (const [ten, h] of thuMuc.entries()) {
-      if (h.kind !== 'file' || !/\.(csv|xlsx)$/i.test(ten) || /phu_tai_8760|tai_homer_8760/i.test(ten)) continue;
+      if (h.kind !== 'file' || !(/\.(csv|xlsx)$/i.test(ten) || LA_BAO_CAO.test(ten)) || /^~\$|phu_tai_8760|tai_homer_8760/i.test(ten)) continue;
       const f = await h.getFile();
       if (f.lastModified <= (H().xuat_luc || 0) - 60000 || H().da_doc[ten] === f.lastModified) continue;
       moi.push(f);
@@ -136,19 +136,23 @@ function theoDoi() {
 }
 
 // ---------- Nhận kết quả ----------
+const LA_BAO_CAO = /\.(pdf|docx|html?|rtf)$/i, MB = 1024 * 1024;
 function trangThai(chu) { $('hm-trang-thai').textContent = chu; }
+const tranDcAc = () => String(S.bt_dcac || 1.3);       // DC/AC tối đa ở tab 5, để không đề xuất phương án vượt mức
 async function nhanFile(f, tuDong = false) {
   let la_bang = false;
-  trangThai(`Đang đọc ${f.name}...`);
+  trangThai(`Đang đọc ${f.name}${f.size > 30 * MB ? ` (${so(f.size / MB)} MB, có thể mất chừng nửa phút)` : ''}...`);
   try {
-    const kq = await guiFile('homer/doc', f, String(S.bt_dcac || 1.3));      // DC/AC tối đa ở tab 5, để không đề xuất phương án vượt mức
+    if (CONG_KHAI && !TRINH_DUYET && f.size > 40 * MB) throw new Error('File lớn hơn 40 MB. Báo cáo PDF của HOMER rất nặng, hãy chọn DOCX, HTML hoặc RTF; số liệu giống hệt.');
+    const kq = await guiFile('homer/doc', f, tranDcAc());
+    let ghi = 'Time Series';
     if (kq.loai === 'gio') H().gio = kq;
-    else { H().toi_uu = kq; H().chon = kq.chon ?? 0; la_bang = true; }
+    else { ghi = kq.bao_cao ? await nhanBaoCao(kq) : nhanBang(kq); la_bang = true; }
     baoLoi('');
-    trangThai(`${tuDong ? 'Đã tự nhận' : 'Đã đọc'} ${f.name} (${kq.loai === 'gio' ? 'Time Series' : 'bảng kết quả tối ưu'}).`);
+    trangThai(`${tuDong ? 'Đã tự nhận' : 'Đã đọc'} ${f.name} (${ghi}).`);
   } catch (e) {
     trangThai('');
-    baoLoi(`${f.name}: ${e.message}`);
+    if (!(tuDong && LA_BAO_CAO.test(f.name))) baoLoi(`${f.name}: ${e.message}`);      // thư mục theo dõi có thể chứa tài liệu khác
   }
   if (tuDong) H().da_doc[f.name] = f.lastModified;
   luu();
@@ -157,11 +161,54 @@ async function nhanFile(f, tuDong = false) {
   tinhBaoCao();
 }
 
+/** Cùng một hệ trong hai file kết quả: báo cáo HOMER làm tròn kW và tiền còn ba chữ số nên so với sai số nhỏ. */
+const cungHe = (a, b) => (a.pv_kw > 0 ? gan(a.pv_kw, b.pv_kw) : !b.pv_kw) && (a.pin || 0) === (b.pin || 0) && (!a.bo_doi_dien || !b.bo_doi_dien || Math.abs(a.bo_doi_dien / b.bo_doi_dien - 1) < 0.012) && gan(a.npc, b.npc);
+/** Số chỉ báo cáo mới có: điện mua từng tháng, từng khung giờ, hoàn vốn và IRR do HOMER tính. */
+function themTuBaoCao(x, r) { for (const k of ['mua_thang', 'ban_thang', 'mua_khung', 'homer', 'du', 'tai']) if (r[k] != null) x[k] = r[k]; for (const k of ['mua', 'ban', 'pv_sx', 'ren']) x[k] ??= r[k]; }
+/** Báo cáo ghi kW ba chữ số (506 thay cho 506,23): lấy lại đúng cỡ đã khai trong file .homer nếu có cỡ khớp. */
+function lamDung(x) {
+  if (!D || !x.pv_kw) return;
+  const gn = (ds, v) => (ds || []).filter(c => c > 0).reduce((a, c) => a == null || Math.abs(c - v) < Math.abs(a - v) ? c : a, null);
+  const ty = x.bo_doi_dien ? x.pv_kw / x.bo_doi_dien : null, pv = gn(D.co_pv, x.pv_kw);
+  if (gan(pv, x.pv_kw)) x.pv_kw = pv;
+  const t = ty && D.theo_ty ? gn(D.co_ty, ty) : null;
+  if (t && Math.abs(t / ty - 1) < 0.012) x.bo_doi_dien = Math.round(x.pv_kw / t * 100) / 100;
+}
+/** Bảng Optimization Results: thay kết quả cũ, giữ số liệu của các báo cáo đã nhận nếu là cùng một hệ. */
+function nhanBang(kq) {
+  const cu = H().toi_uu;
+  if (cu) for (const r of cu.ds) if (r.mua_thang) { const x = kq.ds.find(x => cungHe(x, r)); if (x) themTuBaoCao(x, r); }
+  H().toi_uu = kq; H().chon = kq.chon ?? 0;
+  return 'bảng kết quả tối ưu';
+}
+/** Báo cáo HOMER (PDF, DOCX, HTML, RTF) chỉ có một hệ: chọn đúng hệ đó trong bảng đã nhận, hoặc gộp với các báo cáo trước. */
+async function nhanBaoCao(kq) {
+  const cu = H().toi_uu, x = kq.ds[0], goc = kq.ds[1], ten = `báo cáo HOMER dạng ${kq.dang}`;
+  if (x.pin == null && x.pin_kwh > 0 && D?.b?.kwh) x.pin = Math.max(1, Math.round(x.pin_kwh / D.b.kwh));      // Client Proposal ghi pin theo kWh
+  lamDung(x);
+  const i = cu ? cu.ds.findIndex(r => cungHe(r, x)) : -1;
+  if (i >= 0) {
+    themTuBaoCao(cu.ds[i], x);
+    H().chon = i;
+    if (!cu.file.includes(kq.file)) cu.file += `, ${kq.file}`;
+    return `${ten}, trùng với ${tenPA(cu.ds[i])} đã nhận`;
+  }
+  const g = cu?.bao_cao ? cu.ds[cu.goc] : null;
+  if (g && goc && cu.tien_te === kq.tien_te && gan(g.npc, goc.npc)) {           // cùng công trình: thêm một phương án để so
+    const r = await goi('homer/gop', { ds: [...cu.ds, x], tran: tranDcAc() });
+    H().toi_uu = { ...cu, ...r, theo_ty: cu.theo_ty && kq.theo_ty, file: `${cu.file}, ${kq.file}`, canh_bao: [...new Set([...cu.canh_bao, ...kq.canh_bao])] };
+    H().chon = r.chon ?? 0;
+    return `${ten}, thêm vào so sánh`;
+  }
+  H().toi_uu = kq; H().chon = kq.chon ?? 0;
+  return cu ? `${ten}, thay kết quả cũ vì là công trình hoặc giá điện khác` : ten;
+}
+
 function veDaNhan() {
   const h = H(), g = h.gio, t = h.toi_uu;
   const dong = [];
   if (g) dong.push(`<tr><td>Time Series</td><td>${esc(g.file)}</td><td>${Object.entries(g.cot).map(([k, v]) => `${esc({ tai: 'Tải', pv: 'Điện mặt trời', mua: 'Mua lưới', ban: 'Bán lưới', xa: 'Pin xả', nap: 'Pin nạp', soc: 'Mức pin', du: 'Điện thừa', thieu: 'Thiếu điện' }[k] || k)}: ${esc(v)}`).join('<br>')}</td></tr>`);
-  if (t) dong.push(`<tr><td>Bảng tối ưu</td><td>${esc(t.file)}</td><td>${t.ds.length} phương án, đơn vị tiền ${esc(t.tien_te)}</td></tr>`);
+  if (t) dong.push(`<tr><td>${t.bao_cao ? 'Báo cáo HOMER' : 'Bảng tối ưu'}</td><td>${esc(t.file)}</td><td>${t.ds.length} phương án, đơn vị tiền ${esc(t.tien_te)}</td></tr>`);
   $('hm-da-nhan').innerHTML = dong.length ? `<div class="cuon"><table class="bang"><tr><th>Loại</th><th>File</th><th>Cột đã nhận</th></tr>${dong.join('')}</table></div>${[...(g?.canh_bao || []), ...(t?.canh_bao || [])].length ? canhBao([...(g?.canh_bao || []), ...(t?.canh_bao || [])]) : ''}`
     + (t ? `<label>Phương án dùng cho báo cáo<select id="hm-chon">${hangHien(t).map(([x, i]) => `<option value="${i}"${i === h.chon ? ' selected' : ''}>${i === (t.tot ?? 0) ? 'NPC thấp nhất: ' : ''}${tenPA(x)}${x.npc != null ? `, NPC ${tienHm(x.npc)}` : ''}</option>`).join('')}</select></label>` : '')
     : '';
@@ -228,11 +275,14 @@ function veSoSanh() {
   else if (tot?.pv_kw) cau.push(['la', `Đề xuất theo HOMER: ${tenPA(tot)}${tot.dc_ac ? `, DC/AC ${so(tot.dc_ac, 2)}` : ''}. NPC thấp nhất, ${tienHm(tot.npc)}${tot.tk_doi != null ? `, tiết kiệm ${tienHm(tot.tk_doi)} trong ${nam} năm so với chỉ dùng điện lưới` : ''}${tot.hoan_von != null ? `, hoàn vốn sau khoảng ${so(tot.hoan_von, 1)} năm` : ''}.`]);
   if (t.tot_homer !== t.tot && ds[t.tot_homer]) cau.push(['vang', `Dòng đầu bảng HOMER là ${tenPA(ds[t.tot_homer])}, NPC ${tienHm(ds[t.tot_homer].npc)}, nhưng DC/AC ${so(ds[t.tot_homer].dc_ac, 2)} vượt mức ${gon(t.tran)} ở tab 5 nên không được đề xuất. HOMER không biết giới hạn này. Nếu nhà sản xuất inverter cho phép tỷ số cao hơn, hãy sửa mức ở tab 5 rồi thả lại file.`]);
   if (web && i_web !== t.chon && web.npc != null && chon?.npc != null) cau.push(['vang', `Hệ đang thiết kế trên web có NPC ${tienHm(web.npc)}, cao hơn ${tienHm(web.npc - chon.npc)} so với phương án có PV tốt nhất.`]);
-  if (!g) cau.push(['vang', 'Bảng không có phương án chỉ dùng điện lưới nên chưa tính được phần tiết kiệm. Hãy giữ số 0 trong Search Space của PV và các thành phần khác. Nếu bảng đã đủ 2.000 dòng thì HOMER cắt bớt các dòng có NPC cao, hãy giảm số cỡ rồi chạy lại.']);
-  if (D && D.co_pv.length > 2 && so_pv === 1 && ds.length <= 4) cau.push(['vang', 'Bảng này chỉ có phương án tốt nhất của mỗi loại hệ (Categorized). Muốn xem mọi mức PV và inverter, trong HOMER chọn ô Overall ở góc trên bên phải bảng Optimization Results rồi Export lại.']);
+  const hm = ds[h.chon]?.homer;
+  if (hm?.hoan_von != null) cau.push(['xanh', `Theo báo cáo HOMER, ${tenPA(ds[h.chon])} có Simple Payback ${so(hm.hoan_von, 2)} năm${hm.hoan_von_ck != null ? `, Discounted Payback ${so(hm.hoan_von_ck, 2)} năm` : ''}${hm.irr != null ? `, IRR ${so(hm.irr, 1)}%` : ''}.`]);
+  if (t.bao_cao) cau.push(['xanh', 'Mỗi báo cáo HOMER chỉ có một phương án và làm tròn tiền còn ba chữ số (trừ NPC). Có thể thả thêm báo cáo của phương án khác để so. Muốn so mọi trường hợp HOMER đã chạy, hãy Export bảng Optimization Results ở chế độ Overall.']);
+  if (!g && !t.bao_cao) cau.push(['vang', 'Bảng không có phương án chỉ dùng điện lưới nên chưa tính được phần tiết kiệm. Hãy giữ số 0 trong Search Space của PV và các thành phần khác. Nếu bảng đã đủ 2.000 dòng thì HOMER cắt bớt các dòng có NPC cao, hãy giảm số cỡ rồi chạy lại.']);
+  if (!t.bao_cao && D && D.co_pv.length > 2 && so_pv === 1 && ds.length <= 4) cau.push(['vang', 'Bảng này chỉ có phương án tốt nhất của mỗi loại hệ (Categorized). Muốn xem mọi mức PV và inverter, trong HOMER chọn ô Overall ở góc trên bên phải bảng Optimization Results rồi Export lại.']);
   $('hm-so-sanh').innerHTML = `<h3>So sánh các phương án</h3>${cau.map(([lop, chu]) => canhBao([chu], lop)).join('')}${ngan ? '' : `<p class="ghi-chu">HOMER đã so ${so(ds.length)} phương án với ${so(so_pv)} mức PV. Bảng dưới lấy phương án có NPC thấp nhất ở từng mức PV.</p>`}<div class="cuon"><table class="bang bt-pa so-sanh-pa">${dau}${tren.map(dong).join('')}</table></div>`
     + (ngan ? '' : `<details class="chi-tiet"><summary>${ds.length > cat ? `Xem ${so(cat)} phương án có NPC thấp nhất` : `Xem tất cả ${so(ds.length)} phương án`}</summary><div class="cuon"><table class="bang bt-pa so-sanh-pa">${dau}${xep.slice(0, cat).map(dong).join('')}</table></div></details>`)
-    + `<p class="ghi-chu">Mọi số lấy từ bảng HOMER. NPC là tổng chi phí ${nam} năm quy về hiện tại, càng thấp càng tối ưu; COE là chi phí cho mỗi kWh. Chi phí mỗi năm là Operating cost của HOMER, gồm tiền điện lưới, O&amp;M và tiền thay thiết bị chia đều các năm. Hoàn vốn ước tính = vốn tăng thêm ÷ phần chi phí giảm mỗi năm; vì chi phí này đã gồm tiền thay pin, inverter nên số năm dài hơn Simple Payback ở thẻ Summary của HOMER (lấy theo dòng tiền thật từng năm) và khác số ở tab 7 (tính lại theo biểu giá EVN, chưa trừ bảo trì). Mỗi hệ HOMER chạy hai kiểu điều khiển LF và CC, bảng giữ kiểu có NPC thấp hơn.${t.theo_ty ? ' Inverter = PV ÷ tỷ số DC/AC, nên số kW có thể lẻ; dòng "Thiết bị gần nhất" là máy thật trong danh mục, giá trong HOMER tính theo đơn giá mỗi kW nên chênh đôi chút với báo giá tab 3.' : ''}</p>`;
+    + `<p class="ghi-chu">Mọi số lấy từ kết quả HOMER. NPC là tổng chi phí ${nam} năm quy về hiện tại, càng thấp càng tối ưu; COE là chi phí cho mỗi kWh. Chi phí mỗi năm là Operating cost của HOMER, gồm tiền điện lưới, O&amp;M và tiền thay thiết bị chia đều các năm. Hoàn vốn ước tính = vốn tăng thêm ÷ phần chi phí giảm mỗi năm; vì chi phí này đã gồm tiền thay pin, inverter nên số năm dài hơn Simple Payback ở thẻ Summary của HOMER (lấy theo dòng tiền thật từng năm) và khác số ở tab 7 (tính lại theo biểu giá EVN, chưa trừ bảo trì). Mỗi hệ HOMER chạy hai kiểu điều khiển LF và CC, bảng giữ kiểu có NPC thấp hơn.${t.theo_ty ? ' Inverter = PV ÷ tỷ số DC/AC, nên số kW có thể lẻ; dòng "Thiết bị gần nhất" là máy thật trong danh mục, giá trong HOMER tính theo đơn giá mỗi kW nên chênh đôi chút với báo giá tab 3.' : ''}</p>`;
 }
 /** Đổi phương án dùng cho báo cáo: số tấm, inverter và số bộ pin trên web đi theo. */
 function chonPA(i) { H().chon = i; luu(); veDaNhan(); apDung(true); veSoSanh(); tinhBaoCao(); }
@@ -266,7 +316,7 @@ function veSo() {
     ['Lợi ích năm đầu', tien(t.loi_nam), 'noi'], ['Vốn đầu tư', t.von ? tien(t.von) : 'Chưa có'], ['Hoàn vốn', t.hoan_von ? so(t.hoan_von, 1) + ' năm' : 'Không xác định', 'noi']]);
   const pa = phuongAn(), tH = tamHomer();
   $('hm-canh-bao').innerHTML = (tH ? `<div class="hop la"><p>Công suất lắp đặt chính thức theo HOMER: <b>${gon(pa.pv_kw)} kWp</b>, tức ${so(tH)} tấm ${gon(tamPin().w)} Wp${pinHomer() ? `, và <b>${so(pinHomer())} bộ pin lưu trữ</b>` : ''}. Số tấm ở tab 2, báo giá ở tab 3 và chia chuỗi ở tab 5 đã tự đổi theo. Mái ở tab 4 giữ nguyên cách xếp; bấm "Xếp lại mọi mái" ở đó nếu muốn bản vẽ chỉ còn đúng số tấm này.${invGhi(pa)}${S.he === 'hybrid' && !pa.pin ? ' Phương án này không có pin lưu trữ; nếu dùng nó, hãy đổi sang hệ hòa lưới ở tab 2.' : ''}</p></div>`
-    : canhBao(['Chưa có bảng Optimization Results nên chưa biết công suất HOMER chọn. Hãy Export bảng này từ HOMER rồi thả vào ô nhận kết quả; trong lúc chờ, báo cáo dùng tạm số tấm ở tab 2.'])) + canhBao(BC.canh_bao);
+    : canhBao(['Chưa có bảng Optimization Results hoặc báo cáo HOMER nên chưa biết công suất HOMER chọn. Hãy xuất một trong hai từ HOMER rồi thả vào ô nhận kết quả; trong lúc chờ, báo cáo dùng tạm số tấm ở tab 2.'])) + canhBao(BC.canh_bao);
 }
 
 /** Câu báo inverter ở tab 3 có khớp Converter của phương án HOMER không. */

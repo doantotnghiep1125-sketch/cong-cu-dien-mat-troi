@@ -13,8 +13,8 @@ function ghiThang() {
   document.dispatchEvent(new Event('hoa-don-doc'));
 }
 
-/** Đọc một hay nhiều file hóa đơn (ảnh, PDF). */
-async function docHoaDon(files) {
+/** Đọc một hay nhiều file hóa đơn (ảnh, PDF). can_xem: có số không khớp phép kiểm tra (không kể ngày đầu, cuối kỳ). */
+export async function docHoaDon(files) {
   const bao = t => { $('hd-tien-do').textContent = t; };
   const hong = [];
   for (const [i, f] of files.entries()) {
@@ -23,7 +23,8 @@ async function docHoaDon(files) {
   }
   bao(hong.join(' '));
   await kiemTra().catch(l => bao(l.message));
-  return { hong, thang: THANG.length };
+  const lech = l => !/^(Thiếu ngày|Kỳ hóa đơn dài)/.test(l);
+  return { hong, thang: THANG.length, kwh: THANG.reduce((a, t) => a + t.kwh, 0) / (THANG.length || 1), can_xem: HD.some(h => h.loi?.some(lech)) || THANG.some(t => t.n > 1) };
 }
 
 /** Ảnh bảng điện năng 12 tháng (vd chụp bảng Excel) được tách thành từng dòng tháng; hóa đơn EVN giữ nguyên. */
@@ -70,6 +71,26 @@ function ve() {
   $('hd-chu').textContent = HD.filter(h => h.van_ban).map(h => `${h.file} (${h.cach_doc})\n${h.van_ban}`).join('\n\n');
 }
 
+/** Đưa điện năng các hóa đơn đã đọc vào ô nhập của tab 1. */
+export function dungKetQua() {
+  if (S.nguon_tai === 'tho' && S.tho) {           // đang dùng số đo thô: hóa đơn chỉ để hiệu chỉnh từng tháng, giữ nguyên số đo
+    S.doi_chieu = { thang: S.hd_doc.slice(), kwh: S.doi_chieu?.kwh || 0 };
+    S.hieu_chinh = 'thang';
+    doi();
+    return;
+  }
+  const tb = k => Math.round(THANG.reduce((a, t) => a + t[k], 0) / THANG.length * 10) / 10;
+  S.kwh = tb('kwh');
+  S.nguon_tai = 'hoa_don';
+  S.hd_thang = THANG.map(({ thang, nam, kwh, BT, CD, TD, du }) => ({ thang, nam, kwh, BT, CD, TD, du }));     // chỉ lưu điện năng, không lưu thông tin khách hàng
+  if (THANG.every(t => t.du)) {
+    for (const t of ['BT', 'CD', 'TD']) S['kwh_' + t] = tb(t);
+    if (S.loai !== 'ba_gia') { S.loai = 'ba_gia'; S.nhom = 'Sản xuất'; S.cap = Object.values(DM.bieu_gia.ba_gia['Sản xuất'])[0]; S.pha = '3'; S.inv_tay = false; }
+    S.kieu = 'khung';
+  } else S.kieu = 'kwh';
+  doi();
+}
+
 export function khoiTao() {
   $('hd-file').addEventListener('change', async e => {
     const files = [...e.target.files];
@@ -85,24 +106,9 @@ export function khoiTao() {
   $('hd-bang').addEventListener('click', e => { const i = e.target.dataset.bo; if (i != null) { HD.splice(i, 1); kiemTra(); } });
   $('hd-xoa').onclick = () => { HD = []; ve(); };
   $('hd-dung').onclick = () => {
-    if (S.nguon_tai === 'tho' && S.tho) {           // đang dùng số đo thô: hóa đơn chỉ để hiệu chỉnh từng tháng, giữ nguyên số đo
-      S.doi_chieu = { thang: S.hd_doc.slice(), kwh: S.doi_chieu?.kwh || 0 };
-      S.hieu_chinh = 'thang';
-      doi();
-      moTab('homer');
-      return;
-    }
-    const tb = k => Math.round(THANG.reduce((a, t) => a + t[k], 0) / THANG.length * 10) / 10;
-    S.kwh = tb('kwh');
-    S.nguon_tai = 'hoa_don';
-    S.hd_thang = THANG.map(({ thang, nam, kwh, BT, CD, TD, du }) => ({ thang, nam, kwh, BT, CD, TD, du }));     // chỉ lưu điện năng, không lưu thông tin khách hàng
-    if (THANG.every(t => t.du)) {
-      for (const t of ['BT', 'CD', 'TD']) S['kwh_' + t] = tb(t);
-      if (S.loai !== 'ba_gia') { S.loai = 'ba_gia'; S.nhom = 'Sản xuất'; S.cap = Object.values(DM.bieu_gia.ba_gia['Sản xuất'])[0]; S.pha = '3'; S.inv_tay = false; }
-      S.kieu = 'khung';
-    } else S.kieu = 'kwh';
-    doi();
-    moTab('congsuat');
+    const tab = S.nguon_tai === 'tho' && S.tho ? 'homer' : 'congsuat';
+    dungKetQua();
+    moTab(tab);
   };
   $('hd-excel').onclick = () => taiExcel('hoa_don_dien.xlsx', {
     'Dien nang thang': [['Tháng', 'Năm', 'kWh', 'Tiền (đ)'], ...THANG.map(t => [t.thang, t.nam, t.kwh, t.tien || null])],

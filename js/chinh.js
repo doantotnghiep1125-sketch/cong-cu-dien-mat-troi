@@ -47,6 +47,7 @@ try {
   moTab(dau === 'khach' ? 'baocao' : dau || 'dien');
   if (dau === 'khach' || S.che_do === 'khach') cheDo(true);
   doi();
+  yeuCau.napTep();                            // hóa đơn, số đo khách gửi kèm yêu cầu vừa mở
 } catch (e) {
   baoLoi(e.message);
   console.error(e);

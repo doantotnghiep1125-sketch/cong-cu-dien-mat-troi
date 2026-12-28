@@ -13,7 +13,7 @@ async function doc(tuy = {}) {
   ve();
 }
 /** Nút "Dùng dữ liệu đo này": đưa số đo sang tab 2, kèm bảng điện năng tháng nhận diện được cho tab 6. */
-function apDung() {
+export function apDung() {
   const a = R.ap_dung, cu = S.tho;
   if (R.kieu === 'thang' && cu && cu.kieu !== 'thang') {          // đã có số đo theo giờ: bảng tháng dùng để hiệu chỉnh, không thay số đo
     Object.assign(cu, { hd: R.bang_du, hd_trang: R.trang, hd_file: R.file });
@@ -38,6 +38,14 @@ function apDung() {
   } else { S.kieu = 'kwh'; S.kwh = Math.round(a.kwh); }
   if (a.ty_le_ngay != null) S.ty_le_ngay = Math.min(99, Math.max(1, Math.round(a.ty_le_ngay)));
   doi();
+}
+/** Đọc file số đo khách gửi kèm yêu cầu; trả về kết quả đọc, hoặc ném lỗi nếu không đọc được. */
+export async function docTep(f) {
+  F = f;
+  R = null;
+  await doc();
+  if (!R) throw new Error($('tho-tien-do').textContent);
+  return R;
 }
 const tuyChonHienTai = () => ({ trang: R.trang, cot: R.cot_chon, don_vi: R.don_vi, moc: R.moc, lam_sach: $('tho-sach').checked });
 const ngayVN = s => s.split('-').reverse().join('/');

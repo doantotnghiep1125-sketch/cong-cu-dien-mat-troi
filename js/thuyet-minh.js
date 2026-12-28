@@ -103,7 +103,7 @@ function baoCaoHomer() {
 
     <details class="chi-nv khong-in phu-luc"><summary>Phụ lục kỹ thuật cho nhân viên (không in, khách không thấy)</summary>
       ${canhBao(B.canh_bao)}
-      ${hang([['Nguồn số liệu', B.co_gio ? 'Time Series của HOMER (từng giờ)' : 'Chỉ bảng tối ưu (ước tính)'], ['Năm lịch dùng tính khung giờ', String(B.nam_lich)], pa?.npc != null && ['NPC', so(pa.npc) + ' ' + (S.homer?.toi_uu?.tien_te || '')],
+      ${hang([['Nguồn số liệu', B.nguon], ['Năm lịch dùng tính khung giờ', String(B.nam_lich)], pa?.npc != null && ['NPC', so(pa.npc) + ' ' + (S.homer?.toi_uu?.tien_te || '')],
         pa?.coe != null && ['COE', gon(pa.coe) + ' ' + (S.homer?.toi_uu?.tien_te || '') + '/kWh'], pa?.ren != null && ['Renewable fraction', gon(pa.ren) + '%'], B.pv_dinh != null && ['PV cao nhất trong năm', gon(B.pv_dinh) + ' kW'], n.xa_pin > 0 && ['Pin xả cả năm', so(n.xa_pin) + ' kWh'],
         ['Tỷ lệ điện mặt trời tự dùng', so(n.tu_dung_pv_pct) + '%'], ...dayDan()])}
     </details>`;

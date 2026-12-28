@@ -6,7 +6,7 @@ export const gon = x => x == null ? '' : Number(x).toLocaleString('vi-VN', { max
 export const tien = x => so(x) + ' đ';
 
 const KHOA = 'cong-cu-dien-mat-troi';
-const MAC_DINH = {
+export const MAC_DINH = {
   kieu: 'tien', tien: 2500000, kwh: 750, kwh_BT: 0, kwh_CD: 0, kwh_TD: 0,
   loai: 'sinh_hoat', bieu: '', ho: 1, nhom: '', cap: '', gia_tu_nhap: 2289, khung: 'moi', pct_cd: 30, pct_td: 20, vat: 8,
   ty_le_ngay: 40, bu: 80, gio_nang: 4, pr: 80, he: 'luoi', muc_tieu: 'tong', phu: 85, cach: 'gio', gia_ban: 0,
@@ -35,7 +35,7 @@ export function baoLoi(chu) {
 
 /** Bản chạy trong trình duyệt (trang tĩnh, không có máy chủ): <html data-che-do="trinh-duyet">. */
 export const TRINH_DUYET = document.documentElement.dataset.cheDo === 'trinh-duyet';
-const CONG_KHAI = !['127.0.0.1', 'localhost'].includes(location.hostname);
+export const CONG_KHAI = !['127.0.0.1', 'localhost'].includes(location.hostname);
 const ngu = ms => new Promise(r => setTimeout(r, ms));
 /** Gửi yêu cầu; mất kết nối hoặc máy chủ đang khởi động lại (502, 503, 504) thì tự thử lại trong khoảng 3 phút. */
 async function nhan(tao) {
@@ -115,6 +115,8 @@ export function doi() {
   clearTimeout(hen);
   hen = setTimeout(tinh, 120);
 }
+/** Tính ngay và chờ xong (doi() thì hẹn tính sau một chút). */
+export function tinhNgay() { luu(); dongBo(); clearTimeout(hen); return tinh(); }
 export const dungPin = () => {
   const b = tim('bess', S.bess);
   return S.he === 'hybrid' && b ? S.bess_sl * b.kwh * (b.dod || 90) / 100 : null;
