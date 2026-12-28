@@ -47,26 +47,31 @@
     <div class="the" id="yc-the">
       <div class="yc-dau">
         <div>
-          <h2>Yêu cầu khảo sát</h2>
-          <p class="ghi-chu">Thông tin khách tự khai. Mở một yêu cầu để nạp vào công cụ.</p>
+          <h2>Khách hàng và yêu cầu khảo sát</h2>
+          <p class="ghi-chu">Tiền điện, hóa đơn và file số đo khách gửi được đưa thẳng vào các ô bên dưới. Lưu khách hàng để giữ lại mọi số liệu của 7 tab.</p>
         </div>
         <div class="yc-nut">
-          <button class="nut" id="yc-tai">Làm mới</button>
-          <label class="nut" tabindex="0">Mở file yêu cầu<input type="file" id="yc-file" accept=".json,application/json" hidden></label>
+          <button class="nut" id="yc-khach-moi">Khách mới</button>
+          <button class="nut chinh" id="yc-luu">Lưu khách hàng</button>
         </div>
       </div>
+      <div id="yc-moi" class="yc-moi" role="status" hidden></div>
       <div id="yc-dang" class="yc-dang" hidden></div>
+      <p id="yc-truoc" class="yc-truoc" hidden><span></span><button class="nut nho-nut" id="yc-lui">Quay lại</button></p>
       <div class="yc-lien">
         <div><span>Biểu mẫu gửi cho khách</span><a id="yc-link" href="khao-sat.html" target="_blank" rel="noopener">khao-sat.html</a></div>
-        <button class="nut nho-nut" id="yc-chep">Sao chép link</button>
+        <button class="nut chinh nho-nut" id="yc-chep">Sao chép link</button>
       </div>
+      <div id="yc-noi" class="yc-noi"></div>
       <div id="yc-bao"></div>
       <label id="yc-khoa-o" class="hep" hidden>Khóa quản trị<input type="password" id="yc-khoa" autocomplete="off"></label>
       <div class="yc-loc" id="yc-loc" hidden>
         <div class="yc-tt" id="yc-tt" role="group" aria-label="Lọc theo trạng thái"></div>
-        <input type="search" id="yc-tim" placeholder="Tìm tên, số điện thoại, địa chỉ" aria-label="Tìm yêu cầu">
+        <input type="search" id="yc-tim" placeholder="Tìm tên, số điện thoại, địa chỉ" aria-label="Tìm khách hàng">
       </div>
       <div id="yc-ds"></div>
+      <div class="yc-duoi"><button class="nut nho-nut" id="yc-tai">Làm mới danh sách</button>
+        <label class="nut nho-nut" tabindex="0">Mở file yêu cầu<input type="file" id="yc-file" accept=".json,.txt,application/json,text/plain" multiple hidden></label></div>
       <div id="yc-chi-tiet"></div>
     </div>
     <div class="the">
@@ -540,10 +545,11 @@
         <li>Bấm File > Open, chọn file <b>.homer</b> vừa tải về, xem lại số liệu rồi bấm Calculate.</li>
         <li>Ở thẻ Tables, chọn ô <b>Overall</b> (góc trên bên phải bảng Optimization Results) để có đủ mọi trường hợp (để Categorized thì mỗi loại hệ chỉ hiện một dòng), rồi bấm <b>Export...</b> để lưu bảng phương án.</li>
         <li>Nhấp đúp phương án đầu bảng, bấm <b>Other... > Export...</b> ở góc dưới bên phải để lưu Time Series (CSV).</li>
+        <li>Không bắt buộc: cũng ở cửa sổ đó, bấm <b>Create Proposal</b>, chọn Report Type là <b>Engineer Detail</b>, rồi chọn PDF, DOCX, HTML hoặc RTF để có báo cáo của riêng phương án đó.</li>
       </ol>
       <h3>Nhận kết quả HOMER</h3>
-      <p class="vua" id="hm-trang-thai" aria-live="polite"></p>
-      <label class="tha" data-tha="hm-file">Bấm để chọn hoặc kéo thả file kết quả HOMER (CSV hoặc Excel) vào đây<input type="file" id="hm-file" accept=".csv,.xlsx,.txt" multiple></label>
+      <p class="ghi-chu" id="hm-trang-thai" aria-live="polite"></p>
+      <label class="tha" data-tha="hm-file">Bấm để chọn hoặc kéo thả file kết quả HOMER vào đây (bảng CSV, Excel hoặc báo cáo PDF, DOCX, HTML, RTF)<input type="file" id="hm-file" accept=".csv,.xlsx,.txt,.pdf,.docx,.html,.htm,.rtf" multiple></label>
       <div class="hang-nut"><button class="nut nho-nut" id="hm-thu-muc">Tự nhận kết quả từ một thư mục</button></div>
       <p class="ghi-chu" id="hm-thu-muc-ghi"></p>
       <div id="hm-da-nhan"></div>
@@ -584,6 +590,30 @@
   </section>
 </div>
 
+<dialog id="yc-hop">
+  <form method="dialog"><h2 id="yc-hop-ten"></h2><button class="dong-hop" value="" aria-label="Đóng">×</button></form>
+  <div id="yc-hop-than"></div>
+  <div class="yc-hop-nut"><button class="nut" id="yc-hop-thoi">Thôi</button><button class="nut chinh" id="yc-hop-duoc"></button></div>
+</dialog>
+<dialog id="nn-hop">
+  <form method="dialog"><h2>Kết nối Google để tự nhận yêu cầu</h2><button class="dong-hop" aria-label="Đóng">×</button></form>
+  <p>Làm một lần, khoảng 5 phút. Yêu cầu của khách được lưu trong Google Drive của chính bạn rồi tự hiện ở tab 1. Nên dùng Gmail cá nhân, vì tài khoản trường hoặc công ty có thể chặn người ngoài.</p>
+  <ol class="nn-buoc">
+    <li><b>Lấy mã.</b> <label class="hep">Email nhận báo khi có khách mới (không bắt buộc)<input type="email" id="nn-email" autocomplete="email"></label>
+      <button class="nut chinh" id="nn-chep">Sao chép mã</button> <span class="ghi-chu" id="nn-chep-ghi" aria-live="polite"></span></li>
+    <li><b>Dán mã vào Google.</b> Mở <a href="https://script.google.com/create" target="_blank" rel="noopener">script.google.com/create</a>, đăng nhập, xóa hết chữ có sẵn trong khung, dán mã vừa chép rồi bấm Ctrl + S.</li>
+    <li><b>Triển khai.</b> Bấm <b>Triển khai</b> (Deploy) &gt; <b>Tùy chọn triển khai mới</b> (New deployment), bấm bánh răng chọn <b>Ứng dụng web</b> (Web app).
+      <ul><li>Thực thi bằng (Execute as): <b>Tôi</b> (Me)</li><li>Người có quyền truy cập (Who has access): <b>Bất kỳ ai</b> (Anyone)</li></ul>
+      Bấm <b>Triển khai</b>, rồi <b>Ủy quyền truy cập</b> và chọn tài khoản của bạn. Google sẽ báo ứng dụng chưa xác minh vì mã này do bạn tự dán: bấm <b>Nâng cao</b> (Advanced) &gt; <b>Chuyển tới dự án</b> &gt; <b>Cho phép</b>.</li>
+    <li><b>Dán link.</b> Sao chép URL của Ứng dụng web (kết thúc bằng <code>/exec</code>) và dán vào đây:
+      <label>Link Ứng dụng web<input id="nn-link" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"></label></li>
+  </ol>
+  <details><summary>Đã cài ở máy khác, hoặc cần xem khóa</summary>
+    <label>Khóa xem<input id="nn-khoa" autocomplete="off" spellcheck="false"></label>
+    <p class="ghi-chu">Máy thứ hai: dán cùng link và cùng khóa của máy thứ nhất. Ai có khóa này xem và xóa được yêu cầu của khách, nên đừng gửi cho người ngoài.</p></details>
+  <div id="nn-loi" class="hop do" role="alert" hidden></div>
+  <div class="yc-hop-nut"><button class="nut" id="nn-ngat" hidden>Ngắt kết nối trên máy này</button><button class="nut chinh" id="nn-xong">Kiểm tra và lưu</button></div>
+</dialog>
 <dialog id="ds-hop">
   <form method="dialog"><h2 id="ds-tieu-de"></h2><button class="dong-hop" aria-label="Đóng">×</button></form>
   <label class="tha" data-tha="ds-file">Bấm để chọn hoặc kéo thả datasheet PDF hoặc ảnh<input type="file" id="ds-file" accept=".pdf,.jpg,.jpeg,.png"></label>
