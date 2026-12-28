@@ -1,10 +1,11 @@
 """Đọc file kết quả xuất từ HOMER Pro và dựng số liệu cho báo cáo khách hàng.
 
-Hai loại file HOMER xuất được và công cụ đọc được (CSV, hoặc Excel .xlsx):
+Các file HOMER xuất được và công cụ đọc được (hai loại đầu là CSV hoặc Excel .xlsx):
 - Time Series (Results > Time Series > Export): 8760 dòng, mỗi dòng một giờ (hoặc 15, 30 phút). Đây là file chính:
   có tải, điện mặt trời, mua và bán lưới từng giờ, nên tính được tiền điện theo đúng biểu giá EVN.
 - Bảng kết quả tối ưu (Optimization Results > Export): mỗi dòng một phương án, dòng đầu là phương án tốt nhất.
   Cho biết công suất PV, pin, bộ đổi điện và chi phí mà HOMER chọn.
+- Báo cáo (Simulation Details > Create Proposal), dạng PDF, DOCX, HTML, RTF: một hệ và hệ gốc. Mã ở bao_cao_homer.py.
 
 Tên cột được nhận theo từ khóa tiếng Anh của HOMER, không phân biệt hoa thường, có hoặc không có đơn vị trong ngoặc.
 """
@@ -16,7 +17,7 @@ from datetime import date, timedelta
 
 import numpy as np
 
-from . import tinh_cong_suat as T
+from . import bao_cao_homer, tinh_cong_suat as T
 from .he_thong import so, _loai_dien
 
 GIO = 8760
@@ -253,11 +254,12 @@ def _theo_ty_le(ds, co_converter):
     return giu, ["HOMER xếp đầu một hệ chỉ có pin lưu trữ, không có PV. File này tính tiền inverter theo PV nên hệ đó thiếu tiền inverter; trang không đưa vào so sánh."] if npc(bo) < npc(giu) else []
 
 
-def so_sanh(ds, tran=None):
+def so_sanh(ds, tran=None, sai=0.005):
     """So các phương án HOMER với phương án chỉ dùng điện lưới; ghi thêm vào từng dòng của ds.
 
     dc_ac: tỷ số công suất PV và Converter. tk_nam: chi phí mỗi năm (Operating cost) giảm được.
     tk_doi: NPC giảm được. hoan_von: vốn tăng thêm chia cho tk_nam (năm).
+    sai: sai số cho phép của DC/AC (báo cáo HOMER làm tròn kW nên lớn hơn).
     vuot: DC/AC lớn hơn tran, mức tối đa đặt trên web; HOMER không biết giới hạn này nên các dòng đó không được đề xuất.
     Trả về chỉ số dòng: goc (chỉ điện lưới), tot (NPC thấp nhất), chon (NPC thấp nhất trong các phương án có PV), nhanh, nhieu;
     tot_homer là dòng NPC thấp nhất kể cả khi vượt tran.
@@ -269,7 +271,7 @@ def so_sanh(ds, tran=None):
     goc = min(luoi, key=npc, default=None)
     for r in ds:
         r["dc_ac"] = round(r["pv_kw"] / r["bo_doi_dien"], 3) if r.get("pv_kw") and r.get("bo_doi_dien") else None
-        r["vuot"] = bool(tran and r["dc_ac"] and r["dc_ac"] > tran * 1.005)
+        r["vuot"] = bool(tran and r["dc_ac"] and r["dc_ac"] > tran * (1 + sai))
         r["tk_nam"] = r["tk_doi"] = r["hoan_von"] = None
         if goc is None or r is ds[goc]:
             continue
@@ -287,10 +289,26 @@ def so_sanh(ds, tran=None):
     return {"goc": goc, "tot": tot, "chon": chon if chon is not None else (pv[0] if pv else 0), "tot_homer": it("npc", 1, tat), "tran": tran, "nhanh": it("hoan_von"), "nhieu": it("tk_nam", -1)}
 
 
+SAI_BAO_CAO = 0.012          # báo cáo HOMER ghi kW với ba chữ số
+
+
+def gop(y):
+    """Gộp các hệ đọc từ nhiều báo cáo HOMER rồi so sánh lại."""
+    ds = [dict(r) for r in (y.get("ds") or [])[:200] if isinstance(r, dict)]
+    if not ds:
+        raise ValueError("Không có phương án nào để so sánh.")
+    t = so_file(y.get("tran"))
+    return {"ds": ds, **so_sanh(ds, t if t and t > 0 else None, SAI_BAO_CAO)}
+
+
 def doc(du_lieu, ten="ket_qua.csv", tran=""):
-    """Đọc một file kết quả HOMER (Time Series hoặc Optimization Results). tran: DC/AC tối đa đặt trên web, để trống thì không xét."""
+    """Đọc một file kết quả HOMER (Time Series, Optimization Results hoặc báo cáo). tran: DC/AC tối đa đặt trên web, để trống thì không xét."""
     if not du_lieu:
         raise ValueError("File trống.")
+    loai = bao_cao_homer.loai_tep(du_lieu, ten)
+    if loai:
+        k, t = bao_cao_homer.doc(du_lieu, ten, loai), so_file(tran)
+        return {"loai": "toi_uu", "bao_cao": True, "dang": loai.upper(), "cot": {}, "file": str(ten)[:200], **k, **so_sanh(k["ds"], t if t and t > 0 else None, SAI_BAO_CAO)}
     if len(du_lieu) > 60_000_000:
         raise ValueError("File quá lớn (trên 60 MB).")
     dong = [r for r in _dong(du_lieu, ten) if any(o not in (None, "") for o in r)]
@@ -338,6 +356,15 @@ def _tien_thang(kwh_gio, thang, cn, bac, ho, gia, tou, vat):
     return _theo_thang(tien, thang) * (1 + vat)
 
 
+def _muoi_hai(v):
+    """Mảng 12 tháng, hoặc None nếu không đủ 12 số không âm."""
+    try:
+        a = np.asarray(v, float)
+    except (TypeError, ValueError):
+        return None
+    return a if a.shape == (12,) and np.isfinite(a).all() and (a >= 0).all() else None
+
+
 TRAN_BAN = 0.5      # điện dư bán lên lưới tối đa 50% sản lượng (Nghị định 58/2025, sửa bởi Nghị định 243/2026)
 
 
@@ -379,14 +406,29 @@ def bao_cao(y):
         tai = tai_web
         pv_n, mua_n, ban_n = (so(r, k, 0, 0, 1e12) for k in ("pv_sx", "mua", "ban"))
         if not mua_n:
-            raise ValueError("Bảng tối ưu thiếu cột Energy Purchased. Hãy xuất thêm file Time Series của phương án đã chọn.")
-        he_so = min(1.0, mua_n / max(tai.sum(), 1e-9))
+            raise ValueError("Kết quả HOMER thiếu điện mua lưới (Energy Purchased). Hãy xuất thêm file Time Series của phương án đã chọn.")
         t_truoc = _tien_thang(tai, thang, cn, bac, ho, gia, tou, vat)
-        t_sau = _tien_thang(tai * he_so, thang, cn, bac, ho, gia, tou, vat)
-        thang_ra = {"tai": _theo_thang(tai, thang), "tien_truoc": t_truoc, "tien_sau": t_sau}
+        tai_thang, mua_thang = _theo_thang(tai, thang), _muoi_hai(r.get("mua_thang"))
+        khung = r.get("mua_khung") if isinstance(r.get("mua_khung"), dict) else {}
+        khung = {k: _muoi_hai(khung.get(k)) for k in T.TOU}
+        if tou is not None and mua_thang is not None and all(v is not None for v in khung.values()):
+            t_sau, cach = sum(khung[k] * gia[k] for k in T.TOU) * (1 + vat), "khung"      # báo cáo HOMER có điện mua từng khung giờ
+        else:
+            cach = "nam" if mua_thang is None else "thang"
+            he_so = min(1.0, mua_n / max(tai.sum(), 1e-9)) if mua_thang is None else np.minimum(1, mua_thang / np.maximum(tai_thang, 1e-9))[thang]
+            t_sau = _tien_thang(tai * he_so, thang, cn, bac, ho, gia, tou, vat)
+        thang_ra = {"tai": tai_thang, "tien_truoc": t_truoc, "tien_sau": t_sau}
         ngay = {"tai": tai.reshape(365, 24).mean(0)}
-        n = {"tai": tai.sum(), "pv": pv_n, "mua": mua_n, "ban": ban_n, "tu_dung": tai.sum() - mua_n}
-        canh_bao.append("Chưa có file Time Series nên tiền điện sau khi lắp là ước tính theo tỷ lệ điện mua lưới. Xuất thêm Time Series từ HOMER để có số chính xác.")
+        n = {"tai": tai.sum(), "pv": pv_n, "mua": mua_n, "ban": ban_n, "tu_dung": tai.sum() - mua_n, "du": so(r, "du", 0, 0, 1e12)}
+        tai_n = so(r, "tai", 0, 0, 1e12)
+        if tai_n and abs(tai_n / max(tai.sum(), 1e-9) - 1) > 0.03:
+            canh_bao.append(f"Phụ tải trong báo cáo HOMER ({tai_n:,.0f} kWh/năm) khác phụ tải trên web ({tai.sum():,.0f} kWh/năm). Hãy kiểm tra báo cáo có đúng của công trình này không.".replace(",", "."))
+        if cach == "khung":
+            canh_bao.append("Tiền điện sau khi lắp tính từ điện mua lưới từng tháng, từng khung giờ trong báo cáo HOMER. Xuất thêm Time Series nếu cần biểu đồ từng giờ của điện mặt trời.")
+        elif cach == "thang":
+            canh_bao.append("Tiền điện sau khi lắp tính từ điện mua lưới từng tháng trong báo cáo HOMER" + ("; phần chia theo khung giờ là ước tính. Xuất thêm Time Series từ HOMER để có số chính xác." if tou is not None else ". Xuất thêm Time Series nếu cần biểu đồ từng giờ của điện mặt trời."))
+        else:
+            canh_bao.append("Chưa có file Time Series nên tiền điện sau khi lắp là ước tính theo tỷ lệ điện mua lưới. Xuất thêm Time Series từ HOMER để có số chính xác.")
         pv_dinh, xa = None, 0.0
 
     pv_kw = so(tu, "pv_kw", 0, 0, 1e7) if isinstance(tu, dict) else 0.0
@@ -418,6 +460,7 @@ def bao_cao(y):
     tron = lambda x: [round(float(v), 2) for v in x]
     return {
         "trong": False, "co_gio": isinstance(g, dict), "nam_lich": nam,
+        "nguon": {"khung": "Báo cáo HOMER (điện mua từng tháng, từng khung giờ)", "thang": "Báo cáo HOMER (điện mua từng tháng)"}.get(cach, "Chỉ bảng tối ưu (ước tính)") if not isinstance(g, dict) else "Time Series của HOMER (từng giờ)",
         "nam": {k: float(v) for k, v in n.items()} | {
             "dap_ung_pct": 100 * n["tu_dung"] / n["tai"] if n["tai"] else 0,
             "tu_dung_pv_pct": 100 * max(0.0, n["pv"] - n["ban"] - n.get("du", 0)) / n["pv"] if n["pv"] else 0,
