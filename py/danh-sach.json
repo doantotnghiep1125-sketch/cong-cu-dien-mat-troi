@@ -2,6 +2,7 @@
  "file": [
   "xu_ly/api.py",
   "xu_ly/ban_do.py",
+  "xu_ly/bao_cao_homer.py",
   "xu_ly/boc_tach/datasheet.py",
   "xu_ly/boc_tach/doc_van_ban.py",
   "xu_ly/boc_tach/hoa_don.py",
