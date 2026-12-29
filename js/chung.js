@@ -21,8 +21,8 @@ export const MAC_DINH = {
 let cu = {};
 try { cu = JSON.parse(localStorage.getItem(KHOA)) || {}; } catch { /* dữ liệu lưu bị hỏng: dùng mặc định */ }
 if (!cu.hang_tu_chon && cu.hang === 4) cu.hang = 0;      // 4 là mặc định của bản cũ; nay 0 nghĩa là tự chọn lối kỹ thuật
-if (!(cu.hm_ban >= 3) && cu.hm) for (const k of ['co_pv', 'co_inv', 'co_pin']) delete cu.hm[k];      // dải Search Space gõ ở bản cũ không còn hợp cách tính mới
-export const S = { ...structuredClone(MAC_DINH), ...cu, hang_tu_chon: true, hm_ban: 3 };
+if (!(cu.hm_ban >= 4) && cu.hm) for (const k of ['co_pv', 'co_inv', 'co_pin', 'co_ty', 'ghep']) delete cu.hm[k];      // dải Search Space gõ ở bản cũ không còn hợp cách tính mới
+export const S = { ...structuredClone(MAC_DINH), ...cu, hang_tu_chon: true, hm_ban: 4 };
 export const DM = {};              // danh mục thiết bị và biểu giá, nạp khi mở trang
 export const KQ = { r: null };     // kết quả tính gần nhất
 

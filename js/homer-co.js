@@ -1,27 +1,45 @@
-// Tab 6: Search Space cho HOMER Pro (PV, Converter, Storage). Mỗi cỡ là một hệ lắp được thật, từ 0 đến mức lớn nhất đã thiết kế ở tab 4, 5.
-//   - PV: 0, các mức cách đều và mức lớn nhất; mỗi mức là số tấm nguyên nhân với công suất tấm đang chọn.
-//   - Inverter: khai theo các tỷ số DC/AC (coTyLe), HOMER lấy công suất PV chia tỷ số nên không có hệ nào vượt mức; mayGan đổi ra số máy thật.
-//     Kiểu khác là Converter riêng (coInv): 0 và số máy nguyên nhân với công suất inverter, HOMER ghép mọi cỡ với mọi mức PV.
-//   - Storage: 0 và các mức số bộ nguyên (hệ hybrid).
+// Tab 6: Search Space cho HOMER Pro (PV, Converter, Storage). Mỗi cỡ là một hệ lắp được thật.
+//   - PV: 0 và 1, 2, 3... chuỗi pin đến hết số chuỗi đã chia ở tab 5. Bỏ các mức chưa lớn hơn một biến tần, vì DC phải lớn hơn AC.
+//   - Converter (biến tần, hybrid là biến tần hai chiều sạc xả được pin): 0 và 1, 2, 3... máy, tổng công suất nhỏ hơn dàn pin lớn nhất.
+//   - Storage: 0 và 1, 2, 3... bộ đến số bộ đề xuất (hệ hybrid).
+//   - Riêng hệ hòa lưới khai được inverter theo tỷ số DC/AC (coTyLe): HOMER lấy công suất PV chia tỷ số; mayGan đổi ra số máy thật.
 // Số 0 là phương án không lắp, để HOMER tính được phần tiết kiệm.
 // Các hàm ở đây chỉ nhận số và trả về số, không đọc trang.
 
 const tron = (x, le = 3) => +x.toFixed(le);
-/** Giữ lần lượt các cỡ theo thứ tự ưu tiên, bỏ cỡ quá sát cỡ đã giữ, rồi xếp tăng dần kèm số 0. */
-function chon(ds, gan, toi_da) {
-  const giu = [];
-  for (const x of ds) if (x > 0 && isFinite(x) && giu.length < toi_da && !giu.some(y => Math.abs(x - y) < gan * Math.max(x, y) - 1e-9 || x === y)) giu.push(x);
-  return [0, ...giu.sort((a, b) => a - b)];
+
+/** Số tấm của từng chuỗi, chuỗi có số tấm phổ biến nhất đứng trước để 1, 2, 3... chuỗi là các bội số đều nhau. */
+export function xepChuoi(tam) {
+  const dem = tam.reduce((m, x) => m.set(x, (m.get(x) || 0) + 1), new Map());
+  return [...tam].sort((a, b) => dem.get(b) - dem.get(a) || b - a);
+}
+/** Chia n tấm thành ít chuỗi nhất, mỗi chuỗi không quá L tấm, các chuỗi chênh nhau tối đa một tấm. */
+export function chiaDeu(n, L) {
+  const k = Math.max(1, Math.ceil(n / L));
+  return Array.from({ length: k }, (_, i) => Math.floor(n / k) + (i < n % k ? 1 : 0));
+}
+/** Các mức PV khi đấu 1, 2, 3... chuỗi: tam là số tấm từng chuỗi, wp là công suất một tấm. */
+export function coChuoi(tam, wp) {
+  let n = 0;
+  return tam.map((t, i) => ({ chuoi: i + 1, tam: (n += t), kwp: tron(n * wp / 1000) }));
 }
 
-/** Công suất PV (kWp) làm tròn xuống số tấm nguyên. */
-export const kwpNguyen = (kwp, wp) => wp > 0 ? tron(Math.floor(kwp * 1000 / wp + 1e-6) * wp / 1000) : tron(kwp, 2);
+/** Các cỡ biến tần khi lắp 1, 2, 3... máy, tổng công suất nhỏ hơn P (kWp) để DC lớn hơn AC.
+ *  may: các model đang chọn { ma, kw, sl }. Máy lớn trước, hết số đang chọn thì thêm tiếp máy lớn nhất. Máy nào cũng không nhỏ hơn P thì trả về mảng rỗng. */
+export function coMay(may, P) {
+  const L = [...may].sort((a, b) => b.kw - a.kw), dem = new Map(), ra = [];
+  let kw = 0;
+  const them = m => { kw += m.kw; dem.set(m.ma, (dem.get(m.ma) || 0) + 1); ra.push({ so: ra.length + 1, kw: tron(kw, 2), may: [...dem].map(([ma, sl]) => ({ ma, sl })) }); };
+  const vua = m => m.kw > 0 && kw + m.kw < P - 1e-6;
+  for (const m of L) for (let i = 0; i < m.sl && vua(m); i++) them(m);
+  while (L.length && vua(L[0]) && ra.length < 2000) them(L[0]);
+  return ra;
+}
 
-/** Các mức PV (kWp) từ 0 đến max: chia đều thành muc mức, mỗi mức là số tấm nguyên. */
-export function coPv(max, wp, muc) {
-  const n = Math.max(1, Math.round(max * 1000 / wp)), tam = new Set();
-  for (let i = 1; i <= muc; i++) tam.add(Math.max(1, Math.round(n * i / muc)));
-  return [0, ...[...tam].map(x => x === n ? max : tron(x * wp / 1000))];
+/** Giữ tối đa chừng toi_da mức: quá nhiều thì lấy cách đều (2, 4, 6... hoặc 3, 6, 9...), luôn giữ mức cuối và mức giu(x) chọn. so(x) là số thứ tự của mức. */
+export function thua(ds, toi_da, so, giu = () => false) {
+  const b = Math.ceil(ds.length / Math.max(1, toi_da));
+  return b <= 1 ? ds : ds.filter((x, i) => so(x) % b === 0 || i === ds.length - 1 || giu(x));
 }
 
 /** Các cách ghép inverter cho dàn pin P (kWp) có DC/AC từ 1 (hoặc tran nếu nhỏ hơn) đến tran: cung là thêm bớt máy đang chọn, khac là máy khác, tối đa 4 máy, ưu tiên ít máy. */
@@ -36,23 +54,10 @@ function cachGhep({ P, ty_le, tran, may, danh_muc, chuoi = 0 }) {
     khac: cac(danh_muc.filter(m => !ma.has(m.ma)), 4).sort((a, b) => (a.hang !== hang) - (b.hang !== hang) || diem(a) - diem(b)) };
 }
 
-/**
- * Cỡ Converter (kW AC) cho các mức PV trong pv, giữ tỷ số DC/AC gần với web.
- * kw, ty_le: công suất inverter và tỷ số DC/AC của hệ đã thiết kế; tran: DC/AC tối đa ở tab 5.
- * may: inverter đang chọn, danh_muc: inverter cùng loại hệ và số pha, mỗi máy { ma, hang, kw, dau } với dau là số chuỗi đấu được.
- * chuoi: số chuỗi của mức PV lớn nhất, máy thiếu đầu vào thì bỏ. Mức PV nào không có máy đạt DC/AC thì không thêm cỡ riêng.
- */
-export function coInv({ pv, kw, ty_le, tran, may, danh_muc, chuoi = 0 }) {
-  const P = pv[pv.length - 1], ghep = x => cachGhep({ P: x, ty_le, tran, may, danh_muc, chuoi: Math.ceil(chuoi * x / P) });
-  const lon = ghep(P), goc = Math.abs(Math.log(P / kw / ty_le)) < 0.02 ? tron(kw, 2) : (lon.cung[0] || lon.khac[0])?.kw ?? tron(P / ty_le, 1);
-  const nho = pv.filter(x => x > 0 && x < P).reverse().map(x => { const g = ghep(x); return (g.cung[0] || g.khac[0])?.kw; });
-  return chon([goc, ...nho, ...chon([goc, ...lon.cung.map(x => x.kw), ...lon.khac.map(x => x.kw)], 0.05, 4)], 0.03, 24);
-}
-
-/** Các tỷ số DC/AC để HOMER thử: từ 1 (hoặc tran nếu nhỏ hơn) đến tran, cách nhau buoc, kèm đúng tỷ số ty_le của web nếu không vượt tran. */
+/** Các tỷ số DC/AC để HOMER thử (hệ hòa lưới): lớn hơn 1 để DC lớn hơn AC, cách nhau buoc, đến tran, kèm đúng tỷ số ty_le của web nếu nằm trong khoảng đó. */
 export function coTyLe(ty_le, tran, buoc) {
-  const ds = [], web = ty_le >= 0.5 && ty_le <= tran * 1.0001 ? tron(ty_le, 4) : 0;
-  for (let i = 0, x = Math.min(1, tran); x < tran - buoc / 4; x = Math.min(1, tran) + ++i * buoc) ds.push(tron(x, 2));
+  const ds = [], web = ty_le > 1 && ty_le <= tran * 1.0001 ? tron(ty_le, 4) : 0;
+  for (let i = 1; 1 + i * buoc < tran - buoc / 4; i++) ds.push(tron(1 + i * buoc, 2));
   ds.push(tran);
   return [...ds.filter(x => !web || Math.abs(x - web) > (x === tran ? 0.005 : 0.4 * buoc)), ...(web ? [web] : [])].sort((a, b) => a - b);
 }
@@ -72,10 +77,10 @@ export function timMay(kw, may, danh_muc) {
 }
 
 /**
- * Số bộ pin: tám mức cách đều từ 0, thêm số bộ ở tab 3, đến mức đủ chứa điện dư ban ngày cho buổi tối ở cỡ PV lớn nhất, thêm 25%.
- * Trả về { ds, can }: can là điện chuyển được từ ngày sang đêm (kWh/ngày, mức mà 90% số ngày không vượt).
+ * Số bộ pin 0, 1, 2, 3... đến số bộ đề xuất: số bộ ở tab 3, hoặc số bộ đủ chứa điện dư ban ngày cho buổi tối ở cỡ PV lớn nhất nếu nhiều hơn.
+ * Trả về { ds, tren, can }: can là điện chuyển được từ ngày sang đêm (kWh/ngày, mức mà 90% số ngày không vượt).
  */
-export function coPin({ sl, kwh, dod, tai, nang, kwp, max }) {
+export function coPin({ sl, kwh, dod, tai, nang, kwp, max, toi_da }) {
   const dung = kwh * dod / 100, k = kwp > 0 ? max / kwp : 0, ngay = [];
   if (tai?.length === 8760 && nang?.length === 8760 && k > 0) {
     for (let d = 0; d < 365; d++) {
@@ -86,9 +91,8 @@ export function coPin({ sl, kwh, dod, tai, nang, kwp, max }) {
     ngay.sort((a, b) => a - b);
   }
   const can = ngay.length ? ngay[328] : 0, s = Math.max(1, Math.round(sl || 1));
-  const tren = Math.max(3, 2 * s, dung > 0 ? Math.ceil(1.25 * can / dung - 1e-9) : 0);
-  const ds = [s, tren, ...[4, 2, 6, 1, 3, 5, 7].map(i => tren * i / 8)].map(x => Math.max(1, Math.round(x)));
-  return { ds: chon(ds, 0.1, 9), can };
+  const tren = Math.max(s, dung > 0 ? Math.ceil(can / dung - 1e-9) : 0);
+  return { ds: [0, ...thua(Array.from({ length: tren }, (_, i) => i + 1), toi_da, x => x, x => x === s)], tren, can };
 }
 
 /** Cỡ PV nhỏ nhất trong dải có điện dư vượt trần (mặc định 50% sản lượng), theo tải và điện mặt trời từng giờ; không có thì null. */
@@ -113,6 +117,6 @@ export function docCo(chu, { nguyen = false } = {}) {
   }
   const ds = [...new Set(ra)].sort((a, b) => a - b);
   if (!ds.length || ds[ds.length - 1] <= 0) return 'Cần ít nhất một cỡ lớn hơn 0.';
-  if (ds.length > 40) return 'Tối đa 40 cỡ cho mỗi thành phần.';
+  if (ds.length > 100) return 'Tối đa 100 cỡ cho mỗi thành phần.';
   return ds;
 }

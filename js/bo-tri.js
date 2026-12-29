@@ -165,7 +165,7 @@ async function tinh() {
   const chu_giai = k.chuoi.length ? `<div class="chu-giai">${k.chuoi.map(c => `<span><i style="background:${mauChuoi(c.id)}"></i>${esc(c.nhan || '')} · ${c.tam} tấm${c.thua ? ' (chưa có MPPT)' : ''}</span>`).join('')}<span><i style="background:#b9bab3"></i>Chưa đấu</span></div>` : '';
   $('bt-so-do').innerHTML = hinh ? chu_giai + hinh + '<p class="ghi-chu">Mỗi màu là một chuỗi, nhãn PV là đầu vào trên inverter (N1, N2 là số thứ tự inverter khi có nhiều bộ). Đường đen là thứ tự đi dây từ cực + đến cực −. Vùng đỏ là vật cản. Mái vẽ theo hình chiếu từ trên xuống, phía trên là hướng Bắc với mái vẽ trên bản đồ.</p>' : '';
   const dc = k.may.reduce((a, m) => a + m.dc, 0), chuoi = k.chuoi.filter(c => !c.thua);
-  SO_DO = { html: chu_giai + hinh, tom, bang, canh_bao: cb, dien: dc > 0 ? { dc, ac: k.may.reduce((a, m) => a + m.kw, 0), tam: chuoi.reduce((a, c) => a + c.tam, 0), chuoi: chuoi.length, moi_mppt: k.chuoi_moi_mppt } : null };
+  SO_DO = { html: chu_giai + hinh, tom, bang, canh_bao: cb, dien: dc > 0 ? { dc, ac: k.may.reduce((a, m) => a + m.kw, 0), tam: chuoi.reduce((a, c) => a + c.tam, 0), chuoi: chuoi.length, ds_chuoi: chuoi.map(c => c.tam), moi_mppt: k.chuoi_moi_mppt } : null };
   document.dispatchEvent(new Event('so-do-xong'));
 }
 

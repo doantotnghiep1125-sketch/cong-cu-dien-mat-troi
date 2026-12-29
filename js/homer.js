@@ -4,12 +4,11 @@
 import { $, S, KQ, esc, so, gon, tien, the, goi, guiFile, yeuCau, tamPin, canhBao, baoLoi, luu, moTab, TRINH_DUYET, CONG_KHAI, khiCoKetQua, luuVeMay, soNguyen, doi as doiTinh } from './chung.js';
 import { TAI } from './tai-homer.js';
 import { BAO_GIA, dsInv, invDangChon } from './bao-gia.js';
-import { timMay } from './homer-co.js';
 import { dungHetMai } from './mai.js';
-import { daiCo, khaiBao, mayCo, mayThat, lay, kt, giaLuoi, veTep, taoTep, tenTep, xuatDuoc, khoiTao as khoiTaoTep } from './homer-file.js';
+import { daiCo, khaiBao, mayCuaCo, mayThat, lay, kt, giaLuoi, veTep, taoTep, tenTep, xuatDuoc, khoiTao as khoiTaoTep } from './homer-file.js';
 
 export let BC = null;              // số liệu báo cáo tính từ kết quả HOMER
-const MAC_DINH = { gio: null, toi_uu: null, chon: 0, von_nguon: 'bao_gia', von_tay: 0, ty_gia: 25400, suy_giam: 0.5, tang_gia: 0, co2: 0.681, kwp_tay: null, xuat_luc: 0, nam_tai: null, da_doc: {}, inv_truoc: null, max_truoc: 0 };
+const MAC_DINH = { gio: null, toi_uu: null, chon: 0, von_nguon: 'bao_gia', von_tay: 0, ty_gia: 25400, suy_giam: 0.5, tang_gia: 0, co2: 0.681, kwp_tay: null, xuat_luc: 0, nam_tai: null, da_doc: {}, inv_truoc: null, max_truoc: 0, chuoi_truoc: null, pin_truoc: 0 };
 const H = () => (S.homer = { ...MAC_DINH, ...(S.homer || {}) });
 const TEN_TAI = 'phu_tai_8760.csv';                   // tên hiện trong HOMER; tải nằm sẵn trong file .homer
 const CO_THU_MUC = 'showDirectoryPicker' in window;
@@ -61,7 +60,7 @@ function bangNhap() {
       ['Góc nghiêng, azimuth trong file .homer', `${gon(D.nghieng)}°, ${D.huong == null ? 'mặc định' : gon(D.huong) + '°'}${D.mai.length > 1 ? ' (trung bình các mặt mái theo kWp)' : ''}`],
       ['Chi phí PV (chưa gồm inverter)', chiPhi('pv', 'kW')],
       ['Derating factor', `${gon(D.derating)}% (đã gồm tổn thất nhiệt: tắt Consider temperature effects)`],
-      [D.theo_ty ? 'Inverter (khai trong thành phần PV)' : 'Bộ đổi điện (Converter)', null],
+      [D.theo_ty ? 'Inverter (khai trong thành phần PV)' : D.b ? 'Biến tần hybrid (Converter)' : 'Biến tần (Converter)', null],
       ['Công suất inverter đang chọn', D.kw ? `${gon(D.kw)} kW (${inv.map(x => `${x.sl} × ${x.v.ten}`).join('; ')})` : 'Chưa chọn ở tab 3'],
       D.theo_ty ? ['Các tỷ số DC/AC HOMER thử', daiCo(D.co_ty)] : ['Search Space Converter (kW)', daiCo(D.co_inv)],
       ['Tỷ số DC/AC trên web', so(D.tk.ty_le, 2)],
@@ -173,6 +172,8 @@ function lamDung(x) {
   if (gan(pv, x.pv_kw)) x.pv_kw = pv;
   const t = ty && D.theo_ty ? gn(D.co_ty, ty) : null;
   if (t && Math.abs(t / ty - 1) < 0.012) x.bo_doi_dien = Math.round(x.pv_kw / t * 100) / 100;
+  const c = x.bo_doi_dien && !D.theo_ty ? gn(D.co_inv, x.bo_doi_dien) : null;
+  if (c && gan(c, x.bo_doi_dien)) x.bo_doi_dien = c;
 }
 /** Bảng Optimization Results: thay kết quả cũ, giữ số liệu của các báo cáo đã nhận nếu là cùng một hệ. */
 function nhanBang(kq) {
@@ -247,12 +248,12 @@ function thietBi(x) {
   return v ? `<small class="thiet-bi">Thiết bị gần nhất: ${so(m.sl)} × ${esc(v.ten)}, ${gon(m.kw)} kW, DC/AC ${so(x.pv_kw / m.kw, 2)}</small>` : '';
 }
 
-/** Các dòng đáng xem: phương án tốt nhất ở từng mức PV (DC/AC không vượt mức ở tab 5) và các phương án được đánh dấu. Xếp theo công suất PV. */
+/** Các dòng đáng xem: phương án tốt nhất ở từng mức PV (DC lớn hơn AC, DC/AC không vượt mức ở tab 5) và các phương án được đánh dấu. Xếp theo công suất PV. */
 function hangHien(t) {
   const ds = t.ds, xep = ds.map((x, i) => [x, i]).sort((a, b) => (a[0].npc ?? 1e99) - (b[0].npc ?? 1e99));
   if (ds.length <= 12) return xep;
   const muc = new Map();
-  for (const [x, i] of xep) { const k = x.pv_kw || 0; if (k && !muc.has(k) && !x.vuot) muc.set(k, i); }
+  for (const [x, i] of xep) { const k = x.pv_kw || 0; if (k && !muc.has(k) && !x.vuot && !x.nguoc) muc.set(k, i); }
   const giu = new Set([t.goc, t.tot, t.chon, t.nhanh, t.nhieu, H().chon, ds.findIndex(laWeb), ...muc.values()]);
   return xep.filter(([, i]) => giu.has(i)).sort((a, b) => (a[0].pv_kw || 0) - (b[0].pv_kw || 0));
 }
@@ -264,16 +265,17 @@ function veSoSanh() {
   if (t.tot_homer === undefined) { $('hm-so-sanh').innerHTML = canhBao(['Bảng kết quả này được đọc bằng bản cũ của trang. Hãy thả lại file Optimization Results để xem phần so sánh.']); return; }
   const ds = t.ds, g = ds[t.goc], tot = ds[t.tot], chon = ds[t.chon], nam = gon(kt('vd')), i_web = ds.findIndex(laWeb), web = ds[i_web];
   const xep = ds.map((x, i) => [x, i]).sort((a, b) => (a[0].npc ?? 1e99) - (b[0].npc ?? 1e99));
-  const nhan = i => [[t.tot, 'NPC thấp nhất', 'da_gui'], [t.nhanh, 'Hoàn vốn nhanh nhất', 'dang_lam'], [t.nhieu, 'Giảm chi phí mỗi năm nhiều nhất', 'dang_lam'], [i_web, 'Đang thiết kế trên web', 'moi'], [ds[i].vuot ? i : -1, `DC/AC vượt ${gon(t.tran)}`, 'moi']]
+  const nhan = i => [[t.tot, 'NPC thấp nhất', 'da_gui'], [t.nhanh, 'Hoàn vốn nhanh nhất', 'dang_lam'], [t.nhieu, 'Giảm chi phí mỗi năm nhiều nhất', 'dang_lam'], [i_web, 'Đang thiết kế trên web', 'moi'], [ds[i].vuot ? i : -1, `DC/AC vượt ${gon(t.tran)}`, 'moi'], [ds[i].nguoc ? i : -1, 'DC không lớn hơn AC', 'moi']]
     .filter(([k]) => k === i).map(([, chu, lop]) => ` <span class="nhan-tt ${lop}">${chu}</span>`).join('');
-  const dong = ([x, i]) => `<tr${i === h.chon ? ' class="giam"' : ''}><td><b>${tenPA(x)}</b>${thietBi(x)}${nhan(i)}${i === h.chon ? '<div style="margin-top:6px"><em>Đang dùng</em></div>' : x.pv_kw ? `<div style="margin-top:6px"><button class="nut nho-nut" data-pa="${i}">Dùng</button></div>` : ''}</td><td class="so">${x.dc_ac ? so(x.dc_ac, 2) : ''}</td><td class="so">${tienHm(x.von)}</td><td class="so">${tienHm(x.van_hanh)}</td><td class="so">${tienHm(x.npc)}</td><td class="so">${x.coe != null ? (laVnd() ? so(x.coe) : gon(x.coe)) : ''}</td>`
+  const dong = ([x, i]) => `<tr${i === h.chon ? ' class="giam"' : ''}><td><b>${tenPA(x)}</b>${thietBi(x)}${nhan(i)}${i === h.chon ? '<div style="margin-top:6px"><em>Đang dùng</em></div>' : x.pv_kw && !x.nguoc ? `<div style="margin-top:6px"><button class="nut nho-nut" data-pa="${i}">Dùng</button></div>` : ''}</td><td class="so">${x.dc_ac ? so(x.dc_ac, 2) : ''}</td><td class="so">${tienHm(x.von)}</td><td class="so">${tienHm(x.van_hanh)}</td><td class="so">${tienHm(x.npc)}</td><td class="so">${x.coe != null ? (laVnd() ? so(x.coe) : gon(x.coe)) : ''}</td>`
     + `<td class="so">${i === t.goc ? 'Mốc so sánh' : tienHm(x.tk_nam)}</td><td class="so">${tienHm(x.tk_doi)}</td><td class="so">${x.hoan_von != null ? so(x.hoan_von, 1) + ' năm' : ''}</td></tr>`;
   const dau = '<tr><th>Phương án</th><th class="so">DC/AC</th><th class="so">Vốn đầu tư</th><th class="so">Chi phí mỗi năm</th><th class="so">NPC</th><th class="so">COE (mỗi kWh)</th>' + `<th class="so">Giảm chi phí mỗi năm</th><th class="so">Tiết kiệm trong ${nam} năm</th><th class="so">Hoàn vốn ước tính</th></tr>`;
   const ngan = ds.length <= 12, tren = hangHien(t), cat = 300, so_pv = new Set(ds.filter(x => x.pv_kw).map(x => x.pv_kw)).size;
   const cau = [];
   if (tot && !tot.pv_kw && chon?.pv_kw) cau.push(['vang', `HOMER cho thấy ${tenPA(tot).toLowerCase()} có NPC thấp nhất (${tienHm(tot.npc)}). Phương án có PV tốt nhất là ${tenPA(chon)}, NPC ${tienHm(chon.npc)}, đắt hơn ${tienHm(chon.npc - tot.npc)} trong ${nam} năm. Hãy xem lại đơn giá ở tab 3, giá điện và lãi suất trước khi tư vấn cho khách.`]);
   else if (tot?.pv_kw) cau.push(['la', `Đề xuất theo HOMER: ${tenPA(tot)}${tot.dc_ac ? `, DC/AC ${so(tot.dc_ac, 2)}` : ''}. NPC thấp nhất, ${tienHm(tot.npc)}${tot.tk_doi != null ? `, tiết kiệm ${tienHm(tot.tk_doi)} trong ${nam} năm so với chỉ dùng điện lưới` : ''}${tot.hoan_von != null ? `, hoàn vốn sau khoảng ${so(tot.hoan_von, 1)} năm` : ''}.`]);
-  if (t.tot_homer !== t.tot && ds[t.tot_homer]) cau.push(['vang', `Dòng đầu bảng HOMER là ${tenPA(ds[t.tot_homer])}, NPC ${tienHm(ds[t.tot_homer].npc)}, nhưng DC/AC ${so(ds[t.tot_homer].dc_ac, 2)} vượt mức ${gon(t.tran)} ở tab 5 nên không được đề xuất. HOMER không biết giới hạn này. Nếu nhà sản xuất inverter cho phép tỷ số cao hơn, hãy sửa mức ở tab 5 rồi thả lại file.`]);
+  if (t.tot_homer !== t.tot && ds[t.tot_homer]) cau.push(['vang', `Dòng đầu bảng HOMER là ${tenPA(ds[t.tot_homer])}, NPC ${tienHm(ds[t.tot_homer].npc)}, nhưng DC/AC ${so(ds[t.tot_homer].dc_ac, 2)} ${ds[t.tot_homer].nguoc ? 'không lớn hơn 1' : `vượt mức ${gon(t.tran)} ở tab 5`} nên không được đề xuất. HOMER không biết giới hạn này.${ds[t.tot_homer].nguoc ? '' : ' Nếu nhà sản xuất inverter cho phép tỷ số cao hơn, hãy sửa mức ở tab 5 rồi thả lại file.'}`]);
+  if (so_pv && chon && (chon.vuot || chon.nguoc)) cau.push(['vang', `Không có phương án nào có DC lớn hơn AC và DC/AC không quá ${gon(t.tran)}. Hãy đổi biến tần ở tab 3, xuất lại file rồi chạy HOMER.`]);
   if (web && i_web !== t.chon && web.npc != null && chon?.npc != null) cau.push(['vang', `Hệ đang thiết kế trên web có NPC ${tienHm(web.npc)}, cao hơn ${tienHm(web.npc - chon.npc)} so với phương án có PV tốt nhất.`]);
   const hm = ds[h.chon]?.homer;
   if (hm?.hoan_von != null) cau.push(['xanh', `Theo báo cáo HOMER, ${tenPA(ds[h.chon])} có Simple Payback ${so(hm.hoan_von, 2)} năm${hm.hoan_von_ck != null ? `, Discounted Payback ${so(hm.hoan_von_ck, 2)} năm` : ''}${hm.irr != null ? `, IRR ${so(hm.irr, 1)}%` : ''}.`]);
@@ -342,13 +344,14 @@ function pinHomer() {
 function apDung(ca_inv = false) {
   const t = tamHomer(), n = pinHomer(), kw = phuongAn()?.bo_doi_dien, cu = invDangChon();
   const doi_tam = t && S.so_tam !== t, doi_pin = t && n && (S.bess_sl !== n || !S.bess_tay);
-  const may = ca_inv && t && kw && !gan(cu.reduce((a, x) => a + x.v.kw * x.sl, 0), kw) ? (H().toi_uu.theo_ty ? mayThat(D, phuongAn().pv_kw, kw) : timMay(kw, cu.map(x => mayCo(x.v)), dsInv().map(mayCo))) : null;
-  if (doi_tam || may) H().inv_truoc ||= { inv: structuredClone(S.inv), tay: S.inv_tay };      // để lấy lại khi bỏ kết quả HOMER
-  if (doi_tam && D && !(H().max_truoc > 0)) H().max_truoc = D.max;      // giữ mức PV lớn nhất cho lần xuất sau
+  const may = ca_inv && t && kw && !gan(cu.reduce((a, x) => a + x.v.kw * x.sl, 0), kw) ? (!D ? [] : H().toi_uu.theo_ty ? [mayThat(D, phuongAn().pv_kw, kw)].filter(Boolean) : mayCuaCo(D, kw) || []) : [];
+  if (doi_tam || may.length) H().inv_truoc ||= { inv: structuredClone(S.inv), tay: S.inv_tay };      // để lấy lại khi bỏ kết quả HOMER
+  if (doi_tam && D && !(H().max_truoc > 0)) { H().max_truoc = D.max; H().chuoi_truoc = D.tk.ds; }      // giữ mức PV và số bộ pin lớn nhất cho lần xuất sau
+  if (doi_pin && !(H().pin_truoc > 0)) H().pin_truoc = S.bess_sl;
   if (doi_tam) { S.so_tam = t; if (!kw) S.inv_tay = false; else S.inv_tay = true; }      // giữ inverter theo HOMER, không để tab 3 tự chọn lại
-  if (may) { S.inv = [{ ma: may.ma, sl: may.sl }]; S.inv_tay = true; }
+  if (may.length) { S.inv = may.map(m => ({ ma: m.ma, sl: m.sl })); S.inv_tay = true; }
   if (doi_pin) { S.bess_sl = n; S.bess_tay = true; }      // không để tab 2 tự tính lại số bộ
-  if (doi_tam || doi_pin || may) doiTinh();
+  if (doi_tam || doi_pin || may.length) doiTinh();
 }
 
 // ---------- Khởi tạo ----------
@@ -371,7 +374,7 @@ export function khoiTao() {
   $('hm-tang-gia').addEventListener('change', doi('tang_gia'));
   $('hm-co2').addEventListener('change', doi('co2'));
   $('hm-xem').onclick = () => moTab('baocao');
-  $('hm-bo').onclick = () => { const cu = H().inv_truoc; if (pinHomer()) S.bess_tay = false; if (cu) { S.inv = cu.inv; S.inv_tay = cu.tay; } Object.assign(H(), { gio: null, toi_uu: null, chon: 0, da_doc: {}, inv_truoc: null, max_truoc: 0 }); S.so_tam = null; doiTinh(); trangThai(''); veDaNhan(); tinhBaoCao(); };
+  $('hm-bo').onclick = () => { const cu = H().inv_truoc; if (pinHomer()) S.bess_tay = false; if (cu) { S.inv = cu.inv; S.inv_tay = cu.tay; } Object.assign(H(), { gio: null, toi_uu: null, chon: 0, da_doc: {}, inv_truoc: null, max_truoc: 0, chuoi_truoc: null, pin_truoc: 0 }); S.so_tam = null; doiTinh(); trangThai(''); veDaNhan(); tinhBaoCao(); };
   document.addEventListener('tai-xong', () => { veDieuKien(); if (H().gio || H().toi_uu) tinhBaoCao(); });
   document.addEventListener('so-do-xong', veDieuKien);          // tab 5 chia chuỗi xong thì công suất và DC/AC đổi theo
   document.addEventListener('mo-tab', () => { if ($('trang-homer').classList.contains('mo-ra')) veDieuKien(); });

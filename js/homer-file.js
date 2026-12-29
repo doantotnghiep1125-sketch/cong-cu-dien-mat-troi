@@ -1,17 +1,17 @@
 // Tab 6, Dữ liệu HOMER Pro: file dự án .homer từ tải 8760 giờ, mái ở tab 4 và đơn giá ở tab 3.
-// Search Space của PV, Converter, Storage chạy từ 0 đến mức lớn nhất đã thiết kế, mỗi cỡ là thiết bị lắp được thật (homer-co.js).
-import { $, S, KQ, so, gon, esc, tim, gia, tamPin, dungPin, yeuCau, goi, layFile, canhBao, luu, the } from './chung.js';
+// Search Space tính theo số chuỗi pin, số biến tần và số bộ pin lưu trữ (homer-co.js).
+import { $, S, KQ, so, gon, esc, tim, gia, tamPin, dienPin, dungPin, yeuCau, goi, layFile, canhBao, luu, the } from './chung.js';
 import { BAO_GIA, invDangChon, dsInv, thieuGia } from './bao-gia.js';
-import { kwpNguyen, coPv, coInv, coPin, coTyLe, docCo, mayGan, timMay, vuotTranBan } from './homer-co.js';
+import { xepChuoi, chiaDeu, coChuoi, coMay, coPin, coTyLe, docCo, mayGan, thua, timMay, vuotTranBan } from './homer-co.js';
 import { SO_DO, dienInv } from './bo-tri.js';
 import { TAI, canhBaoTai } from './tai-homer.js';
 
 const THANG = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const OM_PV = 1, OM_INV = 1, OM_PIN = 2;                // % vốn đầu tư mỗi năm
 const TUOI_PV = 25, TUOI_INV = 12, TUOI_PIN = 10;      // năm
-const MUC_PV = { luoi: 30, hybrid: 15 };                  // số mức PV để HOMER thử; hybrid ít hơn vì còn nhân với số mức pin lưu trữ
 const DONG_HOMER = 2000;                                   // bảng Overall của HOMER chỉ giữ chừng này dòng, mỗi hệ hai dòng (LF, CC)
-const BUOC_TY = { luoi: 0.05, hybrid: 0.1 };              // bước của tỷ số DC/AC
+const MUC = { pv: 60, may: 20, may_hybrid: 8, pin: 10 };   // số mức nhiều nhất của mỗi thành phần; vượt thì lấy cách đều
+const BUOC_TY = 0.05;                                      // bước của tỷ số DC/AC
 const KT = { lai: 8, lp: 4, vd: 25 };
 export let LUOI = null;                                 // giá điện ghi vào Grid, máy chủ tính theo biểu giá tab 2
 
@@ -35,17 +35,26 @@ export function huongMai(mai) {
 
 /** Inverter ở dạng homer-co.js cần: dau là số chuỗi một máy đấu được. */
 export const mayCo = v => { const d = dienInv(v), k = SO_DO?.dien?.moi_mppt; return { ma: v.ma, hang: hang(v.ten), kw: v.kw, dau: d.mppt * Math.max(1, k ? Math.min(d.day, k) : d.day) }; };
-/** Hệ đã tính trên web: web là công suất PV đang thiết kế (tab 5, chưa chia chuỗi thì lấy số sơ bộ ở tab 2), P là mức PV lớn nhất đưa vào HOMER.
+/** Số tấm mỗi chuỗi khi tab 5 chưa chia chuỗi: số tấm chọn ở tab 5, hoặc chuỗi dài nhất theo điện áp biến tần. */
+function tamMotChuoi() {
+  const v = invDangChon()[0]?.v, p = dienPin();
+  if (S.bt_L > 0) return S.bt_L;
+  if (!v) return 16;
+  const d = dienInv(v);
+  return Math.max(1, Math.floor(Math.min(d.vdc / p.voc, d.mppt_den / p.vmp) / 1.06));      // 1,06: điện áp tăng khi trời lạnh
+}
+/** Hệ đã tính trên web: web là công suất PV đang thiết kế (tab 5, chưa chia chuỗi thì lấy số sơ bộ ở tab 2), P là mức PV lớn nhất đưa vào HOMER, ds là số tấm từng chuỗi của mức đó.
  *  Khi đang dùng một phương án của HOMER, hệ trên web có thể nhỏ đi; mức lớn nhất vẫn giữ như lúc trước đó để xuất lại không bị hẹp dải. */
 function heThietKe(mai_max, kwp, kw) {
-  const d = SO_DO?.dien, wp = tamPin().w, h = S.homer || {}, tay = h.kwp_tay > 0 ? h.kwp_tay : 0, truoc = h.toi_uu && h.max_truoc > 0 ? h.max_truoc : 0;
-  const goc = d ? d.dc : Math.min(kwp, mai_max || kwp), web = kwpNguyen(goc, wp), P = kwpNguyen(tay || Math.max(truoc, goc), wp);
-  return { P, web, ty_le: kw > 0 ? goc / kw : 0, nguon: tay ? 'tay' : P > web ? 'truoc' : d ? 'chuoi' : 'so_bo', chuoi: d ? Math.ceil(d.chuoi * P / d.dc - 1e-6) : 0 };
+  const d = SO_DO?.dien, wp = tamPin().w, h = S.homer || {}, tay = h.kwp_tay > 0 ? h.kwp_tay : 0;
+  const tong = L => L.reduce((a, x) => a + x, 0), tam = x => Math.max(1, Math.floor(x * 1000 / wp + 1e-6));
+  const nay = d ? xepChuoi(d.ds_chuoi) : chiaDeu(tam(Math.min(kwp, mai_max || kwp)), tamMotChuoi()), web_tam = tong(nay);
+  const truoc = !h.toi_uu ? [] : h.chuoi_truoc?.length ? h.chuoi_truoc : h.max_truoc > 0 ? chiaDeu(tam(h.max_truoc), nay[0]) : [];
+  const ds = tay ? chiaDeu(tam(tay), nay[0]) : tong(truoc) > web_tam ? truoc : nay, muc = coChuoi(ds, wp), web = +(web_tam * wp / 1000).toFixed(3);
+  return { P: muc[muc.length - 1].kwp, web, ds, muc, ty_le: kw > 0 ? web / kw : 0, nguon: tay ? 'tay' : ds === truoc ? 'truoc' : d ? 'chuoi' : 'so_bo', chuoi: ds.length };
 }
-/** Dải PV người dùng gõ: làm tròn về số tấm nguyên, luôn có 0 và mức lớn nhất. */
-function pvTay(ds, max, wp) {
-  return [...new Set([0, ...ds.filter(x => x > 0 && x < max).map(x => kwpNguyen(Math.max(1, Math.round(x * 1000 / wp)) * wp / 1000, wp)), max])].sort((a, b) => a - b);
-}
+/** Cỡ người dùng gõ: đưa về mức gần nhất lắp được thật, luôn có 0 và các mức trong them. */
+const veMuc = (go, muc, them = []) => [...new Set([0, ...go.filter(x => x > 0).map(x => muc.reduce((a, m) => Math.abs(m - x) < Math.abs(a - x) ? m : a)), ...them])].sort((a, b) => a - b);
 /** Số đề xuất cho từng ô của HOMER, tính từ bảng báo giá tab 3 và hệ đã thiết kế ở tab 4, 5. */
 export function khaiBao(mai) {
   const kwp = KQ.r?.kwp, inv = invDangChon(), kw = inv.reduce((a, x) => a + x.v.kw * x.sl, 0);
@@ -60,20 +69,32 @@ export function khaiBao(mai) {
   const hs = soThap(inv.map(x => x.v.thong_so || '').join('\n'), /hiệu suất[^\n%]*?(9\d(?:[.,]\d+)?)\s*%/i) || (hyb ? 97.5 : 98);
   const vua = k => Array.isArray(S.hm?.[k]) && S.hm[k].some(v => v > 0) ? S.hm[k] : null;
   const mai_max = mai.reduce((a, m) => a + (m.kwp_max ?? m.kwp ?? 0), 0);              // sức chứa của mái
-  const tk = heThietKe(mai_max, kwp, kw), max = tk.P, dx_pv = coPv(max, p.w, S.he === 'hybrid' && S.hm?.ghep === 'rieng' ? 8 : MUC_PV[S.he] || 15), co_pv = vua('co_pv') ? pvTay(S.hm.co_pv, max, p.w) : dx_pv, tran = S.bt_dcac || 1.3;
-  const may = inv.map(x => mayCo(x.v)), danh_muc = dsInv().map(mayCo), dx_inv = kw ? coInv({ pv: co_pv, kw, ty_le: tk.ty_le, tran, may, danh_muc, chuoi: tk.chuoi }) : [0];
-  const theo_ty = S.hm?.ghep !== 'rieng', dx_ty = kw ? coTyLe(tk.ty_le, tran, BUOC_TY[S.he] || 0.1) : [];      // theo_ty: inverter khai theo tỷ số DC/AC
+  const tk = heThietKe(mai_max, kwp, kw), max = tk.P, tran = S.bt_dcac || 1.3;
+  const may = inv.map(x => mayCo(x.v)), danh_muc = dsInv().map(mayCo);
+  const theo_ty = !hyb && S.hm?.ghep === 'ty_le', dx_ty = kw ? coTyLe(tk.ty_le, tran, BUOC_TY) : [];      // theo_ty: inverter khai theo tỷ số DC/AC, chỉ hệ hòa lưới
+  // biến tần: 1, 2, 3... máy. Đang dùng phương án HOMER thì đếm theo các máy đã chọn trước đó, để dải không hẹp lại
+  const cu = S.homer?.toi_uu && S.homer.inv_truoc?.inv?.map(x => ({ ...x, v: tim('inverter', x.ma) })).filter(x => x.v) || [], goc = cu.length && inv.every(x => cu.some(c => c.ma === x.ma)) ? cu : inv;
+  let bo = coMay(goc.map(x => ({ ma: x.v.ma, kw: x.v.kw, sl: x.sl })), max);
+  const nguoc = kw > 0 && !bo.length;                                                  // một máy đã không nhỏ hơn dàn pin: giữ hệ trên web và báo lại
+  if (nguoc) bo = [{ so: 1, kw: +kw.toFixed(2), may: inv.map(x => ({ ma: x.v.ma, sl: x.sl })) }];
+  const dx_inv = kw ? [0, ...thua(bo, hyb ? MUC.may_hybrid : MUC.may, x => x.so, x => Math.abs(x.kw - kw) < 0.01).map(x => x.kw)] : [0], co_inv = kw && vua('co_inv') ? veMuc(S.hm.co_inv, bo.map(x => x.kw)) : dx_inv;
+  const cp = b ? coPin({ sl: Math.max(S.bess_sl, S.homer?.toi_uu && S.homer.pin_truoc || 0), kwh: b.kwh, dod: b.dod || 90, tai: TAI?.tai, nang: TAI?.can_bang?.nang, kwp: TAI?.kwp, max, toi_da: MUC.pin }) : null, co_pin = b && (vua('co_pin') || cp.ds);
+  // PV: 1, 2, 3... chuỗi, từ mức lớn hơn một biến tần; số mức vừa đủ để HOMER còn giữ mọi trường hợp trong bảng kết quả
+  const nho = kw && !theo_ty && !nguoc ? bo[0].kw : 0, du = tk.muc.filter(x => x.kwp > nho), n_may = theo_ty ? dx_ty.length : duong(co_inv) || 1, n_pin = duong(co_pin);
+  const cho = Math.floor((DONG_HOMER / 2 - 1 - n_may * n_pin) / (n_may * (1 + n_pin)));
+  const toi_da = Math.min(MUC.pv, Math.max(6, cho)), vua_may = theo_ty || du.length <= toi_da ? du : du.filter(x => x.kwp === max || co_inv.some(k => k > 0 && hopTy(x.kwp, k, tran)));
+  const giu = vua_may.length >= 6 ? vua_may : du;                                      // nhiều chuỗi quá: bỏ trước các mức không số máy nào vừa, còn nhiều mới lấy cách đều
+  const dx_pv = [0, ...thua(giu, toi_da, x => x.chuoi, x => x.kwp === tk.web).map(x => x.kwp)], co_pv = vua('co_pv') ? veMuc(S.hm.co_pv, tk.muc.map(x => x.kwp), [max]) : dx_pv;
   const r = {
-    theo_ty, dx_ty, co_ty: kw && vua('co_ty') || dx_ty, dx_pv, t, kwp, kw, inv, b, hs, max, web: tk.web, mai_max, tk, tran, may, danh_muc, mai, ...huongMai(mai), co_pv, dx_inv, co_inv: kw && vua('co_inv') || dx_inv, derating: Math.min(100, S.pr / hs * 100),
+    theo_ty, dx_ty, co_ty: kw && vua('co_ty') || dx_ty, dx_pv, t, kwp, kw, inv, b, hs, max, web: tk.web, mai_max, tk, tran, may, danh_muc, mai, ...huongMai(mai), co_pv, dx_inv, co_inv, bo, nguoc, tu_chuoi: du[0].chuoi, bo_muc: giu !== du, cach_muc: giu.length > toi_da, derating: Math.min(100, S.pr / hs * 100),
     pv_von: pvVon, pv_thay: (t.pin + t.tc) / kwp, pv_om: pvVon * OM_PV / 100, pv_tuoi: TUOI_PV,
     inv_von: invVon, inv_thay: invVon, inv_om: invVon * OM_INV / 100, inv_tuoi: TUOI_INV,
   };
   if (b) {
     const ts = b.thong_so || '', von = gia(b.ma, b.gia) || 0, dod = b.dod || 90;
-    const cp = coPin({ sl: S.bess_sl, kwh: b.kwh, dod, tai: TAI?.tai, nang: TAI?.can_bang?.nang, kwp: TAI?.kwp, max });
     const ck = soTrong(ts, /([\d.,]+)\s*chu kỳ/i) || 6000, bh = soThap(ts, /bảo hành[^\d\n]*(\d+)\s*năm/i);
     Object.assign(r, {
-      dx_pin: cp.ds, co_pin: vua('co_pin') || cp.ds, pin_can: cp.can,
+      dx_pin: cp.ds, co_pin, pin_can: cp.can, pin_tren: cp.tren,
       pin_von: von, pin_thay: von, pin_om: von * OM_PIN / 100, pin_tuoi: bh && bh <= 20 ? bh : TUOI_PIN,
       pin_v: soThap(ts, /điện áp danh định[^\d\n]*([\d.,]+)\s*V/i) || 51.2, pin_ck: ck, pin_dod: dod, pin_tl: ck * b.kwh * dod / 100,
     });
@@ -84,10 +105,13 @@ export function khaiBao(mai) {
 export const lay = (D, k) => S.hm?.[k] ?? D[k];
 export const kt = k => S.hm?.[k] ?? KT[k];
 export const daiCo = ds => ds.map(x => Number(x).toLocaleString('vi-VN', { maximumFractionDigits: 3 })).join('; ');
-const duong = ds => (ds || []).filter(x => x > 0).length;
+function duong(ds) { return (ds || []).filter(x => x > 0).length; }
 /** Số hệ HOMER phải mô phỏng: chỉ điện lưới, và mọi cách ghép PV, Converter, Storage. */
-export const soToHop = D => D.theo_ty ? 1 + duong(D.co_pv) * D.co_ty.length * (1 + duong(D.co_pin)) + duong(D.co_pin)
-  : 1 + (duong(D.co_pv) + (D.b ? 1 : 0)) * duong(D.co_inv) * (1 + duong(D.co_pin)) - (D.b ? duong(D.co_inv) : 0);
+export const soToHop = D => D.theo_ty ? 1 + duong(D.co_pv) * D.co_ty.length
+  : 1 + duong(D.co_inv) * (duong(D.co_pv) * (1 + duong(D.co_pin)) + duong(D.co_pin));
+/** Biến tần trong dải có DC/AC trên 1 và không quá mức ở tab 5 với dàn pin P kWp. */
+const hopTy = (P, k, tran) => P > k && P / k <= tran * 1.005;
+const mayHop = (D, P) => D.co_inv.filter(k => k > 0 && hopTy(P, k, D.tran));
 /** Inverter thật cho dàn pin P kWp khi HOMER tính inverter kw (kW): { ma, sl, kw } hoặc null. */
 export const mayThat = (D, P, kw) => D && P > 0 && kw > 0 ? mayGan({ P, kw, tran: D.tran, may: D.may, danh_muc: D.danh_muc, chuoi: Math.ceil(D.tk.chuoi * P / D.max - 1e-6) }) : null;
 
@@ -97,26 +121,42 @@ function bangCo(D) {
   const dong = (k, ten, dv, y) => `<tr><td><b>${ten}</b><small>${dv}</small></td><td><textarea class="hm-co" rows="2" data-k="${k}" aria-label="Search Space ${ten}"${LOI_CO[k] ? ' aria-invalid="true"' : ''}>${esc(LOI_CO[k]?.chu ?? daiCo(D[k]))}</textarea>`
     + `${LOI_CO[k] ? `<p class="co-sai">${esc(LOI_CO[k].loi)}</p>` : ''}<p class="ghi-chu">${y}${Array.isArray(S.hm?.[k]) ? ` <button type="button" class="nut nho-nut" data-goc="${k}">Dùng lại dải đề xuất</button>` : ''}</p></td></tr>`;
   return '<tr><th>Thành phần</th><th>Các cỡ HOMER sẽ thử</th></tr>'
-    + dong('co_pv', 'PV', 'kW', `${duong(D.co_pv)} mức từ 0 đến ${gon(P)} kWp (${so(P * 1000 / p.w)} tấm). Mỗi mức = số tấm nguyên × ${gon(p.w)} Wp của ${esc(p.ten)}.`)
-    + (D.kw && D.theo_ty ? dong('co_ty', 'Inverter', 'tỷ số DC/AC', `HOMER lấy công suất PV chia cho từng tỷ số để ra công suất inverter, nên không có trường hợp nào vượt ${gon(D.tran)} đặt ở tab 5. ${D.dx_ty.some(x => Math.abs(x / D.tk.ty_le - 1) < 1e-3) ? `Tỷ số ${so(D.tk.ty_le, 2)} là của hệ trên web. ` : ''}Trang đổi mỗi trường hợp ra số máy inverter thật gần nhất.`) : '')
-    + (D.kw && !D.theo_ty ? dong('co_inv', 'Converter (inverter)', 'kW AC', `Mỗi cỡ là số máy nguyên của inverter có thật, chọn để mức PV nào cũng có cỡ đạt DC/AC gần ${so(D.tk.ty_le, 2)} như trên web và không vượt ${gon(D.tran)}.`) : '')
-    + (D.b ? dong('co_pin', 'Storage (pin lưu trữ)', 'số bộ', `Mỗi bộ ${esc(D.b.ten)}, dùng được ${gon(D.b.kwh * D.pin_dod / 100)} kWh. ${D.pin_can > 0 ? `Với ${gon(P)} kWp, 90% số ngày chuyển không quá ${so(D.pin_can)} kWh từ ngày sang tối; dải mở rộng hơn mức này ít nhất 25%.` : 'Tải và điện mặt trời đang chọn hầu như không có điện dư để sạc, nên dải chỉ quanh số bộ ở tab 3.'}`) : '');
+    + dong('co_pv', 'PV', 'kW', `Mỗi mức là một số chuỗi pin nguyên, đến ${so(D.tk.chuoi)} chuỗi = ${gon(P)} kWp (${so(P * 1000 / p.w)} tấm ${gon(p.w)} Wp, mỗi chuỗi ${moTaChuoi(D.tk.ds)}).${D.tu_chuoi > 1 ? ` Bắt đầu từ ${so(D.tu_chuoi)} chuỗi, vì ít hơn thì DC không lớn hơn một biến tần ${gon(D.bo[0].kw)} kW.` : ''}${D.bo_muc ? ` Có nhiều chuỗi nên đã bỏ các số chuỗi mà không số máy nào cho DC/AC trên 1 và không quá ${gon(D.tran)}.` : ''}${D.cach_muc ? ' Các mức lấy cách đều nhau để HOMER giữ được mọi trường hợp trong bảng kết quả.' : ''}`)
+    + (D.kw && D.theo_ty ? dong('co_ty', 'Inverter', 'tỷ số DC/AC', `HOMER lấy công suất PV chia cho từng tỷ số để ra công suất inverter. Mọi tỷ số đều lớn hơn 1 và không vượt ${gon(D.tran)} đặt ở tab 5. ${D.dx_ty.some(x => Math.abs(x / D.tk.ty_le - 1) < 1e-3) ? `Tỷ số ${so(D.tk.ty_le, 2)} là của hệ trên web. ` : ''}Trang đổi mỗi trường hợp ra số máy inverter thật gần nhất.`) : '')
+    + (D.kw && !D.theo_ty ? dong('co_inv', D.b ? 'Converter (biến tần hybrid)' : 'Converter (biến tần)', 'kW AC', `${moTaMay(D)}${D.b ? ' Khai là Converter hai chiều đặt giữa bus DC và AC, nên HOMER cho sạc và xả pin lưu trữ qua biến tần này.' : ''}`) : '')
+    + (D.b ? dong('co_pin', 'Storage (pin lưu trữ)', 'số bộ', `Từ 0 (không pin) đến ${so(D.pin_tren)} bộ, mỗi bộ ${esc(D.b.ten)}, dùng được ${gon(D.b.kwh * D.pin_dod / 100)} kWh. ${D.pin_tren > S.bess_sl ? `Tab 3 đang chọn ${so(S.bess_sl)} bộ; ${so(D.pin_tren)} bộ là mức chứa đủ ${so(D.pin_can)} kWh điện dư ban ngày để dùng buổi tối khi lắp ${gon(P)} kWp.` : `${so(D.pin_tren)} bộ là số đề xuất ở tab 3.`}${D.dx_pin.length - 1 < D.pin_tren ? ' Có nhiều bộ nên lấy các mức cách đều nhau.' : ''}`) : '');
 }
-/** Mỗi cỡ trong Search Space là bao nhiêu tấm, máy, bộ. */
+/** "18 tấm", hoặc "18 đến 19 tấm" khi các chuỗi không bằng nhau. */
+function moTaChuoi(ds) { const a = Math.min(...ds), z = Math.max(...ds); return a === z ? `${a} tấm` : `${a} đến ${z} tấm`; }
+const tenInv = ma => dsInv().find(v => v.ma === ma)?.ten || ma;
+/** Các biến tần của một cỡ Converter: đúng các máy đã đếm, không có thì tìm trong danh mục. */
+export function mayCuaCo(D, kw) {
+  const b = D.bo.find(x => Math.abs(x.kw / kw - 1) < 0.005);
+  if (b) return b.may;
+  const m = timMay(kw, D.may, D.danh_muc);
+  return m ? [m] : null;
+}
+const tenMay = L => L ? L.map(m => `${so(m.sl)} × ${esc(tenInv(m.ma))}`).join(' + ') : 'Không khớp biến tần nào trong danh mục';
+function moTaMay(D) {
+  const z = D.bo[D.bo.length - 1], mot = D.bo[0].may;
+  if (D.nguoc) return `Biến tần đang chọn ${gon(D.kw)} kW không nhỏ hơn dàn pin ${gon(D.max)} kWp, nên chỉ có cỡ này và DC không lớn hơn AC. Hãy chọn biến tần nhỏ hơn ở tab 3.`;
+  return `${D.bo.length > 1 ? `1 đến ${so(D.bo.length)} máy` : '1 máy'}, bắt đầu từ ${tenMay(mot)} (${gon(D.bo[0].kw)} kW). Dừng ở ${gon(z.kw)} kW để công suất DC lớn nhất vẫn lớn hơn AC.${D.dx_inv.length - 1 < D.bo.length ? ' Có nhiều máy nên lấy các mức cách đều nhau.' : ''}`;
+}
+/** Mỗi cỡ trong Search Space là bao nhiêu chuỗi, máy, bộ. */
 function bangThietBi(D) {
-  const w = tamPin().w, ten = ma => dsInv().find(v => v.ma === ma)?.ten || ma;
+  const w = tamPin().w, chuoi = x => D.tk.muc.find(m => m.kwp === x);
   const cot = (tieu_de, dau, ds) => `<div class="cuon"><table class="bang"><tr><th colspan="${dau.length}">${tieu_de}</th></tr><tr>${dau.map((x, i) => `<th${i ? '' : ' class="so"'}>${x}</th>`).join('')}</tr>${ds.map(r => `<tr>${r.map((x, i) => `<td${i ? '' : ' class="so"'}>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
-  const lon = L => L.filter(x => x > 0), thap = Math.min(1, D.tran);
+  const lon = L => L.filter(x => x > 0), pv = x => [gon(x), so(chuoi(x)?.chuoi), `${so(x * 1000 / w)} tấm × ${gon(w)} Wp`];
   const pin = D.b ? cot('Storage', ['Số bộ', 'Dung lượng'], lon(D.co_pin).map(x => [so(x), `${so(x * D.b.kwh)} kWh, dùng được ${so(x * D.b.kwh * D.pin_dod / 100)} kWh`])) : '';
   if (D.theo_ty && D.kw) {
     const q = [...D.co_ty].sort((a, b) => Math.abs(a - D.tk.ty_le) - Math.abs(b - D.tk.ty_le))[0], a = D.co_ty[0], z = D.co_ty[D.co_ty.length - 1];
-    return cot('PV và inverter', ['kWp', 'Số tấm', 'Inverter HOMER thử (kW)', `Inverter thật gần nhất khi DC/AC ${so(q, 2)}`], lon(D.co_pv).map(x => {
+    return cot('PV và inverter', ['kWp', 'Số chuỗi', 'Số tấm', 'Inverter HOMER thử (kW)', `Inverter thật gần nhất khi DC/AC ${so(q, 2)}`], lon(D.co_pv).map(x => {
       const m = mayThat(D, x, x / q);
-      return [gon(x), `${so(x * 1000 / w)} tấm × ${gon(w)} Wp`, `${gon(x / z)} đến ${gon(x / a)}`, m ? `${so(m.sl)} × ${esc(ten(m.ma))} = ${gon(m.kw)} kW (DC/AC ${so(x / m.kw, 2)})` : 'Danh mục không có máy phù hợp'];
+      return [...pv(x), `${gon(x / z)} đến ${gon(x / a)}`, m ? `${tenMay([m])} = ${gon(m.kw)} kW (DC/AC ${so(x / m.kw, 2)})` : 'Danh mục không có máy phù hợp'];
     })) + pin;
   }
-  return cot('PV', ['kWp', 'Số tấm'], lon(D.co_pv).map(x => [gon(x), `${so(x * 1000 / w)} tấm × ${gon(w)} Wp`]))
-    + (D.kw ? cot('Converter', ['kW', 'Thiết bị', `Hợp với PV (DC/AC ${gon(thap)} đến ${gon(D.tran)})`], lon(D.co_inv).map(x => { const m = timMay(x, D.may, D.danh_muc); return [gon(x), m ? `${so(m.sl)} × ${esc(ten(m.ma))}` : 'Không khớp inverter nào trong danh mục', `${so(x * thap)} đến ${so(x * D.tran)} kWp`]; })) : '')
+  return cot('PV', ['kWp', 'Số chuỗi', 'Số tấm', `Biến tần hợp (DC/AC trên 1, không quá ${gon(D.tran)})`], lon(D.co_pv).map(x => [...pv(x), mayHop(D, x).map(k => `${gon(k)} kW (${so(x / k, 2)})`).join(', ') || 'Không có số máy nào vừa']))
+    + (D.kw ? cot('Converter', ['kW', 'Thiết bị'], lon(D.co_inv).map(x => [gon(x), tenMay(mayCuaCo(D, x))])) : '')
     + pin;
 }
 
@@ -134,13 +174,13 @@ function canCu(D) {
     `<b>PV, vốn đầu tư</b> = (tấm pin ${so(t.pin)} đ + khung, dây, tủ điện, phụ kiện ${so(t.bos)} đ + thi công ${so(t.tc)} đ) ÷ ${so(D.kwp, 2)} kWp của báo giá tab 3, không gồm inverter và pin lưu trữ (hai thứ này khai riêng). HOMER nhân đơn giá này với công suất PV ở Search Space.`,
     `<b>PV, chi phí thay thế</b> = (tấm pin + công lắp đặt) ÷ kWp; khung, dây, tủ điện dùng lại. Tuổi thọ ${TUOI_PV} năm theo bảo hành hiệu suất 25 đến 30 năm của tấm pin, nên trong vòng đời dự án 25 năm thường không phải thay.`,
     `<b>PV, O&amp;M</b> = ${OM_PV}% vốn đầu tư PV mỗi năm, cho vệ sinh tấm pin, kiểm tra đấu nối và tủ điện.`,
-    `<b>${D.theo_ty ? 'Inverter' : 'Converter'}</b>: vốn đầu tư = giá inverter ÷ ${gon(D.kw)} kW.${D.theo_ty ? ` Trong file, số này nằm ở thẻ ${D.b ? 'MPPT' : 'Inverter'} của thành phần PV; bảng chi phí của HOMER ghi là PV Dedicated Converter.` : ''} Thay thế bằng 100% giá thiết bị hiện tại (giá inverter có xu hướng giảm nên đây là mức an toàn). Tuổi thọ ${TUOI_INV} năm: bảo hành thường 5 đến 10 năm, tuổi thọ thực tế khoảng 10 đến 15 năm. O&amp;M ${OM_INV}% vốn mỗi năm. Hiệu suất ${gon(D.hs)}% (đọc từ thông số inverter nếu danh mục có ghi, không thì là giá trị thường gặp). Mọi cỡ dùng chung đơn giá mỗi kW của inverter đang chọn, nên cỡ thuộc model khác thì chi phí chỉ gần đúng.`,
+    `<b>${D.theo_ty ? 'Inverter' : 'Converter'}</b>: vốn đầu tư = giá inverter ÷ ${gon(D.kw)} kW.${D.theo_ty ? ` Trong file, số này nằm ở thẻ Inverter của thành phần PV; bảng chi phí của HOMER ghi là PV Dedicated Converter.` : ''} Thay thế bằng 100% giá thiết bị hiện tại (giá inverter có xu hướng giảm nên đây là mức an toàn). Tuổi thọ ${TUOI_INV} năm: bảo hành thường 5 đến 10 năm, tuổi thọ thực tế khoảng 10 đến 15 năm. O&amp;M ${OM_INV}% vốn mỗi năm. Hiệu suất ${gon(D.hs)}% (đọc từ thông số inverter nếu danh mục có ghi, không thì là giá trị thường gặp). Mọi cỡ dùng chung đơn giá mỗi kW này.`,
   ];
   if (D.b) ds.push(`<b>Storage</b>: vốn đầu tư = giá một bộ ${esc(D.b.ten)}. Thay thế bằng 100% giá hiện tại. Tuổi thọ ${gon(D.pin_tuoi)} năm theo bảo hành, đồng thời giới hạn theo thông lượng ${so(D.pin_tl)} kWh = ${so(D.pin_ck)} chu kỳ × ${gon(D.b.kwh)} kWh × độ xả sâu ${gon(D.pin_dod)}%; HOMER lấy mốc nào đến trước. O&amp;M ${OM_PIN}% vốn mỗi năm, cho kiểm tra BMS, nhiệt độ và cân bằng cell. Điện áp ${gon(D.pin_v)} V, SOC tối thiểu ${gon(100 - D.pin_dod)}%, hiệu suất sạc xả 90%.`);
-  ds.push(`<b>Search Space</b>: PV chạy từ 0 đến công suất lớn nhất đã thiết kế trên web, inverter${D.b ? ' và Storage' : ''} chạy theo. HOMER mô phỏng mọi tổ hợp rồi xếp hạng theo NPC. HOMER có thể nhắc "PV search space may be insufficient" khi phương án tốt nhất là mức PV lớn nhất: đó là giới hạn của mái và thiết kế, không phải lỗi. Nguồn: hướng dẫn HOMER Pro của UL Solutions (<a href="https://support.ul-renewables.com/homer-manuals-pro/search_space.html" target="_blank" rel="noopener">Search Space</a>, <a href="https://support.ul-renewables.com/homer-manuals-pro/optimization.html" target="_blank" rel="noopener">Optimization</a>).`);
+  ds.push(`<b>Search Space</b>: PV tính theo số chuỗi pin ở tab 5, biến tần theo số máy${D.b ? ', pin lưu trữ theo số bộ' : ''}; số 0 là không lắp. HOMER mô phỏng mọi tổ hợp rồi xếp hạng theo NPC. HOMER có thể nhắc "PV search space may be insufficient" khi phương án tốt nhất là mức PV lớn nhất: đó là giới hạn của mái và thiết kế, không phải lỗi. Nguồn: hướng dẫn HOMER Pro của UL Solutions (<a href="https://support.ul-renewables.com/homer-manuals-pro/search_space.html" target="_blank" rel="noopener">Search Space</a>, <a href="https://support.ul-renewables.com/homer-manuals-pro/optimization.html" target="_blank" rel="noopener">Optimization</a>).`);
   ds.push(`<b>Tỷ số DC/AC</b> = công suất PV ÷ công suất inverter. Trên web, ${D.tk.nguon === 'so_bo' ? 'số sơ bộ ở tab 2 và 3' : 'sau khi chia chuỗi ở tab 5'} là ${so(D.tk.ty_le, 2)}, mức tối đa đặt ở tab 5 là ${gon(D.tran)}. ` + (D.theo_ty
-    ? `File khai inverter gắn với PV bằng danh sách tỷ số (HOMER: "Enter a list of DC-to-AC ratios"), vì để Converter riêng thì HOMER ghép mọi mức PV với mọi cỡ và thường chọn inverter quá nhỏ.${D.b ? ' Hệ hybrid vẫn có một Converter giá 0 chỉ để đổi điện từ pin sang AC, vì giá inverter đã tính theo tỷ số. HOMER không giới hạn công suất xả của pin theo inverter ở mức PV đó, nên phương án PV nhỏ đi cùng pin lớn chỉ gần đúng; phương án PV lớn không bị ảnh hưởng.' : ' Vì vậy sơ đồ HOMER nối PV vào bus AC và không có Converter.'} Nguồn: <a href="https://support.ul-renewables.com/homer-manuals-pro/photovoltaic_panels_pv.html" target="_blank" rel="noopener">Photovoltaic Panels</a>.`
-    : `Mỗi mức PV có ít nhất một cỡ Converter đạt tỷ số từ ${gon(Math.min(1, D.tran))} đến ${gon(D.tran)}, nếu danh mục có máy phù hợp. HOMER ghép mọi mức PV với mọi cỡ Converter và không giới hạn tỷ số này, nên khi nhận kết quả, trang loại các phương án vượt ${gon(D.tran)} khỏi phần đề xuất.`));
+    ? `File khai inverter gắn với PV bằng danh sách tỷ số (HOMER: "Enter a list of DC-to-AC ratios"), nên sơ đồ HOMER nối PV vào bus AC và không có Converter. Cách này chỉ dùng cho hệ hòa lưới: bộ đổi điện gắn với PV không sạc xả được pin lưu trữ. Nguồn: <a href="https://support.ul-renewables.com/homer-manuals-pro/photovoltaic_panels_pv.html" target="_blank" rel="noopener">Photovoltaic Panels</a>.`
+    : `${D.b ? 'Biến tần hybrid khai là Converter hai chiều: sạc pin từ lưới và xả pin ra tải, công suất sạc bằng công suất xả. ' : ''}HOMER ghép mọi mức PV với mọi cỡ biến tần và không có ô nào để đặt giới hạn DC/AC, nên bảng của HOMER vẫn có dòng AC lớn hơn DC hoặc DC/AC quá cao. Khi nhận kết quả, trang chỉ đề xuất phương án có DC lớn hơn AC và DC/AC không quá ${gon(D.tran)}.`));
   ds.push(`<b>Góc nghiêng ${gon(D.nghieng)}°, hướng ${D.huong == null ? 'mặc định của HOMER (về phía xích đạo)' : `${gon(D.huong)}° (HOMER: 0 là Nam, dương về phía Tây)`}</b>${D.mai.length > 1 ? `: trung bình có hướng của ${D.mai.length} mặt mái theo kWp, vì file chỉ khai một khối PV. Muốn chính xác hơn, tách thành nhiều khối PV trong HOMER theo từng mặt mái` : D.mai.length ? ', lấy theo mặt mái ở tab 4' : ', vì chưa có mặt mái nào ở tab 4'}.`);
   ds.push(`<b>Tổn thất PV (Derating factor)</b> = PR ${gon(S.pr)}% ÷ hiệu suất inverter ${gon(D.hs)}% = ${gon(D.derating)}%, và tắt hiệu ứng nhiệt độ trong HOMER, vì PR ở tab 2 đã gồm tổn thất nhiệt và inverter.`);
   ds.push('<b>Kinh tế</b>: lãi suất chiết khấu danh nghĩa và lạm phát là giả định thường dùng, hãy thay theo số liệu bạn trích dẫn được.');
@@ -173,9 +213,10 @@ export function veTep(moi) {
   veThietKe(D);
   if (!$('hm-co-bang').contains(document.activeElement)) $('hm-co-bang').innerHTML = bangCo(D);
   $('hm-co-tb').innerHTML = bangThietBi(D);
-  $('hm-ghep').value = D.theo_ty ? '' : 'rieng';
-  const n = soToHop(D);
-  $('hm-co-ghi').textContent = `HOMER sẽ so sánh khoảng ${so(n)} trường hợp: chỉ dùng điện lưới, ${so(duong(D.co_pv))} mức PV, ${D.theo_ty ? `${so(D.co_ty.length)} tỷ số DC/AC` : `${so(duong(D.co_inv))} cỡ inverter`}${D.b ? `, không pin và ${so(duong(D.co_pin))} mức pin lưu trữ` : ''}.${2 * n > DONG_HOMER ? ' Bảng Overall của HOMER chỉ giữ 2.000 dòng có NPC thấp nhất (mỗi trường hợp hai dòng), nên có thể thiếu dòng chỉ dùng điện lưới để so sánh; hãy bớt cỡ trong ô.' : ''}`;
+  $('hm-ghep-o').hidden = !!D.b;
+  $('hm-ghep').value = D.theo_ty ? 'ty_le' : '';
+  const n = soToHop(D), hop = D.theo_ty ? 0 : D.co_pv.reduce((a, x) => a + (x > 0 ? mayHop(D, x).length : 0), 0);
+  $('hm-co-ghi').textContent = `HOMER sẽ so sánh khoảng ${so(n)} trường hợp: chỉ dùng điện lưới, ${so(duong(D.co_pv))} mức PV, ${D.theo_ty ? `${so(D.co_ty.length)} tỷ số DC/AC` : `${so(duong(D.co_inv))} cỡ inverter`}${D.b ? `, không pin và ${so(duong(D.co_pin))} mức pin lưu trữ` : ''}.${hop ? ` Trong đó ${so(hop)} cách ghép PV với biến tần có DC lớn hơn AC và DC/AC không quá ${gon(D.tran)}; trang chỉ đề xuất trong số này.` : ''}${2 * n > DONG_HOMER ? ' Bảng Overall của HOMER chỉ giữ 2.000 dòng có NPC thấp nhất (mỗi trường hợp hai dòng), nên có thể thiếu dòng chỉ dùng điện lưới để so sánh; hãy bớt cỡ trong ô.' : ''}`;
   if (!$('th-hm-bang').contains(document.activeElement)) $('th-hm-bang').innerHTML = bang(D);
   for (const [id, k] of [['th-hm-lai', 'lai'], ['th-hm-lp', 'lp'], ['th-hm-vd', 'vd']]) if (document.activeElement !== $(id)) $(id).value = kt(k);
   const loi = TAI ? canhBaoTai(TAI) : [];
@@ -184,7 +225,8 @@ export function veTep(moi) {
   if (D.tk.nguon !== 'truoc' && Math.abs(D.kwp / D.max - 1) > 0.03) loi.push(`Báo giá ở tab 3 đang tính cho ${so(D.kwp, 2)} kWp, khác ${gon(D.max)} kWp đưa vào HOMER, nên đơn giá mỗi kW chỉ gần đúng. ${D.tk.nguon === 'tay' ? 'Xóa ô nhập tay để dùng công suất đã thiết kế.' : 'Hãy bấm "Xếp lại mọi mái" ở tab 4 để hai số khớp nhau.'}`);
   if (D.tk.nguon === 'tay' && D.mai.length && D.max > D.mai_max * 1.005) loi.push(`Công suất nhập tay lớn hơn sức chứa của các mái đã vẽ (${gon(D.mai_max)} kWp).`);
   if (D.kw && D.tk.ty_le > D.tran * 1.005) loi.push(`Tỷ số DC/AC trên web là ${so(D.tk.ty_le, 2)}, vượt mức ${gon(D.tran)} ở tab 5. ${D.theo_ty ? `HOMER chỉ thử đến ${gon(D.tran)}, nên` : 'HOMER vẫn nhận cỡ inverter này để so sánh;'} nên tăng inverter ở tab 3 hoặc bớt tấm.`);
-  else if (D.kw && D.tk.ty_le < 0.8) loi.push(`Tỷ số DC/AC trên web chỉ ${so(D.tk.ty_le, 2)}: inverter lớn hơn nhiều so với dàn pin, nên chọn loại nhỏ hơn ở tab 3.`);
+  else if (D.kw && D.tk.ty_le <= 1 && D.tk.nguon !== 'truoc') loi.push(`Trên web, biến tần ${gon(D.kw)} kW không nhỏ hơn dàn pin ${gon(D.web)} kWp (DC/AC ${so(D.tk.ty_le, 2)}). ${D.nguoc && !D.theo_ty ? 'File vì vậy không có trường hợp nào DC lớn hơn AC. ' : ''}Hãy chọn biến tần nhỏ hơn hoặc bớt máy ở tab 3.`);
+  if (D.kw && !D.theo_ty && !D.nguoc && !hop) loi.push(`Không có số máy nào của biến tần đang chọn cho DC/AC trên 1 và không quá ${gon(D.tran)}. Hãy chọn model khác ở tab 3.`);
   const tran = S.gia_ban > 0 ? vuotTranBan({ pv: D.co_pv, tai: TAI?.tai, nang: TAI?.can_bang?.nang, kwp: TAI?.kwp }) : null;
   if (tran) loi.push(`Từ ${gon(tran)} kWp trở lên, điện dư vượt 50% sản lượng là mức tối đa được bán (Nghị định 243/2026). HOMER không khai được giới hạn này nên tính bán hết, làm các mức PV lớn trông lợi hơn thực tế. Muốn so chắc chắn hơn, để giá bán bằng 0 ở tab 2 rồi xuất lại. Báo cáo ở tab 7 chỉ tính tiền bán đến 50%.`);
   const th = thieuGia();

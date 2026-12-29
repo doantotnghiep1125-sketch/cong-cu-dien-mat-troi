@@ -8,11 +8,12 @@ export const invDangChon = () => S.inv.map(x => ({ ...x, v: tim('inverter', x.ma
 export let BAO_GIA = { hang: [], tong: 0 };
 export let VAT_TU = null;          // dây, aptomat, tủ điện đã chọn; dùng lại ở Thuyết minh
 
-/** Một model, ít bộ nhất, nhỏ nhất mà tỷ lệ dàn pin/inverter không vượt 1,3. */
+/** Một model, ít bộ nhất, nhỏ nhất mà tỷ lệ dàn pin/inverter không vượt 1,3 và công suất DC lớn hơn AC; danh mục không có máy như vậy thì chỉ giữ điều kiện đầu. */
 function chonInverter(kwp) {
   const L = dsInv(), can = kwp / 1.3;
   if (!L.length) return [];
   const v = L.find(x => x.kw >= can - 1e-9);
+  if (v && v.kw >= kwp - 1e-9) for (let n = 2; n <= 4; n++) { const x = L.find(x => x.kw * n >= can - 1e-9 && x.kw * n < kwp - 1e-9); if (x) return [{ ma: x.ma, sl: n }]; }
   if (v) return [{ ma: v.ma, sl: 1 }];
   const to = L.at(-1), n = Math.ceil(can / to.kw), vua = L.find(x => x.kw * n >= can) || to;
   return [{ ma: vua.ma, sl: n }];
