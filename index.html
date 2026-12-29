@@ -519,11 +519,11 @@
         <div class="cot2 the-so" id="hm-thiet-ke"></div>
         <div id="hm-het-mai-o" hidden><p class="ghi-chu" id="hm-het-mai-ghi"></p><div class="hang-nut"><button class="nut nho-nut" id="hm-het-mai"></button></div></div>
         <h3>Search Space</h3>
-        <p class="ghi-chu">Các cỡ chạy từ 0 đến mức lớn nhất để HOMER tự chọn. Mỗi mức PV là số tấm nguyên × công suất tấm, mỗi mức pin là số bộ nguyên. Sửa được từng ô: các cỡ cách nhau bằng dấu chấm phẩy; xóa trống để lấy lại dải đề xuất.</p>
-        <label class="hep">Cách khai inverter<select id="hm-ghep"><option value="">Theo tỷ số DC/AC (đề xuất)</option><option value="rieng">Converter riêng: số máy × công suất</option></select></label>
+        <p class="ghi-chu">PV theo số chuỗi pin đã chia ở tab 5, biến tần theo số máy, pin lưu trữ theo số bộ. Số 0 là không lắp. Sửa được từng ô: các cỡ cách nhau bằng dấu chấm phẩy, trang tự đưa về số chuỗi, số máy gần nhất; xóa trống để lấy lại dải đề xuất.</p>
+        <label class="hep" id="hm-ghep-o">Cách khai biến tần (hệ hòa lưới)<select id="hm-ghep"><option value="">Theo số máy: 1, 2, 3... (đề xuất)</option><option value="ty_le">Theo tỷ số DC/AC</option></select></label>
         <div class="cuon"><table class="bang nhap bang-co" id="hm-co-bang"></table></div>
         <p class="ghi-chu" id="hm-co-ghi"></p>
-        <details class="chi-tiet"><summary>Xem mỗi cỡ là bao nhiêu tấm, máy, bộ</summary><div id="hm-co-tb"></div></details>
+        <details class="chi-tiet"><summary>Xem mỗi cỡ là bao nhiêu chuỗi, máy, bộ</summary><div id="hm-co-tb"></div></details>
         <h3>Chi phí và tuổi thọ</h3>
         <p class="ghi-chu">Lấy từ báo giá tab 3. Ô để trống dùng số đề xuất (chữ mờ); nhập số vào ô để thay.</p>
         <div class="cuon"><table class="bang nhap" id="th-hm-bang"></table></div>
