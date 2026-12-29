@@ -6,10 +6,10 @@ từ một file do HOMER Pro 3.13 lưu, đã xóa hết số liệu của dự �
 lưới điện EVN (Grid) và tải 8760 giờ (Electric Load).
 
 Inverter khai được hai kiểu:
-- inv.ty_le là danh sách tỷ số DC/AC: inverter gắn liền với PV (dedicated inverter), công suất = PV ÷ tỷ số, nên mọi hệ HOMER
-  mô phỏng đều có DC/AC trong danh sách. Hệ hòa lưới: PV nằm ở bus AC, không có Converter. Hệ hybrid: PV vẫn ở bus DC cùng pin,
-  tỷ số khai ở thẻ MPPT kèm toàn bộ giá inverter; Converter chỉ có một cỡ đủ lớn, giá bằng 0, để giữ hiệu suất đổi DC sang AC.
-- không có inv.ty_le: Converter riêng với các cỡ trong inv.kich_thuoc, HOMER ghép mọi cỡ với mọi mức PV.
+- Converter với các cỡ trong inv.kich_thuoc, HOMER ghép mọi cỡ với mọi mức PV. Hệ hybrid luôn khai kiểu này: PV và pin ở bus DC,
+  Converter hai chiều là biến tần hybrid, sạc và xả được pin.
+- inv.ty_le là danh sách tỷ số DC/AC, chỉ cho hệ hòa lưới: inverter gắn liền với PV (dedicated inverter), công suất = PV ÷ tỷ số.
+  PV nằm ở bus AC, không có Converter, nên không sạc xả được pin.
 """
 import io
 import math
@@ -116,8 +116,8 @@ def _kich_thuoc(d, mac_dinh):
         v = sorted({round(float(x), 3) for x in v})
     except (TypeError, ValueError):
         raise ValueError("Dải công suất có giá trị không phải là số.")
-    if len(v) > 40:
-        raise ValueError("Mỗi thành phần tối đa 40 cỡ trong Search Space.")
+    if len(v) > 100:
+        raise ValueError("Mỗi thành phần tối đa 100 cỡ trong Search Space.")
     if not v or not all(0 <= x <= 1e6 for x in v) or v[-1] <= 0:
         raise ValueError("Dải công suất không hợp lệ.")
     return v
@@ -247,15 +247,13 @@ def tao(y):
     kd, kp = _do_phut(kinh)
 
     pin = y.get("pin") if y.get("he") == "hybrid" and isinstance(y.get("pin"), dict) else None
-    ty_le, tien = _ty_le(inv), lambda k: _so(so(inv, k, 0, 0, 1e12), 0)
+    ty_le, tien = None if pin else _ty_le(inv), lambda k: _so(so(inv, k, 0, 0, 1e12), 0)
     co_pv, co_inv = _kich_thuoc(pv, kwp), _kich_thuoc(inv, kw)
-    if ty_le:
-        co_inv = [0, math.ceil(co_pv[-1] / ty_le[0])]
     o = {
-        "PV_AC": "true" if ty_le and not pin else "false", "PV_THEO_TY_LE": "true" if ty_le else "false", "PV_INV_BO_QUA": "false" if ty_le else "true",
+        "PV_AC": "true" if ty_le else "false", "PV_THEO_TY_LE": "true" if ty_le else "false", "PV_INV_BO_QUA": "false" if ty_le else "true",
         "PV_TY_LE": "".join(f"\n        <decimal>{_so(x)}</decimal>" for x in ty_le or [1]),
         "PV_INV_VON": tien("von") if ty_le else "0", "PV_INV_THAY": tien("thay") if ty_le else "0", "PV_INV_OM": tien("om") if ty_le else "0",
-        "PV_INV_HS": _so(hs_inv, 2) if ty_le and not pin else "100" if ty_le else "95", "PV_INV_TUOI": _so(so(inv, "tuoi", 12, 1, 100), 2) if ty_le else "15",
+        "PV_INV_HS": _so(hs_inv, 2) if ty_le else "95", "PV_INV_TUOI": _so(so(inv, "tuoi", 12, 1, 100), 2) if ty_le else "15",
         "TIEU_DE": _chu(y.get("tieu_de") or f"PV {_so(kwp, 2)} kWp"), "GHI_CHU": _chu(y.get("ghi_chu"), 4000),
         "PV_VIET_TAT": _chu(pv.get("viet_tat") or "PV", 30), "PV_HANG": _chu(pv.get("hang") or "Generic", 60), "PV_TEN": _chu(pv.get("ten") or "Tam pin"),
         "PV_GHI": _chu(pv.get("ghi"), 600), "PV_NHIET": "false",
@@ -264,9 +262,9 @@ def tao(y):
         "PV_VON": _so(so(pv, "von", 0, 0, 1e12), 0), "PV_THAY": _so(so(pv, "thay", 0, 0, 1e12), 0), "PV_OM": _so(so(pv, "om", 0, 0, 1e12), 0),
         "PV_TUOI": _so(so(pv, "tuoi", 25, 1, 100), 2), "PV_KICH_THUOC": _ds(co_pv),
         "PV_HUONG": _so(so(pv, "huong", 0, -180, 180), 2), "PV_HUONG_MAC_DINH": "true" if pv.get("huong") is None else "false",
-        "INV_VIET_TAT": _chu(inv.get("viet_tat") or "INV", 30), "INV_HANG": _chu(inv.get("hang") or "Generic", 60), "INV_TEN": "Converter (giá inverter đã tính theo tỷ số DC/AC)" if ty_le else _chu(inv.get("ten") or "Inverter"),
-        "INV_GHI": _chu(inv.get("ghi"), 600), "INV_VON": "0" if ty_le else tien("von"), "INV_THAY": "0" if ty_le else tien("thay"),
-        "INV_OM": "0" if ty_le else tien("om"), "INV_TUOI": _so(so(inv, "tuoi", 12, 1, 100), 2), "INV_KICH_THUOC": "".join(f"\n      <decimal>{_so(x)}</decimal>" for x in co_inv),
+        "INV_VIET_TAT": _chu(inv.get("viet_tat") or "INV", 30), "INV_HANG": _chu(inv.get("hang") or "Generic", 60), "INV_TEN": _chu(inv.get("ten") or "Inverter"),
+        "INV_GHI": _chu(inv.get("ghi"), 600), "INV_VON": tien("von"), "INV_THAY": tien("thay"),
+        "INV_OM": tien("om"), "INV_TUOI": _so(so(inv, "tuoi", 12, 1, 100), 2), "INV_KICH_THUOC": "".join(f"\n      <decimal>{_so(x)}</decimal>" for x in co_inv),
         "INV_HS": _so(hs_inv, 2), "INV_HS_NAP": _so(so(inv, "hs_nap", hs_inv, 50, 100), 2), "INV_NAP": _so(so(inv, "nap", 100, 0, 100), 0),
         "TAI_TB": _so(sum(tai) / 365, 5), "TAI_FILE": _chu(y.get("tai_file") or "tai_8760.csv"),
         "TAI_8760": "".join(f"\n          <a:float>{_so(x)}</a:float>" for x in tai), "NAM": str(nam),
@@ -297,7 +295,7 @@ def tao(y):
     else:
         o["BESS"] = "  <Storage />"
     mau = (GOC / "homer-mau.xml").read_text("utf-8")
-    if ty_le and not pin:          # PV ở bus AC đã có inverter riêng: còn Converter thì HOMER bắt xóa mới cho tính
+    if ty_le:                      # PV ở bus AC đã có inverter riêng: còn Converter thì HOMER bắt xóa mới cho tính
         mau, n = re.subn(r"<Converter z:Id.*?</Converter>", '<Converter i:nil="true" />', mau, flags=re.S)
         assert n == 1
     xml = _dien(mau, o)

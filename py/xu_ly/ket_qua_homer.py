@@ -239,8 +239,8 @@ def _doc_toi_uu(dong, i, tran=None):
 def _theo_ty_le(ds, co_converter):
     """File khai inverter theo tỷ số DC/AC: đổi tỷ số ra công suất inverter = PV ÷ tỷ số.
 
-    Bảng có cả Converter (hybrid) thì công suất là số nhỏ hơn trong hai số. Trong file của trang, giá inverter nằm ở PV nên hệ
-    chỉ có pin, không PV, thiếu tiền inverter: bỏ các dòng đó để không so sai.
+    Bảng có cả Converter là file hybrid do bản cũ của trang tạo: công suất là số nhỏ hơn trong hai số. Trong file đó, giá inverter
+    nằm ở PV nên hệ chỉ có pin, không PV, thiếu tiền inverter: bỏ các dòng đó để không so sai.
     """
     giu, bo = [], []
     for h in ds:
@@ -260,9 +260,10 @@ def so_sanh(ds, tran=None, sai=0.005):
     dc_ac: tỷ số công suất PV và Converter. tk_nam: chi phí mỗi năm (Operating cost) giảm được.
     tk_doi: NPC giảm được. hoan_von: vốn tăng thêm chia cho tk_nam (năm).
     sai: sai số cho phép của DC/AC (báo cáo HOMER làm tròn kW nên lớn hơn).
-    vuot: DC/AC lớn hơn tran, mức tối đa đặt trên web; HOMER không biết giới hạn này nên các dòng đó không được đề xuất.
+    vuot: DC/AC lớn hơn tran, mức tối đa đặt trên web; nguoc: công suất DC không lớn hơn AC (chỉ xét khi có tran lớn hơn 1).
+    HOMER không biết hai giới hạn này nên các dòng đó không được đề xuất.
     Trả về chỉ số dòng: goc (chỉ điện lưới), tot (NPC thấp nhất), chon (NPC thấp nhất trong các phương án có PV), nhanh, nhieu;
-    tot_homer là dòng NPC thấp nhất kể cả khi vượt tran.
+    tot_homer là dòng NPC thấp nhất kể cả khi vuot hoặc nguoc.
     """
     co = lambda r, k: r.get(k) is not None
     npc = lambda i: ds[i]["npc"]
@@ -272,6 +273,7 @@ def so_sanh(ds, tran=None, sai=0.005):
     for r in ds:
         r["dc_ac"] = round(r["pv_kw"] / r["bo_doi_dien"], 3) if r.get("pv_kw") and r.get("bo_doi_dien") else None
         r["vuot"] = bool(tran and r["dc_ac"] and r["dc_ac"] > tran * (1 + sai))
+        r["nguoc"] = bool(tran and tran > 1 and r["dc_ac"] and r["dc_ac"] <= 1)
         r["tk_nam"] = r["tk_doi"] = r["hoan_von"] = None
         if goc is None or r is ds[goc]:
             continue
@@ -283,7 +285,8 @@ def so_sanh(ds, tran=None, sai=0.005):
             if co(r, "von") and r["tk_nam"] > 0:
                 r["hoan_von"] = round(max(0.0, r["von"] - (g.get("von") or 0)) / r["tk_nam"], 2)
     pv = [i for i in tat if ds[i].get("pv_kw")]
-    pv = [i for i in pv if not ds[i]["vuot"]] or pv          # mọi dòng đều vượt thì đành lấy trong đó
+    lon = [i for i in pv if not ds[i]["nguoc"]] or pv
+    pv = [i for i in lon if not ds[i]["vuot"]] or lon        # không dòng nào đạt cả hai thì đành lấy dòng có DC lớn hơn AC
     it = lambda k, dau=1, L=pv: min((i for i in L if co(ds[i], k)), key=lambda i: dau * ds[i][k], default=None)
     tot, chon = it("npc", 1, [i for i in tat if not ds[i].get("pv_kw")] + pv), it("npc")
     return {"goc": goc, "tot": tot, "chon": chon if chon is not None else (pv[0] if pv else 0), "tot_homer": it("npc", 1, tat), "tran": tran, "nhanh": it("hoan_von"), "nhieu": it("tk_nam", -1)}
