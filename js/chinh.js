@@ -15,7 +15,7 @@ import * as homer from './homer.js';
 import * as yeuCau from './yeu-cau.js';
 import * as thuyetMinh from './thuyet-minh.js';
 import * as ungDung from './ung-dung.js';
-import { ganBieuTuong } from './bieu-tuong.js';
+import { bieuTuong, ganBieuTuong } from './bieu-tuong.js';
 import { batDauKhoiDong, xongKhoiDong, moBuoc, theoVet, doiSo } from './hieu-ung.js';
 
 ganBieuTuong();
@@ -39,6 +39,7 @@ let datVet = null;
 function dauTrang(nut) {
   const i = TAB.indexOf(nut);
   $('tt-ten').textContent = tenTab(nut);
+  $('tt-bt').innerHTML = bieuTuong(nut.dataset.tab);
   for (const [id, b] of [['tab-truoc', TAB[i - 1]], ['tab-sau', TAB[i + 1]]]) {
     $(id).disabled = !b;
     $(id).title = b ? tenTab(b) : '';
@@ -81,6 +82,14 @@ dauTrang(nutDau);
 datVet = theoVet(document.querySelector('.tabs'));
 const thuGon = g => { document.body.classList.toggle('gon', g); try { localStorage.setItem('moon-thu-gon', g ? '1' : ''); } catch { /* không nhớ được thì thôi */ } };
 thuGon(localStorage.getItem('moon-thu-gon') === '1');
+// Khối đang làm việc: tên khối được tô nổi
+for (const s of ['pointerdown', 'focusin']) $('vung-lam').addEventListener(s, e => {
+  let o = e.target.closest('.the');
+  for (let c = o; (c = c?.parentElement?.closest('.the'));) o = c;
+  if (!o || o.classList.contains('dang-lam')) return;
+  document.querySelector('.the.dang-lam')?.classList.remove('dang-lam');
+  o.classList.add('dang-lam');
+});
 $('thu-gon').onclick = () => thuGon(!document.body.classList.contains('gon'));
 
 try {

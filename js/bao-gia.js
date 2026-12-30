@@ -151,9 +151,10 @@ function vePhuKien() {
 }
 
 function ve(r) {
-  if (r.trong) { $('bg-kwp').textContent = 'Nhập dữ liệu ở tab 1 trước'; $('bg-bang').innerHTML = $('bg-tk-bang').innerHTML = $('bg-tien').innerHTML = ''; $('bg-tong').textContent = ''; BAO_GIA = { hang: [], tong: 0 }; VAT_TU = null; return; }
+  if (r.trong) { $('bg-kwp').textContent = 'Nhập dữ liệu ở tab 1 trước'; $('bg-kwp-ct').textContent = ''; $('bg-bang').innerHTML = $('bg-tk-bang').innerHTML = $('bg-tien').innerHTML = ''; $('bg-tong').textContent = ''; BAO_GIA = { hang: [], tong: 0 }; VAT_TU = null; return; }
   const p = tamPin();
-  $('bg-kwp').textContent = `${so(r.kwp, 2)} kWp (${so(r.tam)} tấm ${gon(p.w)} Wp, ${S.he === 'hybrid' ? 'Hybrid' : 'Hòa lưới'})`;
+  doiSo($('bg-kwp'), `${so(r.kwp, 2)} kWp`);
+  $('bg-kwp-ct').textContent = `${so(r.tam)} tấm ${gon(p.w)} Wp, ${S.he === 'hybrid' ? 'hệ hybrid có pin lưu trữ' : 'hệ hòa lưới'}`;
   const L = dsInv();
   if (!S.inv_tay || !S.inv.length || S.inv.some(x => !L.some(v => v.ma === x.ma))) { S.inv = chonInverter(r.kwp); S.inv_tay = false; }
   if (!$('bg-inv').contains(document.activeElement) || document.activeElement.tagName !== 'INPUT') veInverter(r);
