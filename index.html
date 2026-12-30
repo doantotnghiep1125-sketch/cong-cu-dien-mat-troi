@@ -59,7 +59,7 @@
 </aside>
 
 <main class="noi-dung">
-<div class="dau-tab khong-in chi-nv"><h1 id="tt-ten"></h1><button class="nut" id="tab-truoc" type="button" data-bt="truoc" hidden>Bước trước</button><button class="nut" id="tab-sau" type="button" data-bt="sau" hidden>Bước tiếp theo</button></div>
+<div class="dau-tab khong-in chi-nv"><span id="tt-bt"></span><h1 id="tt-ten"></h1><button class="nut" id="tab-truoc" type="button" data-bt="truoc" hidden>Bước trước</button><button class="nut" id="tab-sau" type="button" data-bt="sau" hidden>Bước tiếp theo</button></div>
 <div class="khung" id="vung-lam">
   <div id="bao-loi" class="hop do khong-in" role="alert" hidden></div>
 
@@ -184,15 +184,14 @@
       </div>
     </div>
 
-    <div class="the">
-      <h2>Loại hệ thống và công suất</h2>
-      <div class="hang-tt"><span>Loại hệ thống</span><div class="chon" data-s="he"><button data-v="luoi">Hòa lưới (không lưu trữ)</button><button data-v="hybrid">Hybrid (có lưu trữ)</button></div></div>
-      <div data-hien="he=luoi">
-        <label class="hang-tt">Đề xuất công suất theo<select data-s="muc_tieu"><option value="tong">Tổng điện dùng cả tháng</option><option value="ngay">Chỉ điện dùng ban ngày (ít điện dư nhất)</option></select></label>
+    <div class="cot2 cs-o">
+      <div class="hop xanh"><p>Công suất đề xuất</p><p class="to" id="cs-de-xuat">0 kWp</p><p class="nho" id="cs-ly-do"></p></div>
+      <div class="hop la"><p id="cs-lap-nhan">Công suất lắp tạm tính (chờ HOMER)</p><p class="to" id="cs-lap">0 kWp</p><p class="nho" id="cs-cong-thuc"></p></div>
+    </div>
+    <div class="chon chon-lon" data-s="he"><button data-v="luoi">Hòa lưới (không lưu trữ)</button><button data-v="hybrid">Hybrid (có lưu trữ)</button></div>
+    <div class="the mo cs-mt" data-hien="he=luoi">
+        <label>Đề xuất công suất theo<select data-s="muc_tieu"><option value="tong">Tổng điện dùng cả tháng</option><option value="ngay">Chỉ điện dùng ban ngày (ít điện dư nhất)</option></select></label>
         <label class="truot" data-hien="muc_tieu=tong">Phần điện cả tháng cần bù<input type="range" min="30" max="120" step="5" data-s="phu" data-dv="%"><output></output></label>
-      </div>
-      <div class="hang-tt"><span>Công suất đề xuất</span><div><b id="cs-de-xuat">0 kWp</b><small id="cs-ly-do"></small></div></div>
-      <div class="hang-tt"><span id="cs-lap-nhan">Công suất lắp tạm tính (chờ HOMER)</span><div><b id="cs-lap">0 kWp</b><small id="cs-cong-thuc"></small></div></div>
     </div>
 
     <div class="the mo">
@@ -365,7 +364,7 @@
     </div>
     <div class="the">
       <h2>Khảo sát công trình</h2>
-      <div id="ks-chua"><button class="nut" id="ks-bat-dau">Bắt đầu khảo sát</button> <span class="ghi-chu" id="ks-ghi" aria-live="polite">Không bắt buộc. Bỏ trống vẫn xuất được kết quả.</span></div>
+      <div id="ks-chua"><button class="nut" id="ks-bat-dau">Bắt đầu khảo sát</button></div>
       <div id="ks-dien" hidden>
         <div class="cot2" id="ks-o"></div>
         <div class="hang-nut"><button class="nut" id="ks-xoa">Xóa thông tin khảo sát</button></div>
@@ -385,7 +384,7 @@
   <section class="trang" id="trang-baogia">
     <div class="the">
       <h2>Hệ thống</h2>
-      <div class="hang-tt"><span>Công suất</span><div><b id="bg-kwp"></b><small>Số tấm và loại hệ thống đổi ở tab 2.</small></div></div>
+      <div class="bang-cs"><div><span>Công suất hệ thống</span><b id="bg-kwp"></b><strong id="bg-kwp-ct"></strong><small>Số tấm và loại hệ thống đổi ở tab 2.</small></div><svg viewBox="-22 -2 240 40" aria-hidden="true"><g transform="skewX(-28)"><rect x="0" y="19" width="25" height="17" style="--i:0"/><rect x="0" y="0" width="25" height="17" style="--i:1"/><rect x="27" y="19" width="25" height="17" style="--i:2"/><rect x="27" y="0" width="25" height="17" style="--i:3"/><rect x="54" y="19" width="25" height="17" style="--i:4"/><rect x="54" y="0" width="25" height="17" style="--i:5"/><rect x="81" y="19" width="25" height="17" style="--i:6"/><rect x="81" y="0" width="25" height="17" style="--i:7"/><rect x="108" y="19" width="25" height="17" style="--i:8"/><rect x="108" y="0" width="25" height="17" style="--i:9"/><rect x="135" y="19" width="25" height="17" style="--i:10"/><rect x="135" y="0" width="25" height="17" style="--i:11"/><rect x="162" y="19" width="25" height="17" style="--i:12"/><rect x="162" y="0" width="25" height="17" style="--i:13"/><rect x="189" y="19" width="25" height="17" style="--i:14"/><rect x="189" y="0" width="25" height="17" style="--i:15"/></g></svg></div>
       <div class="hang-tt"><span>Số pha</span><div class="chon" data-s="pha"><button data-v="1">1 pha</button><button data-v="3">3 pha</button></div></div>
       <div class="hang-tt"><span>Loại mái</span><div class="chon" data-s="mai_loai"><button data-v="ton">Mái tôn</button><button data-v="be_tong">Mái bê tông</button></div></div>
     </div>
@@ -557,7 +556,7 @@
         <details class="chi-tiet"><summary>Căn cứ của số đề xuất</summary><div id="th-hm-can-cu"></div></details>
         <details class="chi-tiet" id="hm-nhap-o"><summary>Xem lại các số ghi trong file</summary><div class="cuon"><table class="bang" id="hm-nhap"></table></div></details>
       </div>
-      <button class="nut chinh thanh-xuat" id="hm-xuat" disabled>Xuất dữ liệu HOMER Pro<small>Tải về file .homer, mở thẳng bằng HOMER Pro</small></button>
+      <button class="nut chinh thanh-xuat" id="hm-xuat" disabled>Xuất dữ liệu HOMER Pro</button>
       <p class="ghi-chu" id="th-hm-ghi" aria-live="polite"></p>
       <p class="ghi-chu">Khi tạo file, trang gửi tọa độ ở tab 3 (chỉ tọa độ) tới NASA POWER để lấy bức xạ và nhiệt độ trung bình tháng, giống nút Download trong HOMER.</p>
       <h3>Chạy trong HOMER Pro</h3>
