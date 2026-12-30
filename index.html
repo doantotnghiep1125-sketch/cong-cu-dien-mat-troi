@@ -9,39 +9,57 @@
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/phan-mem.css" media="screen">
+<meta name="theme-color" content="#08204d">
+<meta name="apple-mobile-web-app-title" content="Moon Energy">
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body class="cong-cu">
+<div id="khoi-dong" class="khong-in" role="status">
+  <svg viewBox="0 0 480 236" aria-hidden="true">
+    <defs><radialGradient id="kd-quang"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs>
+    <path class="kd-quy" d="M40 176A200 146 0 0 1 440 176"/><path id="kd-da" d="M40 176A200 146 0 0 1 440 176"/>
+    <g id="kd-mat" transform="translate(40 176)"><circle r="46" fill="url(#kd-quang)"/><circle r="12" fill="#f6ae2d"/><path d="M0-19v-7M0 19v7M19 0h7M-19 0h-7M13.500-13.500l5-5M-13.500 13.500l-5 5M13.500 13.500l5 5M-13.500-13.500l-5-5" stroke="#f6ae2d" stroke-width="2" stroke-linecap="round"/></g>
+    <path class="kd-dat" d="M16 176H464"/>
+    <g class="kd-tam" transform="translate(148 190) skewX(-28)"><rect x="0" y="19" width="25" height="17"/><rect x="0" y="0" width="25" height="17"/><rect x="27" y="19" width="25" height="17"/><rect x="27" y="0" width="25" height="17"/><rect x="54" y="19" width="25" height="17"/><rect x="54" y="0" width="25" height="17"/><rect x="81" y="19" width="25" height="17"/><rect x="81" y="0" width="25" height="17"/><rect x="108" y="19" width="25" height="17"/><rect x="108" y="0" width="25" height="17"/><rect x="135" y="19" width="25" height="17"/><rect x="135" y="0" width="25" height="17"/><rect x="162" y="19" width="25" height="17"/><rect x="162" y="0" width="25" height="17"/><rect x="189" y="19" width="25" height="17"/><rect x="189" y="0" width="25" height="17"/></g>
+  </svg>
+  <img src="logo-sang.png" width="929" height="200" alt="Moon Energy">
+  <p id="kd-chu">Đang mở công cụ</p><p id="kd-phu"></p>
+</div>
+<script>setTimeout(function () { var o = document.getElementById('kd-phu'); if (o && o.closest('#khoi-dong:not(.tan)')) { o.innerHTML = 'Mạng đang chậm hoặc trình duyệt quá cũ.<br><button class="nut" type="button">Tải lại trang</button>'; o.querySelector('button').onclick = function () { location.reload(); }; } }, 60000);</script>
 <div class="bo-cuc">
 <header class="thanh-tren khong-in">
-  <img class="logo" src="logo-ngang.png" width="929" height="200" alt="Moon Energy">
+  <img class="logo" src="logo-sang.png" width="929" height="200" alt="Moon Energy">
   <div class="du-an chi-nv"><b id="da-ten"></b><span id="da-luu"></span></div>
   <p class="chi-khach">Báo cáo giải pháp điện mặt trời cho công trình của bạn</p>
-  <button class="nut chi-nv" id="yc-khach-moi" type="button">Khách mới</button>
-  <button class="nut chinh chi-nv" id="yc-luu" type="button" title="Ctrl + S">Lưu khách hàng</button>
-  <button class="nut" id="cd-doi" type="button" aria-pressed="false">Xem như khách hàng</button>
+  <button class="nut chi-nv" id="ud-moi" type="button" data-bt="moi" hidden>Cập nhật bản mới</button>
+  <button class="nut chi-nv" id="ud-cai" type="button" data-bt="tai" title="Cài ứng dụng">Cài ứng dụng</button>
+  <button class="nut chi-nv" id="yc-khach-moi" type="button" data-bt="them" title="Khách mới">Khách mới</button>
+  <button class="nut chinh chi-nv" id="yc-luu" type="button" data-bt="luu" title="Ctrl + S">Lưu khách hàng</button>
+  <button class="nut" id="cd-doi" type="button" data-bt="mat" title="Xem như khách hàng" aria-pressed="false">Xem như khách hàng</button>
 </header>
 <aside class="ben khong-in chi-nv">
   <nav class="tabs" role="tablist" aria-label="Các bước">
     <div class="nhom-tab">
       <p class="ten-nhom">Phần nội bộ</p>
       <div class="luoi-tab">
-        <button role="tab" data-tab="dien">1. Phụ tải, hóa đơn</button>
-        <button role="tab" data-tab="congsuat">2. Công suất sơ bộ</button>
-        <button role="tab" data-tab="mai">3. Vị trí, bố trí pin</button>
-        <button role="tab" data-tab="baogia">4. Báo giá</button>
-        <button role="tab" data-tab="botri">5. Chia chuỗi MPPT</button>
-        <button role="tab" data-tab="homer">6. Xử lý HOMER</button>
+        <button role="tab" data-tab="dien" data-bt="dien" title="1. Phụ tải, hóa đơn">1. Phụ tải, hóa đơn</button>
+        <button role="tab" data-tab="congsuat" data-bt="congsuat" title="2. Công suất sơ bộ">2. Công suất sơ bộ</button>
+        <button role="tab" data-tab="mai" data-bt="mai" title="3. Vị trí, bố trí pin">3. Vị trí, bố trí pin</button>
+        <button role="tab" data-tab="baogia" data-bt="baogia" title="4. Báo giá">4. Báo giá</button>
+        <button role="tab" data-tab="botri" data-bt="botri" title="5. Chia chuỗi MPPT">5. Chia chuỗi MPPT</button>
+        <button role="tab" data-tab="homer" data-bt="homer" title="6. Xử lý HOMER">6. Xử lý HOMER</button>
       </div>
     </div>
     <div class="nhom-tab cho-khach">
       <p class="ten-nhom">Phần đưa cho khách hàng</p>
-      <div class="luoi-tab"><button role="tab" data-tab="baocao">7. Báo cáo khách hàng</button></div>
+      <div class="luoi-tab"><button role="tab" data-tab="baocao" data-bt="baocao" title="7. Báo cáo khách hàng">7. Báo cáo khách hàng</button></div>
     </div>
   </nav>
+  <button id="thu-gon" type="button" title="Thu gọn danh sách bước (Ctrl + B)" data-bt="thu">Thu gọn</button>
 </aside>
 
 <main class="noi-dung">
-<div class="dau-tab khong-in chi-nv"><h1 id="tt-ten"></h1><button class="nut" id="tab-truoc" type="button" hidden>Bước trước</button><button class="nut" id="tab-sau" type="button" hidden>Bước tiếp theo</button></div>
+<div class="dau-tab khong-in chi-nv"><h1 id="tt-ten"></h1><button class="nut" id="tab-truoc" type="button" data-bt="truoc" hidden>Bước trước</button><button class="nut" id="tab-sau" type="button" data-bt="sau" hidden>Bước tiếp theo</button></div>
 <div class="khung" id="vung-lam">
   <div id="bao-loi" class="hop do khong-in" role="alert" hidden></div>
 
@@ -234,13 +252,13 @@
       <p class="ghi-chu" id="bd-bao" aria-live="polite"></p>
       <div id="bd-ket-qua" class="ds-doc"></div>
       <div class="tk-cong-cu" id="tk-cong-cu">
-        <button class="nut chinh" id="tk-ve-mai">Vẽ mái</button>
-        <button class="nut" id="tk-do-mai">Tự nhận diện mái</button>
-        <button class="nut" id="tk-ve-vat">Vẽ vật cản</button>
-        <button class="nut" id="tk-do-vat">Gợi ý vật cản</button>
-        <button class="nut" id="tk-xong">Xong</button>
-        <button class="nut" id="tk-lui">Bỏ điểm cuối</button>
-        <button class="nut" id="tk-huy">Hủy hình đang vẽ</button>
+        <button class="nut chinh" id="tk-ve-mai" data-bt="ve">Vẽ mái</button>
+        <button class="nut" id="tk-do-mai" data-bt="nhan">Tự nhận diện mái</button>
+        <button class="nut" id="tk-ve-vat" data-bt="vat">Vẽ vật cản</button>
+        <button class="nut" id="tk-do-vat" data-bt="goi">Gợi ý vật cản</button>
+        <button class="nut" id="tk-xong" data-bt="dau">Xong</button>
+        <button class="nut" id="tk-lui-diem" data-bt="lui">Bỏ điểm cuối</button>
+        <button class="nut" id="tk-huy" data-bt="huy">Hủy hình đang vẽ</button>
         <label class="tk-lop tk-cach">Cách vẽ<select id="tk-cach"><option value="goc">Từng góc (đa giác)</option><option value="cn">Hình chữ nhật (3 lần bấm)</option></select></label>
         <label class="tk-lop">Ảnh nền<select id="tk-lop"><option value="g">Google vệ tinh</option><option value="gy">Google vệ tinh có tên đường</option><option value="esri">Esri vệ tinh (dự phòng)</option></select></label>
       </div>
@@ -636,6 +654,17 @@
   </div>
 </dialog>
 <script src="vendor/leaflet/leaflet.js"></script>
+<dialog id="ud-hop">
+  <form method="dialog"><h2>Cài ứng dụng Moon Energy</h2><button class="dong-hop" aria-label="Đóng">×</button></form>
+  <div class="ud-dau"><img src="bieu-tuong.png" width="256" height="256" alt=""><div>
+    <p>Ứng dụng có biểu tượng riêng trên máy, mở trong cửa sổ riêng và chạy được khi mất mạng.</p>
+    <button class="nut chinh" id="ud-cai-ngay" type="button" hidden>Cài vào máy này</button>
+    <p id="ud-ghi" class="ghi-chu" aria-live="polite"></p></div></div>
+  <label class="ud-link">Link cho người khác cài<input id="ud-link" readonly></label>
+  <button class="nut nho-nut" id="ud-chep" type="button">Sao chép link</button>
+  <details id="ud-cach"><summary>Cách cài trên từng loại máy</summary><div id="ud-cac-cach"></div></details>
+  <details><summary>Việc nào vẫn cần mạng</summary><p class="ghi-chu">Ảnh vệ tinh và tìm địa chỉ ở tab 3, bức xạ NASA khi xuất file HOMER, nhận yêu cầu khách gửi, và lần đầu đọc hóa đơn bằng ảnh. Nhập số liệu, tính công suất, báo giá, chia chuỗi, báo cáo và xuất Excel chạy được khi mất mạng, sau khi ứng dụng đã mở xong một lần có mạng.</p></details>
+</dialog>
 <dialog id="ks-xem"><form method="dialog"><h2 id="ks-xem-ten"></h2><button class="dong-hop" aria-label="Đóng">×</button></form><img id="ks-xem-anh" alt=""></dialog>
 <script type="module" src="js/chinh.js"></script>
 </body>
