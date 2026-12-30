@@ -4,11 +4,16 @@ import { loadPyodide } from 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyod
 const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/';
 
 let san = null;
+const bao = (phan, chu) => self.postMessage({ tien_do: { phan, chu } });
 
 async function batDau() {
+  bao(.12, 'Đang tải bộ tính toán');
   const py = await loadPyodide({ indexURL: PYODIDE });
+  bao(.5, 'Đang nạp thư viện tính toán');
   await py.loadPackage(['numpy', 'micropip']);
+  bao(.72, 'Đang nạp phần đọc và xuất Excel');
   await py.pyimport('micropip').install('openpyxl');
+  bao(.84, 'Đang nạp danh mục thiết bị và biểu giá');
   const goc = new URL('../py/', self.location.href);
   const ds = await (await fetch(new URL('danh-sach.json', goc), { cache: 'no-cache' })).json();
   for (const f of ds.file) {
@@ -19,6 +24,8 @@ async function batDau() {
     py.FS.writeFile(duong, new Uint8Array(await r.arrayBuffer()));
   }
   py.runPython("import sys; sys.path.insert(0, '/app')");
+  bao(.95, 'Đang tính lần đầu');
+  self.postMessage({ thu_vien: performance.getEntriesByType('resource').map(x => x.name).filter(x => x.startsWith('https://')) });      // để sw.js giữ lại, dùng khi mất mạng
   return py.pyimport('xu_ly.trinh_duyet');
 }
 

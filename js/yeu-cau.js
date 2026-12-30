@@ -2,6 +2,7 @@
 // (tiền điện vào ô nhập, hóa đơn qua phần trích xuất hóa đơn, file số đo qua phần dữ liệu đo thô), và lưu, mở lại, xóa khách hàng.
 // Yêu cầu có thể nằm ở nhiều nơi cùng lúc (cột nguon): 'may' là máy chủ chay.py, 'drive' là Google Drive qua Apps Script,
 // 'tai_cho' là trình duyệt này (điền tại chỗ hoặc mở từ file). Khách đã lưu mà không có yêu cầu thì nguon là 'luu'.
+import { bieuTuong } from './bieu-tuong.js';
 import { $, S, DM, KQ, MAC_DINH, esc, so, gon, tien, baoLoi, luu, moTab, tinhNgay, TRINH_DUYET, CONG_KHAI } from './chung.js';
 import * as NOI from './noi-nhan.js';
 import * as KHO from './kho-tam.js';
@@ -198,9 +199,9 @@ async function bamLuu() {
   await luuKhach();
   veDang();
   await taiDs(true);
-  const b = $('yc-luu');
-  b.textContent = 'Đã lưu';
-  setTimeout(() => { b.textContent = 'Lưu khách hàng'; }, 2500);
+  const b = $('yc-luu'), dat = (chu, bt) => { b.querySelector('span').textContent = chu; b.querySelector('.bt').outerHTML = bieuTuong(bt); };
+  dat('Đã lưu', 'dau');
+  setTimeout(dat, 2500, 'Lưu khách hàng', 'luu');
 }
 async function bamXoa(ma) {
   const x = DS.find(x => x.ma === ma), dang = ma === maDang();

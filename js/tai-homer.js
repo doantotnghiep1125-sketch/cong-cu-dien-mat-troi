@@ -19,11 +19,11 @@ export function duong(ds, nhanX, nhan) {
   const x = i => L + i * (W - L - 8) / (n - 1), y = v => H - D - v / max * (H - D - T);
   return (ds.length > 1 ? `<div class="chu-giai">${ds.map((d, i) => `<span><i style="background:${MAU[i]}"></i>${d[0]}</span>`).join('')}</div>` : '')
     + khung(W, H, nhan, truc(W, H, L, D, T, max) + nhanX.map(([i, t]) => `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${t}</text>`).join('')
-      + ds.map((d, i) => `<polyline fill="none" stroke="${MAU[i]}" stroke-width="${n > 100 ? 1.5 : 2}" stroke-linejoin="round" points="${d[1].map((v, j) => `${x(j).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/>`).join(''));
+      + ds.map((d, i) => `<polyline pathLength="1" fill="none" stroke="${MAU[i]}" stroke-width="${n > 100 ? 1.5 : 2}" stroke-linejoin="round" points="${d[1].map((v, j) => `${x(j).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/>`).join(''));
 }
 function cot(d, nhan) {
   const W = 840, H = 200, L = 54, D = 26, T = 10, max = Math.max(...d) * 1.08, b = (W - L - 8) / 12;
-  return khung(W, H, nhan, truc(W, H, L, D, T, max) + d.map((v, i) => { const h = v / max * (H - D - T); return `<rect x="${L + i * b + b * .18}" y="${H - D - h}" width="${b * .64}" height="${h}" rx="3" fill="${MAU[0]}"><title>Tháng ${i + 1}: ${so(v)} kWh</title></rect><text x="${L + (i + .5) * b}" y="${H - 8}" text-anchor="middle">T${i + 1}</text>`; }).join(''));
+  return khung(W, H, nhan, truc(W, H, L, D, T, max) + d.map((v, i) => { const h = v / max * (H - D - T); return `<rect class="cot" x="${L + i * b + b * .18}" y="${H - D - h}" width="${b * .64}" height="${h}" rx="3" fill="${MAU[0]}"><title>Tháng ${i + 1}: ${so(v)} kWh</title></rect><text x="${L + (i + .5) * b}" y="${H - 8}" text-anchor="middle">T${i + 1}</text>`; }).join(''));
 }
 export const bieuDoTai = t => `<h3>Ngày trung bình (kW)</h3>${duong(Object.entries(t.ngay_tb), [0, 3, 6, 9, 12, 15, 18, 21].map(h => [h, h + 'h']), 'Công suất tải trung bình theo giờ')}<h3>Điện năng từng tháng (kWh)</h3>${cot(t.thang, 'Điện năng tiêu thụ từng tháng')}`;
 

@@ -65,13 +65,14 @@ function veMai(m, chuoi) {
   const co = Math.min(0.55, 14 * c + 0.18);
   let o = '', duong = '', nhan = '';
   const theo = new Map();
-  for (const x of m.o) {
+  const hien = m.o.length <= 400;                  // quá nhiều tấm thì không làm chuyển động
+  for (const [i, x] of m.o.entries()) {
     const mau = x.day == null ? '#b3c0d2' : mauChuoi(x.day);
-    o += `<polygon points="${d(x.d)}" fill="${mau}" stroke="#fff" stroke-width="${.9 * c}"><title>${x.day == null ? 'Chưa đấu vào chuỗi' : esc(chuoi[x.day]?.nhan || 'Chuỗi ' + (x.day + 1))}</title></polygon>`;
+    o += `<polygon${hien ? ` class="o-tam" style="--i:${(i / m.o.length).toFixed(2)}"` : ''} points="${d(x.d)}" fill="${mau}" stroke="#fff" stroke-width="${.9 * c}"><title>${x.day == null ? 'Chưa đấu vào chuỗi' : esc(chuoi[x.day]?.nhan || 'Chuỗi ' + (x.day + 1))}</title></polygon>`;
     if (x.day != null) theo.set(x.day, [...(theo.get(x.day) || []), tam(x)]);
   }
   for (const [id, ds] of theo) {
-    duong += `<polyline points="${d(ds)}" fill="none" stroke="#111" stroke-opacity=".55" stroke-width="${1.6 * c}" stroke-linejoin="round"/>`;
+    duong += `<polyline${hien ? ' pathLength="1"' : ''} points="${d(ds)}" fill="none" stroke="#111" stroke-opacity=".55" stroke-width="${1.6 * c}" stroke-linejoin="round"/>`;
     const [a, b] = ds[0], [e, f] = ds.at(-1);
     duong += `<circle cx="${a}" cy="${b}" r="${2.6 * c + .05}" fill="#fff" stroke="#111" stroke-width="${c}"/><text x="${a}" y="${b}" font-size="${co * .7}" text-anchor="middle" dominant-baseline="central" font-weight="700">+</text>`;
     duong += `<circle cx="${e}" cy="${f}" r="${2.6 * c + .05}" fill="#111"/><text x="${e}" y="${f}" font-size="${co * .7}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-weight="700">−</text>`;

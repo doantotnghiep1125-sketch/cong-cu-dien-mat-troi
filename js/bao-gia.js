@@ -1,4 +1,5 @@
 // Tab 4: chọn inverter, pin lưu trữ, vật tư và lập bảng báo giá
+import { doiSo } from './hieu-ung.js';
 import { $, S, DM, KQ, esc, so, gon, tien, ds, tim, gia, tamPin, tamMoiDay, tuyChon, canhBao, taiExcel, doi, luu, khiCoKetQua } from './chung.js';
 import { bangTietKiem, theTien } from './cong-suat.js';
 import { AC, DC, maAC, maDC, maCap, nhanDay, tinhAC, tinhDC, thanhPhanTu, K_NHIET, K_NHOM } from './vat-tu.js';
@@ -178,7 +179,7 @@ function veBang() {
 export const thieuGia = () => { const t = BAO_GIA.hang.filter(h => h.sl > 0 && !h.gia).map(h => h.ten); return t.length ? `Tổng chưa gồm hạng mục chưa có đơn giá: ${t.join(', ')}.` : ''; };
 export const hoanVon = c => { const n = (c.tiet_kiem + c.ban) * 12; return n > 0 ? BAO_GIA.tong / n : null; };
 function veTong(r) {
-  $('bg-tong').textContent = tien(BAO_GIA.tong);
+  doiSo($('bg-tong'), tien(BAO_GIA.tong));
   $('bg-thieu').textContent = thieuGia();
   const hv = hoanVon(r.chinh_thuc);
   $('bg-tien').innerHTML = theTien(r.chinh_thuc) + `<div><span>Hoàn vốn giản đơn</span><b>${hv ? so(hv, 1) + ' năm' : 'Không hoàn vốn'}</b></div>`;

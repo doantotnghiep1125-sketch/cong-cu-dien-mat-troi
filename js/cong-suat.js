@@ -1,4 +1,5 @@
 // Tab 2: biểu giá, công suất, tiền điện tiết kiệm
+import { doiSo } from './hieu-ung.js';
 import { tamHomer } from './homer.js';
 import { $, S, DM, KQ, esc, so, gon, tien, ds, tamPin, tuyChon, the, canhBao, doi, khiCoKetQua } from './chung.js';
 
@@ -42,7 +43,7 @@ function bieuDo(n) {
   let s = '';
   for (let v = 0; v <= max; v += buoc) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e1e8f1"/><text x="${L - 7}" y="${y(v) + 4}" text-anchor="end">${gon(v)}</text>`;
   for (let h = 0; h < 24; h += 3) s += `<text x="${x(h * 2)}" y="${H - 8}" text-anchor="middle">${h}h</text>`;
-  s += MAU.map(([, d, m]) => `<polyline fill="none" stroke="${m}" stroke-width="2" stroke-linejoin="round" points="${d.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/>`).join('');
+  s += MAU.map(([, d, m]) => `<polyline pathLength="1" fill="none" stroke="${m}" stroke-width="2" stroke-linejoin="round" points="${d.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/>`).join('');
   $('cs-bieu-do').innerHTML = `<div class="chu-giai">${MAU.map(m => `<span><i style="background:${m[2]}"></i>${m[0]} (kW)</span>`).join('')}<span id="cs-re"></span></div>
     <svg viewBox="0 0 ${W} ${H}" font-size="12" fill="#53627b" role="img" aria-label="Công suất tải, điện mặt trời và điện mua từ lưới trong ngày">${s}<line id="cs-vach" y1="${T}" y2="${H - D}" stroke="#7c8ca6" visibility="hidden"/></svg>`;
   const svg = $('cs-bieu-do').querySelector('svg');
@@ -64,9 +65,9 @@ function ve(r) {
   for (const id of ['cs-o-ngay', 'cs-so-lieu', 'cs-tien']) $(id).hidden = r.trong;
   if (r.trong) { $('cs-canh-bao').innerHTML = canhBao(['Nhập tiền điện hoặc điện năng ở tab 1 để bắt đầu tính.']); $('cs-bang').innerHTML = ''; return; }
   const c = r.so_bo;
-  $('cs-de-xuat').textContent = so(r.de_xuat, 1) + ' kWp';
+  doiSo($('cs-de-xuat'), so(r.de_xuat, 1) + ' kWp');
   $('cs-ly-do').textContent = S.he === 'hybrid' ? `Đủ cho ban ngày và ${S.bu}% ban đêm` : S.muc_tieu === 'tong' ? `Sản lượng bằng ${gon(S.phu)}% điện dùng cả tháng (${so(r.tong)} kWh)` : `Đủ cho điện dùng ban ngày (${so(r.ngay)} kWh/tháng)`;
-  $('cs-lap').textContent = so(r.kwp, 2) + ' kWp';
+  doiSo($('cs-lap'), so(r.kwp, 2) + ' kWp');
   $('cs-cong-thuc').textContent = `${so(r.tam)} tấm × ${gon(p.w)} Wp = ${so(r.tam * p.w)} Wp`;
   if (document.activeElement !== $('cs-so-tam')) $('cs-so-tam').value = r.tam;
   const hm = tamHomer();

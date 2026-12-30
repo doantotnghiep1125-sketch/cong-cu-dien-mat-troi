@@ -1,5 +1,6 @@
 // Tab 3: tìm vị trí, vẽ mái và bố trí tấm pin trực tiếp trên ảnh vệ tinh Google Maps (thư viện bản đồ Leaflet).
 // Tọa độ đỉnh mái được đổi ra mét quanh góc mái đầu tiên, nên không cần chụp màn hình hay đo tỉ lệ.
+import { lanLuot, giamChuyenDong } from './hieu-ung.js';
 import { $, S, DM, KQ, esc, so, gon, goi, guiFile, luu, doi, dauXep, tamPin, the, tuyChon, khiCoKetQua } from './chung.js';
 import { moAnh } from './mai.js';
 import { MAU_CANH, laCi, bangKiem, chonCanh, chonVat, tcHienTai, tenVat, tomKiem } from './tieu-chuan.js';
@@ -147,25 +148,30 @@ function veLuu() {
   });
 }
 
+let veLuc = 0, dungHien = () => {};
 function veDang() {
   if (!map) return;
+  dungHien();
+  const lan_luot = performance.now() - veLuc > 1200 && !D?.bo_tay && !giamChuyenDong(), cho = [];      // đang kéo góc mái thì vẽ ngay, không đặt lại từng tấm
   lopDang.clearLayers();
   lopTam?.clearLayers();
   if (!D) return;
   const goc = D.ll[0], hinh = v => v.map(r => r.map(p => raLL(goc, p)));
   if (D.dong && D.kq) {
+    veLuc = performance.now();
     D.kq.cam?.forEach(v => L().polygon(hinh(v), { renderer: veO, stroke: false, fillColor: '#ff5252', fillOpacity: 0.13, interactive: false }).addTo(lopDang));
     D.kq.bong?.forEach(v => L().polygon(hinh(v), { renderer: veO, stroke: false, fillColor: '#102027', fillOpacity: 0.45, interactive: false }).addTo(lopDang));
     veLoi(D.kq, goc, lopDang);
     const da_bo = new Set(D.bo);
     D.kq.o.forEach((o, j) => {
-      const bo = da_bo.has(j);
-      L().polygon(o.map(p => raLL(goc, p)), bo
+      const bo = da_bo.has(j), tam = L().polygon(o.map(p => raLL(goc, p)), bo
         ? { renderer: veO, color: '#ffffff', weight: 1, dashArray: '3 3', fillColor: '#ffffff', fillOpacity: 0.12 }
-        : { renderer: veO, ...TAM_PIN })
+        : { renderer: veO, ...TAM_PIN, ...(lan_luot ? { opacity: 0, fillOpacity: 0 } : {}) })
         .on('click', e => { L().DomEvent.stopPropagation(e); if (che) return themDiem(e.latlng); D.bo = bo ? D.bo.filter(x => x !== j) : [...D.bo, j]; D.bo_tay = true; tinh(); })
         .addTo(lopDang);
+      if (lan_luot && !bo) cho.push(tam);
     });
+    if (cho.length) dungHien = lanLuot(cho, t => t._map && t.setStyle({ opacity: 1, fillOpacity: TAM_PIN.fillOpacity }));
     veMang(D.kq, goc, lopDang);
     if (D.kq.nhom) D.kq.nhom.forEach((n, i) => {
       const k = n.khung.map(p => raLL(goc, p));
@@ -313,7 +319,7 @@ function huongDan() {
   $('tk-do-mai').setAttribute('aria-pressed', String(che === 'do'));
   $('tk-ve-vat').disabled = $('tk-do-vat').disabled = !D?.dong;
   $('tk-xong').disabled = !(che === 'mai' && D?.ll.length >= 3) && !(che === 'vat' && D?.vat_dang.length >= 3);
-  $('tk-lui').disabled = !(che === 'mai' && D?.ll.length) && !(che === 'vat' && D?.vat_dang.length);
+  $('tk-lui-diem').disabled = !(che === 'mai' && D?.ll.length) && !(che === 'vat' && D?.vat_dang.length);
   $('tk-huy').disabled = !D && che !== 'do';
   $('tk-ban-do').classList.toggle('dang-ve', !!che);
   if (map) che ? map.doubleClickZoom.disable() : map.doubleClickZoom.enable();
@@ -575,13 +581,13 @@ export function khoiTao() {
   $('tk-tach').onclick = () => { if (D?.dong) tachDoi(); };
   $('tk-ve-vat').onclick = () => { if (D?.dong) { che = che === 'vat' ? null : 'vat'; D.vat_dang = []; veDang(); huongDan(); } };
   $('tk-xong').onclick = khep;
-  $('tk-lui').onclick = () => { if (che === 'mai') D.ll.pop(); else if (che === 'vat') D.vat_dang.pop(); veDang(); huongDan(); };
+  $('tk-lui-diem').onclick = () => { if (che === 'mai') D.ll.pop(); else if (che === 'vat') D.vat_dang.pop(); veDang(); huongDan(); };
   $('tk-huy').onclick = () => { D = null; che = null; veLuu(); veDang(); huongDan(); oMai(); };
   addEventListener('keydown', e => {
     if (!$('trang-mai').classList.contains('mo-ra') || !che || e.target.matches('input, select, textarea')) return;
     if (e.key === 'Escape') $('tk-huy').click();
     else if (e.key === 'Enter') khep();
-    else if (e.key === 'Backspace') { e.preventDefault(); $('tk-lui').click(); }
+    else if (e.key === 'Backspace') { e.preventDefault(); $('tk-lui-diem').click(); }
   });
   // Ô thông số của mái đang thiết kế
   const so_ = (id, k, xoaBo = true) => $(id).addEventListener('input', e => {

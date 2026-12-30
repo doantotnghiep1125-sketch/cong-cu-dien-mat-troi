@@ -12,7 +12,7 @@ function oBao() {
     o = document.createElement('div');
     o.id = 'dang-tai';
     o.setAttribute('role', 'status');
-    o.style.cssText = 'position:fixed;right:12px;bottom:36px;z-index:99;background:#fff;color:#1b1f26;border:1px solid #7d8691;padding:6px 12px;font-size:13px;box-shadow:0 3px 12px #0003;max-width:90vw';
+    o.style.cssText = 'position:fixed;right:16px;bottom:42px;z-index:99;background:#08204d;color:#fff;border-radius:8px;padding:11px 16px;font-size:13.5px;box-shadow:0 10px 30px #06163a55;max-width:min(420px,90vw)';
     document.body.append(o);
   }
   return o;
@@ -26,14 +26,18 @@ function bao(chu) {
 function may() {
   if (!W) {
     W = new Worker(new URL('./py-worker.js', import.meta.url), { type: 'module' });
-    W.onmessage = e => { const c = cho.get(e.data.id); cho.delete(e.data.id); c?.(e.data); };
+    W.onmessage = e => {
+      if (e.data.tien_do) return document.dispatchEvent(new CustomEvent('tien-do-tai', { detail: e.data.tien_do }));
+      if (e.data.thu_vien) return document.dispatchEvent(new CustomEvent('thu-vien-tai', { detail: e.data.thu_vien }));
+      const c = cho.get(e.data.id); cho.delete(e.data.id); c?.(e.data);
+    };
     W.onerror = e => { for (const c of cho.values()) c({ loi: e.message || 'Phần tính toán bị dừng.' }); cho.clear(); W = null; };
   }
   return W;
 }
 function gui(viec) {
   dangCho++;
-  if (!daSan) bao('Đang tải phần tính toán lần đầu (khoảng 15-30 MB, chỉ lần đầu). Vui lòng chờ...');
+  if (!daSan && !document.getElementById('khoi-dong')) bao('Đang tải phần tính toán lần đầu (khoảng 15-30 MB, chỉ lần đầu). Vui lòng chờ...');
   return new Promise(xong => {
     const id = ++so;
     cho.set(id, r => {
