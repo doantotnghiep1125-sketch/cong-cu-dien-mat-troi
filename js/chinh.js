@@ -67,12 +67,18 @@ function moTab(t) {
   scrollTo(0, 0);
 }
 
+// Lần đầu mở phải chờ tải phần tính toán: hiện sẵn tên bước và biểu tượng, chưa cho chuyển bước
+TAB.forEach((b, i) => b.insertAdjacentHTML('afterbegin', phaTrang(i, TAB.length)));
+const nutDau = TAB.find(b => b.dataset.tab === location.hash.slice(1)) || TAB[0];
+nutDau.setAttribute('aria-selected', 'true');
+dauTrang(nutDau);
+$('tab-truoc').hidden = $('tab-sau').hidden = true;
+
 try {
   Object.assign(DM, await layDanhMuc());
   for (const k of ['tam_pin', 'inverter', 'bess']) S.rieng[k] ||= [];
   khiCoKetQua(r => { $('bg-kwp').dataset.kwp = r.kwp || 0; });
   for (const m of [yeuCau, hoaDon, duLieuTho, congSuat, baoGia, datasheet, tieuChuan, mai, banDo, boTri, taiHomer, homer, thuyetMinh]) m.khoiTao();
-  TAB.forEach((b, i) => b.insertAdjacentHTML('afterbegin', phaTrang(i, TAB.length)));
   congSuat.danhSachChon();
   noiONhap();
   document.querySelector('.tabs').addEventListener('click', e => { if (e.target.dataset.tab) moTab(e.target.dataset.tab); });
