@@ -291,7 +291,9 @@ def tinh_mot_mai(m, tam):
     elif bang:
         khe_hang = max(khe, khoang_hang(so(m, "vi_do", 16, -80, 80), (dai if doc else rong) * math.sin(math.radians(nghieng_tam))))
     hang, tu_bo = int(so(m, "hang", 0, 0, 100)), []
-    if m.get("tc"):
+    if m.get("tu_do") and not m.get("tc"):
+        ds, tu_bo = _xep_tu_do(m, kq, (dai, rong), nghieng_tam, 0.0 if bang else nghieng, goc, noc_dai, doc, khe, khe if khe_hang is None else khe_hang, hang, vc, mpp)
+    elif m.get("tc"):
         ds, tu_bo = _xep_tieu_chuan(m, kq, (dai, rong), nghieng_tam, 0.0 if bang else nghieng, goc, noc_dai, doc, khe, khe if khe_hang is None else khe_hang, hang, vc, mpp)
     else:
         _, _, ds = mai_nha.xep_pin(kq, dai, rong, w, nghieng_tam, noc_dai, doc, khe=khe, hang_moi_cum=hang, goc=goc, khe_hang=khe_hang)
@@ -334,6 +336,31 @@ def _xep_tieu_chuan(m, kq, kt, nghieng_tam, nghieng_mai, goc, noc_dai, doc, khe,
     return k["o"], k["bo"]
 
 
+def _xep_tu_do(m, kq, kt, nghieng_tam, nghieng_mai, goc, noc_dai, doc, khe, khe_hang, hang, vc, mpp):
+    """Nhà dân dụng: không áp tiêu chuẩn lắp đặt. Chỉ chừa mép mái (lui_bien) và khe do người dùng nhập, chừa vật cản và bóng của nó,
+    không chia nhóm, không đối chiếu. Vẫn chọn một khối gọn khi chỉ cần m["can"] tấm."""
+    from . import tieu_chuan
+    from .boc_tach import xep_mai
+    p, lui = kq["_mai"], so(m, "lui_bien", 0.3, 0, 20)
+    g = {**dict.fromkeys(tieu_chuan.THAM_SO, 0.0), "mep": lui, "khe": khe, "nhom": 1e6, "loi_mang": 0.6}
+    tt = m.get("vat_tt") if isinstance(m.get("vat_tt"), list) else []
+    cao = [so(t, "cao", 0, 0, 50) if isinstance(t, dict) else 0.0 for t in tt[:len(vc)]] + [0.0] * (len(vc) - len(tt))
+    vat = [(mai_nha._da_giac(v, mpp), "khac", h) for v, h in zip(vc, cao)]
+    huong = None if m.get("huong") in (None, "") else so(m, "huong", 180, -360, 720)
+    if goc is None:
+        goc = mai_nha._goc_canh_dai(p) + (0 if noc_dai else 90)
+    k = xep_mai.xep(p, ["tu_do"] * (len(p.exterior.coords) - 1), g, set(), "dan_dung", vat, *kt, nghieng_tam, nghieng_mai, goc, doc, khe, max(khe, khe_hang), hang,
+                    so(m, "vi_do", 16, -80, 80), so(m, "bac", 0, -360, 360), int(so(m, "can", 0, 0, 1_000_000)), huong if m.get("kieu") != "bang" else None)
+    kq.update(_vung=k["vung"], dung_duoc_m2=k["vung"].area / math.cos(math.radians(nghieng_mai)), _tu_do=k)
+    return k["o"], k["bo"]
+
+
+def _vong(p, mpp):
+    """Các đa giác theo tọa độ của mái đã gửi lên."""
+    vong = lambda r: [[x / mpp, -v / mpp] for x, v in r.coords[:-1]]
+    return [[vong(q.exterior), *map(vong, q.interiors)] for q in getattr(p, "geoms", [p]) if q.geom_type == "Polygon" and q.area > 0.01]
+
+
 def _bao_cao_tieu_chuan(y, kq, ds, bo, w, mpp):
     """Vùng không được đặt tấm, từng nhóm tấm và bảng đối chiếu tiêu chuẩn, theo tọa độ của mái đã gửi lên."""
     from .boc_tach import xep_mai
@@ -356,6 +383,9 @@ def mai(y):
     bac = so(y, "bac", 0, -360, 360)
     w = so(y["tam"], "w", 550, 50, 1500)
     them = _bao_cao_tieu_chuan(y, kq, ds, bo, w, mpp) if "_tc" in kq else {}
+    if "_tu_do" in kq:
+        k = kq["_tu_do"]
+        them = {"tu_do": True, "ghi": k["ghi"], "bong": _vong(k["bong"].intersection(kq["_mai"]), mpp) if k["bong"] is not None else []}
     return {**them, "kwp_toi_da": len(ds) * w / 1000, "mai_m2": kq["mai_m2"], "dung_duoc_m2": kq["dung_duoc_m2"], "tam": n, "kwp": kwp, "tong_o": len(ds), "khe_hang": kq["khe_hang"],
             "huong": [dict(tu_bac=h, homer=mai_nha.homer_azimuth(h)) for h in mai_nha.huong_mai(dinh, bac, y.get("noc", "dai") == "dai")],
             "o": [[[x / mpp, -v / mpp] for x, v in p.exterior.coords[:4]] for p in ds], "bo": sorted(bo)}
@@ -532,7 +562,7 @@ def chia_chuoi(nhom, cac_inv, tam, t_min=10.0, t_max=70.0, co_dinh=0, dc_ac_max=
                         "gh": g, "dung": [], "dc": 0.0})
     canh_bao = []
     if not may:
-        return {"gioi_han": [], "chuoi": [], "may": [], "khong_dau": [x["n"] for x in nhom], "canh_bao": ["Chưa chọn inverter ở tab 3."], "lmin": 0, "lmax": 0, "de_xuat": []}
+        return {"gioi_han": [], "chuoi": [], "may": [], "khong_dau": [x["n"] for x in nhom], "canh_bao": ["Chưa chọn inverter ở tab 4."], "lmin": 0, "lmax": 0, "de_xuat": []}
     lmin, lmax = max(g["lmin"] for g in gh), min(g["lmax"] for g in gh)
     p = min(g["chuoi_moi_mppt"] for g in gh)
     if co_dinh and not lmin <= co_dinh <= lmax:
@@ -591,11 +621,11 @@ def chia_chuoi(nhom, cac_inv, tam, t_min=10.0, t_max=70.0, co_dinh=0, dc_ac_max=
             phan.append(ph)
         khong_dau.append(thua)
         if thua and not co:
-            canh_bao.append(f"{g['ten']}: {thua} tấm chưa đủ một chuỗi (cần {co_dinh or lmin} đến {co_dinh or lmax} tấm). Hãy bỏ các tấm này ở tab 4 hoặc thêm tấm cho đủ.")
+            canh_bao.append(f"{g['ten']}: {thua} tấm chưa đủ một chuỗi (cần {co_dinh or lmin} đến {co_dinh or lmax} tấm). Hãy bỏ các tấm này ở tab 3 hoặc thêm tấm cho đủ.")
         elif thua:
             lo, hi = (co_dinh, co_dinh + (lech_mot and co_dinh < lmax)) if co_dinh else (lmin, lmax)
             them = next((x for x in range(1, max(co) * 2 + 1) if (_so_tam_tung_mppt(ds_n[gi] + x, co, lo, hi) or (0, 1))[1] == 0), None)
-            canh_bao.append(f"{g['ten']}: thừa {thua} tấm khi chia đều. Hãy bỏ {thua} tấm này ở tab 4" + (f", hoặc thêm {them} tấm để đủ chuỗi." if them else
+            canh_bao.append(f"{g['ten']}: thừa {thua} tấm khi chia đều. Hãy bỏ {thua} tấm này ở tab 3" + (f", hoặc thêm {them} tấm để đủ chuỗi." if them else
                             (", hoặc chọn phương án khác trong bảng đề xuất.")))
 
     # 3. Gán vào inverter. Ưu tiên phát lần lượt theo thứ tự trên mái để các chuỗi của một inverter nằm cạnh nhau;
@@ -663,7 +693,7 @@ def chia_chuoi(nhom, cac_inv, tam, t_min=10.0, t_max=70.0, co_dinh=0, dc_ac_max=
     for ten, ds in qua_tai.items():
         thap, cao = vn(min(ds)[0]), vn(max(ds)[0])
         canh_bao.append((f"{len(ds)} inverter {ten}" if len(ds) > 1 else f"Inverter {ds[0][1]} ({ten})") +
-                        f": công suất DC gấp {thap if thap == cao else thap + ' đến ' + cao} lần công suất AC, vượt mức {vn(dc_ac_max)}. Hãy tăng số inverter ở tab 3 hoặc bớt tấm.")
+                        f": công suất DC gấp {thap if thap == cao else thap + ' đến ' + cao} lần công suất AC, vượt mức {vn(dc_ac_max)}. Hãy tăng số inverter ở tab 4 hoặc bớt tấm.")
     for c in chuoi:
         c["voc"], c["vmp"] = c["tam"] * may[0]["gh"]["voc_lanh"], c["tam"] * may[0]["gh"]["vmp"]
         c.setdefault("nhan", f"Chuỗi {c['id'] + 1}")

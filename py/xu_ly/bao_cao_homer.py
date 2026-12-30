@@ -451,7 +451,7 @@ def _khach(khoi):
             goc = {}                                                    # hệ gốc có thiết bị, không phải chỉ dùng điện lưới
     _mua_ban(he, _thang(khoi, so))
     return _ket(he, goc, homer, _tien_te(nhan.get("capitalinvestment", "")), False,
-                ["Báo cáo Client Proposal không ghi công suất inverter và NPC: trang tự chọn inverter ở tab 3 và tính lại NPC từ vốn, chi phí mỗi năm, lãi suất trong báo cáo. Muốn đủ số liệu, trong HOMER chọn Report Type là Engineer Detail."])
+                ["Báo cáo Client Proposal không ghi công suất inverter và NPC: trang tự chọn inverter ở tab 4 và tính lại NPC từ vốn, chi phí mỗi năm, lãi suất trong báo cáo. Muốn đủ số liệu, trong HOMER chọn Report Type là Engineer Detail."])
 
 
 def _ket(he, goc, homer, tien_te, theo_ty, canh_bao):
