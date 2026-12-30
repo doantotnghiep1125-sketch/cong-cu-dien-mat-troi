@@ -3,29 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Công cụ tính toán điện mặt trời</title>
+<title>Công cụ tính toán điện mặt trời | Moon Energy</title>
 <link rel="icon" type="image/png" href="bieu-tuong.png">
 <link rel="apple-touch-icon" href="bieu-tuong.png">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-<div class="khung">
-  <header class="khong-in">
-    <div class="dau-trang">
-      <img class="logo" src="logo.png" width="187" height="243" alt="Logo HCM-UTE">
-      <div class="ten-trang">
-        <h1>Công cụ tính toán điện mặt trời</h1>
-        <p class="chi-nv">Dành cho nhân viên khảo sát: nhập phụ tải, vị trí, bố trí pin, chạy HOMER rồi xuất báo cáo cho khách hàng</p>
-        <p class="chi-khach">Báo cáo giải pháp điện mặt trời cho công trình của bạn</p>
-      </div>
-      <button class="nut" id="cd-doi" type="button" aria-pressed="false">Xem như khách hàng</button>
-    </div>
+<body class="cong-cu">
+<div class="bo-cuc">
+<aside class="ben khong-in"><div class="ben-trong">
+  <header class="dau-trang">
+    <img class="logo" src="logo-ngang.png" width="929" height="200" alt="Moon Energy">
+    <p class="chi-nv">Công cụ tính toán điện mặt trời</p>
+    <p class="chi-khach">Báo cáo giải pháp điện mặt trời cho công trình của bạn</p>
   </header>
-
-  <nav class="tabs khong-in" role="tablist">
-    <div class="nhom-tab noi-bo">
-      <p class="ten-nhom">Phần nội bộ nhà máy <span>nhân viên khảo sát nhập, chỉnh; khách không thấy</span></p>
+  <nav class="tabs" role="tablist" aria-label="Các bước">
+    <div class="nhom-tab">
+      <p class="ten-nhom">Phần nội bộ <span>Nhân viên khảo sát nhập, khách không thấy</span></p>
       <div class="luoi-tab">
         <button role="tab" data-tab="dien">1. Phụ tải, hóa đơn</button>
         <button role="tab" data-tab="congsuat">2. Công suất sơ bộ</button>
@@ -36,10 +30,15 @@
       </div>
     </div>
     <div class="nhom-tab cho-khach">
-      <p class="ten-nhom">Phần đưa cho khách hàng <span>chỉ thông tin cơ bản, công suất theo HOMER</span></p>
+      <p class="ten-nhom">Phần đưa cho khách hàng <span>Thông tin cơ bản, công suất theo HOMER</span></p>
       <div class="luoi-tab"><button role="tab" data-tab="baocao">7. Báo cáo khách hàng</button></div>
     </div>
   </nav>
+  <button class="nut" id="cd-doi" type="button" aria-pressed="false">Xem như khách hàng</button>
+</div></aside>
+
+<main class="noi-dung"><div class="khung">
+  <div class="dau-tab khong-in chi-nv"><h1 id="tt-ten"></h1><p id="tt-mo-ta"></p></div>
   <div id="bao-loi" class="hop do khong-in" role="alert" hidden></div>
 
   <!-- ==================== 1. TIỀN ĐIỆN ==================== -->
@@ -60,7 +59,7 @@
       <p id="yc-truoc" class="yc-truoc" hidden><span></span><button class="nut nho-nut" id="yc-lui">Quay lại</button></p>
       <div class="yc-lien">
         <div><span>Biểu mẫu gửi cho khách</span><a id="yc-link" href="khao-sat.html" target="_blank" rel="noopener">khao-sat.html</a></div>
-        <button class="nut chinh nho-nut" id="yc-chep">Sao chép link</button>
+        <button class="nut nho-nut" id="yc-chep">Sao chép link</button>
       </div>
       <div id="yc-noi" class="yc-noi"></div>
       <div id="yc-bao"></div>
@@ -588,6 +587,12 @@
     <div class="hang-nut khong-in"><button class="nut chinh" id="tm-in">In hoặc lưu thành PDF</button><button class="nut chi-nv" id="tm-html">Tải trang báo cáo gửi khách (HTML)</button></div>
     <article id="tm-noi-dung"></article>
   </section>
+
+  <div class="di-tiep khong-in chi-nv">
+    <button class="nut" id="tab-truoc" type="button"></button>
+    <button class="nut chinh" id="tab-sau" type="button"></button>
+  </div>
+</div></main>
 </div>
 
 <dialog id="yc-hop">
