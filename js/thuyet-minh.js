@@ -27,16 +27,16 @@ function dongTien(ds) {
   const y = v => T + (lon - v) / (lon - nho) * (H - D - T);
   const moc = [nho, 0, lon].filter((v, i, a) => a.indexOf(v) === i);
   return khung(W, H, 'Tiền tiết kiệm cộng dồn trừ vốn đầu tư',
-    moc.map(v => `<line x1="${L}" x2="${W - 8}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? '#9a9b94' : '#e6e7e0'}"/><text x="${L - 7}" y="${y(v) + 4}" text-anchor="end">${esc(trieu(v).replace(' đ', ''))}</text>`).join('')
+    moc.map(v => `<line x1="${L}" x2="${W - 8}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? '#7c8ca6' : '#e1e8f1'}"/><text x="${L - 7}" y="${y(v) + 4}" text-anchor="end">${esc(trieu(v).replace(' đ', ''))}</text>`).join('')
     + ds.map((v, i) => `<rect x="${L + i * b + b * .15}" y="${Math.min(y(v), y(0))}" width="${b * .7}" height="${Math.max(1, Math.abs(y(v) - y(0)))}" rx="2" fill="${v < 0 ? '#c0504d' : '#3b8a2e'}"><title>Năm ${i + 1}: ${trieu(v)}</title></rect>`
       + ((i + 1) % 5 === 0 || i === 0 ? `<text x="${L + (i + .5) * b}" y="${H - 8}" text-anchor="middle">Năm ${i + 1}</text>` : '')).join(''));
 }
 
 function dauBaoCao(tieu_de) {
   const k = kh();
-  return `<h1>${esc(tieu_de)}</h1>
-    <p class="ngay">${k.ten ? `Khách hàng: <b>${esc(k.ten)}</b> · ` : ''}Ngày lập: ${new Date().toLocaleDateString('vi-VN')}${k.don_vi ? ` · Đơn vị lập: ${esc(k.don_vi)}` : ''}</p>
-    ${k.dia_chi ? `<p class="ngay">Công trình: ${esc(k.dia_chi)}</p>` : ''}`;
+  return `<div class="dau-bc"><img class="logo-bc" src="logo.png" width="900" height="516" alt="Moon Energy"><div><h1>${esc(tieu_de)}</h1>
+    ${k.ten ? `<p class="ngay">Khách hàng: <b>${esc(k.ten)}</b></p>` : ''}${k.dia_chi ? `<p class="ngay">Công trình: ${esc(k.dia_chi)}</p>` : ''}
+    <p class="ngay">Ngày lập: ${new Date().toLocaleDateString('vi-VN')}</p>${k.don_vi ? `<p class="ngay">Đơn vị lập: ${esc(k.don_vi)}</p>` : ''}</div></div>`;
 }
 const thietBi = () => {
   const r = KQ.r, p = tamPin(), b = tim('bess', S.bess), inv = invDangChon();
@@ -146,12 +146,22 @@ function ve() {
   $('tm-html').disabled = !BC;
   veGui();
   $('tm-noi-dung').innerHTML = BC ? baoCaoHomer() : `<div class="chi-khach">${dauBaoCao('Báo cáo giải pháp điện mặt trời mái nhà')}<div class="hop xanh"><p>Báo cáo đang được hoàn thiện. Công suất lắp đặt sẽ được xác định sau khi mô phỏng chi tiết bằng phần mềm HOMER Pro.</p></div></div><div class="chi-nv">${soBo()}</div>`;
+  for (const b of $('tm-noi-dung').querySelectorAll('table.bang')) {                  // màn hình hẹp: bảng rộng cuộn trong khung, không đẩy cả trang
+    if (b.closest('.cuon')) continue;
+    const o = document.createElement('div');
+    o.className = 'cuon'; b.replaceWith(o); o.append(b);
+  }
 }
 
 /** Trang HTML riêng cho khách: chỉ phần báo cáo, không có phần nội bộ, mở được trên mọi máy. */
 async function taiHtml() {
   const ban = $('tm-noi-dung').cloneNode(true);
   ban.querySelectorAll('.chi-nv, .khong-in, .phu-luc').forEach(e => e.remove());
+  const logo = ban.querySelector('.logo-bc');                               // nhúng logo vào file để mở ở máy khác vẫn thấy
+  try {
+    const b = await (await fetch('logo.png')).blob();
+    logo.src = await new Promise((ok, loi) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = loi; r.readAsDataURL(b); });
+  } catch { logo?.remove(); }
   let css = '';
   try { css = await (await fetch('css/style.css')).text(); } catch { /* không có CSS vẫn đọc được */ }
   const ten = (kh().ten || 'khach-hang').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'khach-hang';

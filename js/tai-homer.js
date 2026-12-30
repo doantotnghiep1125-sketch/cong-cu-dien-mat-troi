@@ -9,10 +9,10 @@ const le = x => x < 10 ? 2 : x < 100 ? 1 : 0;
 export function truc(W, H, L, D, T, max) {
   const b = [1, 2, 2.5, 5, 10].map(m => m * 10 ** Math.floor(Math.log10(max / 4))).find(x => max / x <= 5);
   let s = '';
-  for (let v = 0; v <= max; v += b) { const y = H - D - v / max * (H - D - T); s += `<line x1="${L}" x2="${W - 8}" y1="${y}" y2="${y}" stroke="#e6e7e0"/><text x="${L - 7}" y="${y + 4}" text-anchor="end">${gon(v)}</text>`; }
+  for (let v = 0; v <= max; v += b) { const y = H - D - v / max * (H - D - T); s += `<line x1="${L}" x2="${W - 8}" y1="${y}" y2="${y}" stroke="#e1e8f1"/><text x="${L - 7}" y="${y + 4}" text-anchor="end">${gon(v)}</text>`; }
   return s;
 }
-export const khung = (W, H, nhan, s) => `<svg viewBox="0 0 ${W} ${H}" font-size="12" fill="#5f605a" role="img" aria-label="${nhan}" style="width:100%;height:auto;display:block">${s}</svg>`;
+export const khung = (W, H, nhan, s) => `<svg viewBox="0 0 ${W} ${H}" font-size="12" fill="#53627b" role="img" aria-label="${nhan}" style="width:100%;height:auto;display:block">${s}</svg>`;
 
 export function duong(ds, nhanX, nhan) {
   const W = 840, H = 220, L = 54, D = 26, T = 10, max = Math.max(...ds.flatMap(d => d[1]), .01) * 1.08, n = ds[0][1].length;

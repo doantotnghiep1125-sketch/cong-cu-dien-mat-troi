@@ -12,7 +12,7 @@ function oBao() {
     o = document.createElement('div');
     o.id = 'dang-tai';
     o.setAttribute('role', 'status');
-    o.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99;background:#1f2937;color:#fff;padding:8px 14px;border-radius:8px;font-size:14px;box-shadow:0 2px 8px #0004;max-width:90vw';
+    o.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99;background:#04245f;color:#fff;padding:8px 14px;border-radius:8px;font-size:14px;box-shadow:0 2px 8px #0004;max-width:90vw';
     document.body.append(o);
   }
   return o;

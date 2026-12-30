@@ -40,11 +40,11 @@ function bieuDo(n) {
   const MAU = [['Tải tiêu thụ', n.tai, '#257de0'], ['Điện mặt trời', n.nang, '#e0631f'], ['Mua từ lưới', n.mua, '#0a9479']];
   const buoc = [1, 2, 2.5, 5, 10].map(m => m * 10 ** Math.floor(Math.log10(max / 4))).find(b => max / b <= 5);
   let s = '';
-  for (let v = 0; v <= max; v += buoc) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e6e7e0"/><text x="${L - 7}" y="${y(v) + 4}" text-anchor="end">${gon(v)}</text>`;
+  for (let v = 0; v <= max; v += buoc) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e1e8f1"/><text x="${L - 7}" y="${y(v) + 4}" text-anchor="end">${gon(v)}</text>`;
   for (let h = 0; h < 24; h += 3) s += `<text x="${x(h * 2)}" y="${H - 8}" text-anchor="middle">${h}h</text>`;
   s += MAU.map(([, d, m]) => `<polyline fill="none" stroke="${m}" stroke-width="2" stroke-linejoin="round" points="${d.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/>`).join('');
   $('cs-bieu-do').innerHTML = `<div class="chu-giai">${MAU.map(m => `<span><i style="background:${m[2]}"></i>${m[0]} (kW)</span>`).join('')}<span id="cs-re"></span></div>
-    <svg viewBox="0 0 ${W} ${H}" font-size="12" fill="#5f605a" role="img" aria-label="Công suất tải, điện mặt trời và điện mua từ lưới trong ngày">${s}<line id="cs-vach" y1="${T}" y2="${H - D}" stroke="#8b8c85" visibility="hidden"/></svg>`;
+    <svg viewBox="0 0 ${W} ${H}" font-size="12" fill="#53627b" role="img" aria-label="Công suất tải, điện mặt trời và điện mua từ lưới trong ngày">${s}<line id="cs-vach" y1="${T}" y2="${H - D}" stroke="#7c8ca6" visibility="hidden"/></svg>`;
   const svg = $('cs-bieu-do').querySelector('svg');
   svg.onpointermove = e => {
     const b = svg.getBoundingClientRect(), i = Math.min(47, Math.max(0, Math.round(((e.clientX - b.left) * W / b.width - L) / (W - L - R) * 47)));

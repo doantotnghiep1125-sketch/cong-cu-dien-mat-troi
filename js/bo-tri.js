@@ -73,7 +73,7 @@ function veMai(m, chuoi) {
   let o = '', duong = '', nhan = '';
   const theo = new Map();
   for (const x of m.o) {
-    const mau = x.day == null ? '#b9bab3' : mauChuoi(x.day);
+    const mau = x.day == null ? '#b3c0d2' : mauChuoi(x.day);
     o += `<polygon points="${d(x.d)}" fill="${mau}" stroke="#fff" stroke-width="${.9 * c}"><title>${x.day == null ? 'Chưa đấu vào chuỗi' : esc(chuoi[x.day]?.nhan || 'Chuỗi ' + (x.day + 1))}</title></polygon>`;
     if (x.day != null) theo.set(x.day, [...(theo.get(x.day) || []), tam(x)]);
   }
@@ -85,7 +85,7 @@ function veMai(m, chuoi) {
     const g = ds[Math.floor(ds.length / 2)];
     nhan += `<text x="${g[0]}" y="${g[1]}" font-size="${co}" text-anchor="middle" dominant-baseline="central" fill="#fff" stroke="#0008" stroke-width="${co * .12}" paint-order="stroke" font-weight="700">${esc(chuoi[id]?.nhan || id + 1)}</text>`;
   }
-  return `<div class="so-do"><p><b>${esc(m.ten)}</b>: ${so(m.dat)} tấm</p><svg viewBox="${-le} ${-le} ${m.rong + 2 * le} ${m.cao + 2 * le}" style="max-height:560px" role="img" aria-label="Sơ đồ chuỗi ${esc(m.ten)}"><polygon points="${d(m.dinh)}" fill="#f0f1eb" stroke="#0c447c" stroke-width="${2 * c}"/>${m.vat_can.map(v => `<polygon points="${d(v)}" fill="#9c2b2b" opacity=".75"/>`).join('')}${o}${duong}${nhan}</svg></div>`;
+  return `<div class="so-do"><p><b>${esc(m.ten)}</b>: ${so(m.dat)} tấm</p><svg viewBox="${-le} ${-le} ${m.rong + 2 * le} ${m.cao + 2 * le}" style="max-height:560px" role="img" aria-label="Sơ đồ chuỗi ${esc(m.ten)}"><polygon points="${d(m.dinh)}" fill="#eef3f9" stroke="#04245f" stroke-width="${2 * c}"/>${m.vat_can.map(v => `<polygon points="${d(v)}" fill="#9c2b2b" opacity=".75"/>`).join('')}${o}${duong}${nhan}</svg></div>`;
 }
 
 function bangMay(k) {
@@ -162,7 +162,7 @@ async function tinh() {
   const bang = `<div class="cuon">${bangMay(k)}</div>`;
   $('bt-ket-qua').innerHTML = (k.chuoi.length ? canhBao([tom], 'la') : '') + canhBao(cb) + bang + cong_thuc;
   const hinh = k.mai.filter(m => m.dat).map(m => veMai(m, k.chuoi)).join('');
-  const chu_giai = k.chuoi.length ? `<div class="chu-giai">${k.chuoi.map(c => `<span><i style="background:${mauChuoi(c.id)}"></i>${esc(c.nhan || '')} · ${c.tam} tấm${c.thua ? ' (chưa có MPPT)' : ''}</span>`).join('')}<span><i style="background:#b9bab3"></i>Chưa đấu</span></div>` : '';
+  const chu_giai = k.chuoi.length ? `<div class="chu-giai">${k.chuoi.map(c => `<span><i style="background:${mauChuoi(c.id)}"></i>${esc(c.nhan || '')} · ${c.tam} tấm${c.thua ? ' (chưa có MPPT)' : ''}</span>`).join('')}<span><i style="background:#b3c0d2"></i>Chưa đấu</span></div>` : '';
   $('bt-so-do').innerHTML = hinh ? chu_giai + hinh + '<p class="ghi-chu">Mỗi màu là một chuỗi, nhãn PV là đầu vào trên inverter (N1, N2 là số thứ tự inverter khi có nhiều bộ). Đường đen là thứ tự đi dây từ cực + đến cực −. Vùng đỏ là vật cản. Mái vẽ theo hình chiếu từ trên xuống, phía trên là hướng Bắc với mái vẽ trên bản đồ.</p>' : '';
   const dc = k.may.reduce((a, m) => a + m.dc, 0), chuoi = k.chuoi.filter(c => !c.thua);
   SO_DO = { html: chu_giai + hinh, tom, bang, canh_bao: cb, dien: dc > 0 ? { dc, ac: k.may.reduce((a, m) => a + m.kw, 0), tam: chuoi.reduce((a, c) => a + c.tam, 0), chuoi: chuoi.length, ds_chuoi: chuoi.map(c => c.tam), moi_mppt: k.chuoi_moi_mppt } : null };
