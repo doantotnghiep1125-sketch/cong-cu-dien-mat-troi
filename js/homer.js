@@ -23,8 +23,8 @@ export const kwpMai = () => maiDung().reduce((a, m) => a + kwpMotMai(m), 0);
 export const kwpToiDa = () => H().kwp_tay > 0 ? H().kwp_tay : kwpMai();
 const dieuKien = () => [
   ['Dữ liệu phụ tải 8760 giờ', TAI ? `${so(TAI.nam)} kWh/năm, đỉnh ${gon(TAI.dinh)} kW` : '', 'dien', 'Nhập ở tab 1'],
-  ['Vị trí lắp đặt pin', S.toa_do ? `${S.toa_do.vi.toFixed(5)}, ${S.toa_do.kinh.toFixed(5)}${maiDung().length ? `, ${maiDung().length} mặt mái` : ''}` : '', 'mai', 'Tìm vị trí ở tab 4'],
-  ['Công suất tối đa có thể lắp', kwpToiDa() > 0 ? `${gon(kwpToiDa())} kWp${H().kwp_tay > 0 ? ' (nhập tay)' : ` (${so(maiDung().reduce((a, m) => a + (m.tam_max ?? m.tam), 0))} tấm trên mái)`}` : '', 'mai', 'Vẽ mái ở tab 4'],
+  ['Vị trí lắp đặt pin', S.toa_do ? `${S.toa_do.vi.toFixed(5)}, ${S.toa_do.kinh.toFixed(5)}${maiDung().length ? `, ${maiDung().length} mặt mái` : ''}` : '', 'mai', 'Tìm vị trí ở tab 3'],
+  ['Công suất tối đa có thể lắp', kwpToiDa() > 0 ? `${gon(kwpToiDa())} kWp${H().kwp_tay > 0 ? ' (nhập tay)' : ` (${so(maiDung().reduce((a, m) => a + (m.tam_max ?? m.tam), 0))} tấm trên mái)`}` : '', 'mai', 'Vẽ mái ở tab 3'],
 ];
 export const duDieuKien = () => dieuKien().every(d => d[1]);
 
@@ -61,12 +61,12 @@ function bangNhap() {
       ['Chi phí PV (chưa gồm inverter)', chiPhi('pv', 'kW')],
       ['Derating factor', `${gon(D.derating)}% (đã gồm tổn thất nhiệt: tắt Consider temperature effects)`],
       [D.theo_ty ? 'Inverter (khai trong thành phần PV)' : D.b ? 'Biến tần hybrid (Converter)' : 'Biến tần (Converter)', null],
-      ['Công suất inverter đang chọn', D.kw ? `${gon(D.kw)} kW (${inv.map(x => `${x.sl} × ${x.v.ten}`).join('; ')})` : 'Chưa chọn ở tab 3'],
+      ['Công suất inverter đang chọn', D.kw ? `${gon(D.kw)} kW (${inv.map(x => `${x.sl} × ${x.v.ten}`).join('; ')})` : 'Chưa chọn ở tab 4'],
       D.theo_ty ? ['Các tỷ số DC/AC HOMER thử', daiCo(D.co_ty)] : ['Search Space Converter (kW)', daiCo(D.co_inv)],
       ['Tỷ số DC/AC trên web', so(D.tk.ty_le, 2)],
       ['Hiệu suất, chi phí inverter', `${gon(D.hs)}%; ${chiPhi('inv', 'kW')}`],
       ...(D.b ? [['Pin lưu trữ', null], ['Loại pin', `${D.b.ten} (${gon(D.b.kwh)} kWh/bộ, DoD ${gon(D.pin_dod)}%)`], ['Search Space Storage (số bộ)', daiCo(D.co_pin)], ['Chi phí pin', chiPhi('pin', 'bộ')]] : []),
-    ] : [['Chi phí', 'Chưa có báo giá ở tab 3']]),
+    ] : [['Chi phí', 'Chưa có báo giá ở tab 4']]),
     ['Lưới điện (Grid)', null],
     ['Giá mua điện', gl.length ? gl.map(([t, v]) => `${t}: ${so(v)} đ/kWh`).join('; ') + ' (đã gồm VAT' + (gl.length > 1 ? ', nhập bằng Rate Schedule theo khung giờ)' : ')') : ''],
     ['Giá bán điện dư (Sellback)', S.gia_ban ? `${so(S.gia_ban)} đ/kWh` : '0 (không bán)'],
@@ -272,10 +272,10 @@ function veSoSanh() {
   const dau = '<tr><th>Phương án</th><th class="so">DC/AC</th><th class="so">Vốn đầu tư</th><th class="so">Chi phí mỗi năm</th><th class="so">NPC</th><th class="so">COE (mỗi kWh)</th>' + `<th class="so">Giảm chi phí mỗi năm</th><th class="so">Tiết kiệm trong ${nam} năm</th><th class="so">Hoàn vốn ước tính</th></tr>`;
   const ngan = ds.length <= 12, tren = hangHien(t), cat = 300, so_pv = new Set(ds.filter(x => x.pv_kw).map(x => x.pv_kw)).size;
   const cau = [];
-  if (tot && !tot.pv_kw && chon?.pv_kw) cau.push(['vang', `HOMER cho thấy ${tenPA(tot).toLowerCase()} có NPC thấp nhất (${tienHm(tot.npc)}). Phương án có PV tốt nhất là ${tenPA(chon)}, NPC ${tienHm(chon.npc)}, đắt hơn ${tienHm(chon.npc - tot.npc)} trong ${nam} năm. Hãy xem lại đơn giá ở tab 3, giá điện và lãi suất trước khi tư vấn cho khách.`]);
+  if (tot && !tot.pv_kw && chon?.pv_kw) cau.push(['vang', `HOMER cho thấy ${tenPA(tot).toLowerCase()} có NPC thấp nhất (${tienHm(tot.npc)}). Phương án có PV tốt nhất là ${tenPA(chon)}, NPC ${tienHm(chon.npc)}, đắt hơn ${tienHm(chon.npc - tot.npc)} trong ${nam} năm. Hãy xem lại đơn giá ở tab 4, giá điện và lãi suất trước khi tư vấn cho khách.`]);
   else if (tot?.pv_kw) cau.push(['la', `Đề xuất theo HOMER: ${tenPA(tot)}${tot.dc_ac ? `, DC/AC ${so(tot.dc_ac, 2)}` : ''}. NPC thấp nhất, ${tienHm(tot.npc)}${tot.tk_doi != null ? `, tiết kiệm ${tienHm(tot.tk_doi)} trong ${nam} năm so với chỉ dùng điện lưới` : ''}${tot.hoan_von != null ? `, hoàn vốn sau khoảng ${so(tot.hoan_von, 1)} năm` : ''}.`]);
   if (t.tot_homer !== t.tot && ds[t.tot_homer]) cau.push(['vang', `Dòng đầu bảng HOMER là ${tenPA(ds[t.tot_homer])}, NPC ${tienHm(ds[t.tot_homer].npc)}, nhưng DC/AC ${so(ds[t.tot_homer].dc_ac, 2)} ${ds[t.tot_homer].nguoc ? 'không lớn hơn 1' : `vượt mức ${gon(t.tran)} ở tab 5`} nên không được đề xuất. HOMER không biết giới hạn này.${ds[t.tot_homer].nguoc ? '' : ' Nếu nhà sản xuất inverter cho phép tỷ số cao hơn, hãy sửa mức ở tab 5 rồi thả lại file.'}`]);
-  if (so_pv && chon && (chon.vuot || chon.nguoc)) cau.push(['vang', `Không có phương án nào có DC lớn hơn AC và DC/AC không quá ${gon(t.tran)}. Hãy đổi biến tần ở tab 3, xuất lại file rồi chạy HOMER.`]);
+  if (so_pv && chon && (chon.vuot || chon.nguoc)) cau.push(['vang', `Không có phương án nào có DC lớn hơn AC và DC/AC không quá ${gon(t.tran)}. Hãy đổi biến tần ở tab 4, xuất lại file rồi chạy HOMER.`]);
   if (web && i_web !== t.chon && web.npc != null && chon?.npc != null) cau.push(['vang', `Hệ đang thiết kế trên web có NPC ${tienHm(web.npc)}, cao hơn ${tienHm(web.npc - chon.npc)} so với phương án có PV tốt nhất.`]);
   const hm = ds[h.chon]?.homer;
   if (hm?.hoan_von != null) cau.push(['xanh', `Theo báo cáo HOMER, ${tenPA(ds[h.chon])} có Simple Payback ${so(hm.hoan_von, 2)} năm${hm.hoan_von_ck != null ? `, Discounted Payback ${so(hm.hoan_von_ck, 2)} năm` : ''}${hm.irr != null ? `, IRR ${so(hm.irr, 1)}%` : ''}.`]);
@@ -284,7 +284,7 @@ function veSoSanh() {
   if (!t.bao_cao && D && D.co_pv.length > 2 && so_pv === 1 && ds.length <= 4) cau.push(['vang', 'Bảng này chỉ có phương án tốt nhất của mỗi loại hệ (Categorized). Muốn xem mọi mức PV và inverter, trong HOMER chọn ô Overall ở góc trên bên phải bảng Optimization Results rồi Export lại.']);
   $('hm-so-sanh').innerHTML = `<h3>So sánh các phương án</h3>${cau.map(([lop, chu]) => canhBao([chu], lop)).join('')}${ngan ? '' : `<p class="ghi-chu">HOMER đã so ${so(ds.length)} phương án với ${so(so_pv)} mức PV. Bảng dưới lấy phương án có NPC thấp nhất ở từng mức PV.</p>`}<div class="cuon"><table class="bang bt-pa so-sanh-pa">${dau}${tren.map(dong).join('')}</table></div>`
     + (ngan ? '' : `<details class="chi-tiet"><summary>${ds.length > cat ? `Xem ${so(cat)} phương án có NPC thấp nhất` : `Xem tất cả ${so(ds.length)} phương án`}</summary><div class="cuon"><table class="bang bt-pa so-sanh-pa">${dau}${xep.slice(0, cat).map(dong).join('')}</table></div></details>`)
-    + `<p class="ghi-chu">Mọi số lấy từ kết quả HOMER. NPC là tổng chi phí ${nam} năm quy về hiện tại, càng thấp càng tối ưu; COE là chi phí cho mỗi kWh. Chi phí mỗi năm là Operating cost của HOMER, gồm tiền điện lưới, O&amp;M và tiền thay thiết bị chia đều các năm. Hoàn vốn ước tính = vốn tăng thêm ÷ phần chi phí giảm mỗi năm; vì chi phí này đã gồm tiền thay pin, inverter nên số năm dài hơn Simple Payback ở thẻ Summary của HOMER (lấy theo dòng tiền thật từng năm) và khác số ở tab 7 (tính lại theo biểu giá EVN, chưa trừ bảo trì). Mỗi hệ HOMER chạy hai kiểu điều khiển LF và CC, bảng giữ kiểu có NPC thấp hơn.${t.theo_ty ? ' Inverter = PV ÷ tỷ số DC/AC, nên số kW có thể lẻ; dòng "Thiết bị gần nhất" là máy thật trong danh mục, giá trong HOMER tính theo đơn giá mỗi kW nên chênh đôi chút với báo giá tab 3.' : ''}</p>`;
+    + `<p class="ghi-chu">Mọi số lấy từ kết quả HOMER. NPC là tổng chi phí ${nam} năm quy về hiện tại, càng thấp càng tối ưu; COE là chi phí cho mỗi kWh. Chi phí mỗi năm là Operating cost của HOMER, gồm tiền điện lưới, O&amp;M và tiền thay thiết bị chia đều các năm. Hoàn vốn ước tính = vốn tăng thêm ÷ phần chi phí giảm mỗi năm; vì chi phí này đã gồm tiền thay pin, inverter nên số năm dài hơn Simple Payback ở thẻ Summary của HOMER (lấy theo dòng tiền thật từng năm) và khác số ở tab 7 (tính lại theo biểu giá EVN, chưa trừ bảo trì). Mỗi hệ HOMER chạy hai kiểu điều khiển LF và CC, bảng giữ kiểu có NPC thấp hơn.${t.theo_ty ? ' Inverter = PV ÷ tỷ số DC/AC, nên số kW có thể lẻ; dòng "Thiết bị gần nhất" là máy thật trong danh mục, giá trong HOMER tính theo đơn giá mỗi kW nên chênh đôi chút với báo giá tab 4.' : ''}</p>`;
 }
 /** Đổi phương án dùng cho báo cáo: số tấm, inverter và số bộ pin trên web đi theo. */
 function chonPA(i) { H().chon = i; luu(); veDaNhan(); apDung(true); veSoSanh(); tinhBaoCao(); }
@@ -317,17 +317,17 @@ function veSo() {
   $('hm-so').innerHTML = the([['Điện mặt trời cả năm', so(n.pv) + ' kWh'], ['Đáp ứng nhu cầu điện', so(n.dap_ung_pct) + '%'], ['Tiền điện mỗi năm: trước / sau', `${tien(t.truoc)} / ${tien(t.sau)}`],
     ['Lợi ích năm đầu', tien(t.loi_nam), 'noi'], ['Vốn đầu tư', t.von ? tien(t.von) : 'Chưa có'], ['Hoàn vốn', t.hoan_von ? so(t.hoan_von, 1) + ' năm' : 'Không xác định', 'noi']]);
   const pa = phuongAn(), tH = tamHomer();
-  $('hm-canh-bao').innerHTML = (tH ? `<div class="hop la"><p>Công suất lắp đặt chính thức theo HOMER: <b>${gon(pa.pv_kw)} kWp</b>, tức ${so(tH)} tấm ${gon(tamPin().w)} Wp${pinHomer() ? `, và <b>${so(pinHomer())} bộ pin lưu trữ</b>` : ''}. Số tấm ở tab 2, báo giá ở tab 3 và chia chuỗi ở tab 5 đã tự đổi theo. Mái ở tab 4 giữ nguyên cách xếp; bấm "Xếp lại mọi mái" ở đó nếu muốn bản vẽ chỉ còn đúng số tấm này.${invGhi(pa)}${S.he === 'hybrid' && !pa.pin ? ' Phương án này không có pin lưu trữ; nếu dùng nó, hãy đổi sang hệ hòa lưới ở tab 2.' : ''}</p></div>`
+  $('hm-canh-bao').innerHTML = (tH ? `<div class="hop la"><p>Công suất lắp đặt chính thức theo HOMER: <b>${gon(pa.pv_kw)} kWp</b>, tức ${so(tH)} tấm ${gon(tamPin().w)} Wp${pinHomer() ? `, và <b>${so(pinHomer())} bộ pin lưu trữ</b>` : ''}. Số tấm ở tab 2, báo giá ở tab 4 và chia chuỗi ở tab 5 đã tự đổi theo. Mái ở tab 3 giữ nguyên cách xếp; bấm "Xếp lại mọi mái" ở đó nếu muốn bản vẽ chỉ còn đúng số tấm này.${invGhi(pa)}${S.he === 'hybrid' && !pa.pin ? ' Phương án này không có pin lưu trữ; nếu dùng nó, hãy đổi sang hệ hòa lưới ở tab 2.' : ''}</p></div>`
     : canhBao(['Chưa có bảng Optimization Results hoặc báo cáo HOMER nên chưa biết công suất HOMER chọn. Hãy xuất một trong hai từ HOMER rồi thả vào ô nhận kết quả; trong lúc chờ, báo cáo dùng tạm số tấm ở tab 2.'])) + canhBao(BC.canh_bao);
 }
 
-/** Câu báo inverter ở tab 3 có khớp Converter của phương án HOMER không. */
+/** Câu báo inverter ở tab 4 có khớp Converter của phương án HOMER không. */
 function invGhi(pa) {
   if (!pa.bo_doi_dien) return '';
   const inv = invDangChon(), kw = inv.reduce((a, x) => a + x.v.kw * x.sl, 0);
-  if (H().toi_uu.theo_ty && !gan(kw, pa.bo_doi_dien)) return ` HOMER chọn tỷ số DC/AC ${so(pa.pv_kw / pa.bo_doi_dien, 2)}, tức inverter ${gon(pa.bo_doi_dien)} kW. Inverter ở tab 3 đang là ${esc(inv.map(x => `${x.sl} × ${x.v.ten}`).join(', ') || 'chưa chọn')}, ${gon(kw)} kW${kw ? `, DC/AC ${so(pa.pv_kw / kw, 2)}` : ''}.`;
-  return gan(kw, pa.bo_doi_dien) ? ` Inverter ở tab 3 đang là ${esc(inv.map(x => `${x.sl} × ${x.v.ten}`).join(', '))}, ${gon(kw)} kW, tỷ số DC/AC ${so(pa.pv_kw / kw, 2)} đúng như HOMER.`
-    : ` HOMER chọn Converter ${gon(pa.bo_doi_dien)} kW (DC/AC ${so(pa.pv_kw / pa.bo_doi_dien, 2)}), khác ${gon(kw)} kW ở tab 3. Hãy chọn lại inverter ở tab 3, hoặc bấm Dùng ở phương án khác.`;
+  if (H().toi_uu.theo_ty && !gan(kw, pa.bo_doi_dien)) return ` HOMER chọn tỷ số DC/AC ${so(pa.pv_kw / pa.bo_doi_dien, 2)}, tức inverter ${gon(pa.bo_doi_dien)} kW. Inverter ở tab 4 đang là ${esc(inv.map(x => `${x.sl} × ${x.v.ten}`).join(', ') || 'chưa chọn')}, ${gon(kw)} kW${kw ? `, DC/AC ${so(pa.pv_kw / kw, 2)}` : ''}.`;
+  return gan(kw, pa.bo_doi_dien) ? ` Inverter ở tab 4 đang là ${esc(inv.map(x => `${x.sl} × ${x.v.ten}`).join(', '))}, ${gon(kw)} kW, tỷ số DC/AC ${so(pa.pv_kw / kw, 2)} đúng như HOMER.`
+    : ` HOMER chọn Converter ${gon(pa.bo_doi_dien)} kW (DC/AC ${so(pa.pv_kw / pa.bo_doi_dien, 2)}), khác ${gon(kw)} kW ở tab 4. Hãy chọn lại inverter ở tab 4, hoặc bấm Dùng ở phương án khác.`;
 }
 /** Số tấm theo công suất PV của phương án HOMER (null nếu chưa có bảng tối ưu). */
 export function tamHomer() {
@@ -340,7 +340,7 @@ function pinHomer() {
   return S.he === 'hybrid' && n > 0 && Number.isInteger(n) ? n : null;
 }
 /** Công suất lắp đặt là kết quả của HOMER: đặt số tấm và số bộ pin theo phương án đã chọn.
- *  ca_inv: vừa chọn phương án thì đổi cả inverter ở tab 3 để DC/AC trên web bằng HOMER; các lần tính lại sau giữ inverter người dùng sửa. */
+ *  ca_inv: vừa chọn phương án thì đổi cả inverter ở tab 4 để DC/AC trên web bằng HOMER; các lần tính lại sau giữ inverter người dùng sửa. */
 function apDung(ca_inv = false) {
   const t = tamHomer(), n = pinHomer(), kw = phuongAn()?.bo_doi_dien, cu = invDangChon();
   const doi_tam = t && S.so_tam !== t, doi_pin = t && n && (S.bess_sl !== n || !S.bess_tay);
@@ -348,7 +348,7 @@ function apDung(ca_inv = false) {
   if (doi_tam || may.length) H().inv_truoc ||= { inv: structuredClone(S.inv), tay: S.inv_tay };      // để lấy lại khi bỏ kết quả HOMER
   if (doi_tam && D && !(H().max_truoc > 0)) { H().max_truoc = D.max; H().chuoi_truoc = D.tk.ds; }      // giữ mức PV và số bộ pin lớn nhất cho lần xuất sau
   if (doi_pin && !(H().pin_truoc > 0)) H().pin_truoc = S.bess_sl;
-  if (doi_tam) { S.so_tam = t; if (!kw) S.inv_tay = false; else S.inv_tay = true; }      // giữ inverter theo HOMER, không để tab 3 tự chọn lại
+  if (doi_tam) { S.so_tam = t; if (!kw) S.inv_tay = false; else S.inv_tay = true; }      // giữ inverter theo HOMER, không để tab 4 tự chọn lại
   if (may.length) { S.inv = may.map(m => ({ ma: m.ma, sl: m.sl })); S.inv_tay = true; }
   if (doi_pin) { S.bess_sl = n; S.bess_tay = true; }      // không để tab 2 tự tính lại số bộ
   if (doi_tam || doi_pin || may.length) doiTinh();

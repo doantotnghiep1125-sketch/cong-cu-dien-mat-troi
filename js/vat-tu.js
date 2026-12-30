@@ -1,4 +1,4 @@
-// Tab 3, phần vật tư điện: chọn dây DC, dây AC, aptomat và thành phần tủ điện theo công suất lắp đặt.
+// Tab 4, phần vật tư điện: chọn dây DC, dây AC, aptomat và thành phần tủ điện theo công suất lắp đặt.
 // Căn cứ:
 //  - TCVN 7447-5-52 (IEC 60364-5-52): khả năng mang dòng của cáp, hệ số hiệu chỉnh nhiệt độ và ghép nhóm.
 //  - TCVN 7447-4-43 (IEC 60364-4-43): phối hợp dây và thiết bị bảo vệ, I_B ≤ I_n ≤ I_z.

@@ -1,5 +1,5 @@
 // Điểm bắt đầu: nạp danh mục, nối các tab, tính lần đầu
-import { $, S, DM, KQ, layDanhMuc, baoLoi, noiONhap, khiCoKetQua, doi, luu } from './chung.js';
+import { $, S, DM, KQ, so, gon, tien, layDanhMuc, baoLoi, noiONhap, khiCoKetQua, doi, luu } from './chung.js';
 import * as hoaDon from './hoa-don.js';
 import * as duLieuTho from './du-lieu-tho.js';
 import * as congSuat from './cong-suat.js';
@@ -8,6 +8,7 @@ import * as datasheet from './datasheet.js';
 import * as tieuChuan from './tieu-chuan.js';
 import * as mai from './mai.js';
 import * as banDo from './ban-do.js';
+import * as hienTruong from './hien-truong.js';
 import * as taiHomer from './tai-homer.js';
 import * as boTri from './bo-tri.js';
 import * as homer from './homer.js';
@@ -25,35 +26,26 @@ function cheDo(khach) {
   if (khach) moTab('baocao');
 }
 
-const MO_TA = {
-  dien: 'Nhập tiền điện, hóa đơn hoặc số đo để biết công trình dùng bao nhiêu điện.',
-  congsuat: 'Chọn hệ hòa lưới hay có pin lưu trữ, rồi ước tính công suất cần lắp.',
-  baogia: 'Chọn inverter, pin lưu trữ, vật tư và lập bảng báo giá.',
-  mai: 'Chọn tiêu chuẩn lắp đặt, vẽ mái trên ảnh vệ tinh và xếp tấm pin.',
-  botri: 'Chia chuỗi pin vào từng MPPT và kiểm tra điện áp, dòng điện.',
-  homer: 'Tạo tải 8760 giờ, xuất file HOMER Pro và nhận lại kết quả tối ưu.',
-  baocao: 'Điền thông tin khách, xem báo cáo rồi in hoặc gửi cho khách.',
-};
 const TAB = [...document.querySelectorAll('[data-tab]')], tenTab = b => b.textContent.trim();
 
-/** Pha trăng của bước thứ i: trăng non ở bước đầu, tròn dần, bước cuối là mặt trời. */
-function phaTrang(i, n) {
-  const f = (i + 1) / n, k = (9 * Math.abs(1 - 2 * f)).toFixed(2);
-  const hinh = i === n - 1
-    ? `<circle class="sang" r="5.2"/>${[0, 45, 90, 135, 180, 225, 270, 315].map(g => `<path class="tia" d="M0-7.6V-10.2" stroke-width="1.8" stroke-linecap="round" transform="rotate(${g})"/>`).join('')}`
-    : `<circle class="toi" r="9"/><path class="sang" d="M0-9A9 9 0 0 1 0 9A${k} 9 0 0 ${f < .5 ? 0 : 1} 0-9Z"/>`;
-  return `<svg class="pha" viewBox="-11 -11 22 22" aria-hidden="true">${hinh}</svg>`;
-}
-
-/** Tên bước ở đầu trang và hai nút sang bước trước, bước sau. */
+/** Tên bước ở đầu vùng làm việc và hai nút sang bước trước, bước sau. */
 function dauTrang(nut) {
   const i = TAB.indexOf(nut);
-  $('tt-ten').textContent = tenTab(nut).replace(/^\d+\.\s*/, '');
-  $('tt-mo-ta').textContent = MO_TA[nut.dataset.tab] || '';
-  for (const [id, b, chu] of [['tab-truoc', TAB[i - 1], 'Bước trước'], ['tab-sau', TAB[i + 1], 'Bước tiếp theo']]) {
-    $(id).hidden = !b;
-    if (b) { $(id).innerHTML = `<small>${chu}</small>${tenTab(b)}`; $(id).onclick = () => moTab(b.dataset.tab); }
+  $('tt-ten').textContent = tenTab(nut);
+  for (const [id, b] of [['tab-truoc', TAB[i - 1]], ['tab-sau', TAB[i + 1]]]) {
+    $(id).disabled = !b;
+    $(id).title = b ? tenTab(b) : '';
+    $(id).onclick = () => moTab(b.dataset.tab);
   }
+}
+
+/** Thanh trạng thái: các số chính của dự án, nhìn thấy ở mọi tab. */
+function thanhDuoi() {
+  const r = KQ.r;
+  if (!r || r.trong) { $('thanh-duoi').innerHTML = '<span>Chưa có số liệu điện. Nhập tiền điện hoặc hóa đơn ở tab 1.</span>'; return; }
+  const kw = baoGia.invDangChon().reduce((a, x) => a + x.v.kw * x.sl, 0), d = boTri.SO_DO?.dien, xep = S.ds_mai.reduce((a, m) => a + (m.dung === false ? 0 : m.tam), 0);
+  $('thanh-duoi').innerHTML = [['Phụ tải', `${so(r.tong)} kWh/tháng`], ['Công suất', `${so(r.kwp, 2)} kWp, ${so(r.tam)} tấm`], ['Đã xếp trên mái', xep ? `${so(xep)} tấm` : 'chưa có'], ['Inverter', kw ? `${gon(kw)} kW` : 'chưa chọn'],
+    kw && ['DC/AC', so(d ? d.dc / d.ac : r.kwp / kw, 2)], baoGia.BAO_GIA.tong && ['Báo giá', tien(baoGia.BAO_GIA.tong)]].filter(Boolean).map(([a, b]) => `<span>${a}: <b>${b}</b></span>`).join('');
 }
 
 function moTab(t) {
@@ -65,20 +57,27 @@ function moTab(t) {
   document.dispatchEvent(new Event('mo-tab'));
   nut.scrollIntoView({ block: 'nearest', inline: 'center' });
   scrollTo(0, 0);
+  $('vung-lam').scrollTop = 0;
 }
 
-// Lần đầu mở phải chờ tải phần tính toán: hiện sẵn tên bước và biểu tượng, chưa cho chuyển bước
-TAB.forEach((b, i) => b.insertAdjacentHTML('afterbegin', phaTrang(i, TAB.length)));
+// Lần đầu mở phải chờ tải phần tính toán: hiện sẵn tên bước, chưa cho chuyển bước
 const nutDau = TAB.find(b => b.dataset.tab === location.hash.slice(1)) || TAB[0];
 nutDau.setAttribute('aria-selected', 'true');
 dauTrang(nutDau);
-$('tab-truoc').hidden = $('tab-sau').hidden = true;
 
 try {
   Object.assign(DM, await layDanhMuc());
   for (const k of ['tam_pin', 'inverter', 'bess']) S.rieng[k] ||= [];
   khiCoKetQua(r => { $('bg-kwp').dataset.kwp = r.kwp || 0; });
-  for (const m of [yeuCau, hoaDon, duLieuTho, congSuat, baoGia, datasheet, tieuChuan, mai, banDo, boTri, taiHomer, homer, thuyetMinh]) m.khoiTao();
+  for (const m of [yeuCau, hoaDon, duLieuTho, congSuat, baoGia, datasheet, tieuChuan, mai, banDo, hienTruong, boTri, taiHomer, homer, thuyetMinh]) m.khoiTao();
+  khiCoKetQua(thanhDuoi);
+  for (const s of ['so-do-xong', 'mo-tab', 'change']) document.addEventListener(s, () => setTimeout(thanhDuoi));
+  addEventListener('keydown', e => {            // Ctrl + S lưu dự án như trong phần mềm
+    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 's' || document.body.classList.contains('khach')) return;
+    e.preventDefault();
+    if (!document.querySelector('dialog[open]')) $('yc-luu').click();
+  });
+  $('tab-truoc').hidden = $('tab-sau').hidden = false;
   congSuat.danhSachChon();
   noiONhap();
   document.querySelector('.tabs').addEventListener('click', e => { if (e.target.dataset.tab) moTab(e.target.dataset.tab); });

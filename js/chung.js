@@ -13,7 +13,7 @@ export const MAC_DINH = {
   ma_pin: '', so_tam: null, pha: '1', mai_loai: 'ton', ban_kinh: 'TC20', inv: [], inv_tay: false, bess: '', bess_sl: 1, bess_tay: false,
   tu: '', tu_ten: '', day_ac: '', day_dc: '', dc_m: 30, ac_m: 20, sut_ac: 2, sut_dc: 1.5, phu_kien: {}, pk_tn: [], gia: {}, rieng: { tam_pin: [], inverter: [], bess: [] },
   ti_le: 'do', thuoc_m: 10, vi_do: 10.8, zoom: 20, he_so_anh: 1, mpp: 0.15, nghieng: 10, lui_bien: 0.5, noc: 'dai', hang: 0, bac: 0,
-  ds_mai: [], mai_tay: [], bt: null, khao_sat: {}, lop_nen: 'g', dien_pin: {}, dien_inv: {}, bt_tmin: null, bt_tmax: 70, bt_dcac: 1.3, bt_L: 0, bt_lech: false, bt_theo: 'bo_tri',
+  ds_mai: [], mai_tay: [], bt: null, bo_anh: null, ks: null, lop_nen: 'g', dien_pin: {}, dien_inv: {}, bt_tmin: null, bt_tmax: 70, bt_dcac: 1.3, bt_L: 0, bt_lech: false, bt_theo: 'bo_tri',
   tc_loai: null, tc_sua: {}, tc_xn: {},
   hd_thang: [], toa_do: null, map_zoom: 19, kieu_tai: '', mua: 'nam', dao_dong: 10, nguon_tai: 'hoa_don', tho: null,
   lam_viec: [true, true, true, true, true, true, false], ngay_nghi: null, nam_lich: null, cach_dung: 'mau_thu', hieu_chinh: 'khong', doi_chieu: null, hd_doc: [], hd_uu: 'hd', bo_ngay: '', hm: {},
@@ -23,6 +23,10 @@ try { cu = JSON.parse(localStorage.getItem(KHOA)) || {}; } catch { /* dữ liệ
 if (!cu.hang_tu_chon && cu.hang === 4) cu.hang = 0;      // 4 là mặc định của bản cũ; nay 0 nghĩa là tự chọn lối kỹ thuật
 if (!(cu.hm_ban >= 4) && cu.hm) for (const k of ['co_pv', 'co_inv', 'co_pin', 'co_ty', 'ghep']) delete cu.hm[k];      // dải Search Space gõ ở bản cũ không còn hợp cách tính mới
 export const S = { ...structuredClone(MAC_DINH), ...cu, hang_tu_chon: true, hm_ban: 4 };
+delete S.khao_sat;                 // danh sách đánh dấu của bản cũ, nay thay bằng phiếu khảo sát (S.ks)
+// Nhà dân dụng không còn áp tiêu chuẩn: mái đã lưu theo bộ dân dụng của bản cũ chuyển sang xếp tự do và được tính lại khi mở trang
+for (const m of S.ds_mai) if (m.tc?.loai === 'dan_dung') { for (const k of ['tc', 'kiem', 'canh', 'xep', 'mang_m', 'so_nhom']) delete m[k]; Object.assign(m, { tu_do: true, theo_tam: '' }); }
+for (const m of S.mai_tay) if (m.tc?.loai === 'dan_dung') delete m.tc;
 export const DM = {};              // danh mục thiết bị và biểu giá, nạp khi mở trang
 export const KQ = { r: null };     // kết quả tính gần nhất
 

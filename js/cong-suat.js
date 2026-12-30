@@ -23,7 +23,7 @@ export function danhSachChon() {
   $('cs-pin-xoa').hidden = !S.rieng.tam_pin.some(p => p.ma === S.ma_pin);
 }
 
-export const thongSoPin = p => [`${gon(p.w)} Wp`, p.voc && `Voc ${gon(p.voc)} V`, p.vmp && `Vmp ${gon(p.vmp)} V`, p.isc && `Isc ${gon(p.isc)} A`, p.hieu_suat && `hiệu suất ${gon(p.hieu_suat)}%`, `${gon(p.dai)} × ${gon(p.rong)} mm`, p.bao_hanh && `bảo hành ${p.bao_hanh}`].filter(Boolean).join(' · ');
+export const thongSoPin = p => [`${gon(p.w)} Wp`, p.voc && `Voc ${gon(p.voc)} V`, p.vmp && `Vmp ${gon(p.vmp)} V`, p.isc && `Isc ${gon(p.isc)} A`, p.hieu_suat && `hiệu suất ${gon(p.hieu_suat)}%`, `${gon(p.dai)} × ${gon(p.rong)} mm`, p.bao_hanh && `bảo hành ${p.bao_hanh}`].filter(Boolean).join(', ');
 
 export function bangTietKiem(r, c) {
   return `<thead><tr><th>${esc(r.cot)}</th><th class="so">Đơn giá chưa VAT (đ/kWh)</th><th class="so">Chưa lắp</th><th class="so">Sau khi lắp</th></tr></thead><tbody>` + c.bang.map(b => {

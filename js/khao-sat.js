@@ -216,7 +216,7 @@ function dongBo() {
 }
 
 // ---------- Khởi tạo ----------
-if (CAU_HINH.ten_don_vi) $('ks-don-vi').textContent = CAU_HINH.ten_don_vi + (CAU_HINH.sdt ? ` · ${CAU_HINH.sdt}` : '');
+if (CAU_HINH.ten_don_vi) $('ks-don-vi').textContent = CAU_HINH.ten_don_vi + (CAU_HINH.sdt ? `, ${CAU_HINH.sdt}` : '');
 layNhap();
 taoBanDo();
 if (F.toa_do) { map.setView([F.toa_do.vi, F.toa_do.kinh], F.zoom || 19); ghim = L.marker([F.toa_do.vi, F.toa_do.kinh]).addTo(map); }

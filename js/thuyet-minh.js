@@ -1,5 +1,5 @@
 // Tab 7: báo cáo cho khách hàng, để in hoặc lưu PDF.
-// Có kết quả HOMER (tab 6) thì dùng số của HOMER; chưa có thì in bản sơ bộ theo ước tính nhanh của tab 1 đến 3.
+// Có kết quả HOMER (tab 6) thì dùng số của HOMER; chưa có thì in bản sơ bộ theo ước tính nhanh của tab 1 đến 4.
 import { $, S, KQ, esc, so, gon, tien, tim, tamPin, canhBao, khiCoKetQua, luu } from './chung.js';
 import { bangTietKiem, thongSoPin } from './cong-suat.js';
 import { BAO_GIA, VAT_TU, hoanVon, thieuGia, invDangChon } from './bao-gia.js';
@@ -43,7 +43,7 @@ const thietBi = () => {
   return { r, p, b, inv, hy: S.he === 'hybrid' };
 };
 
-/** Dây dẫn và aptomat chọn ở tab 3: chỉ in ở báo cáo sơ bộ và phụ lục cho nhân viên. */
+/** Dây dẫn và aptomat chọn ở tab 4: chỉ in ở báo cáo sơ bộ và phụ lục cho nhân viên. */
 const dayDan = () => VAT_TU ? [['Dây DC', `${nhanDay(VAT_TU.dc)} cáp PV, ${VAT_TU.dc.ns} chuỗi × ${VAT_TU.dc.nt} tấm, sụt áp ${so(VAT_TU.dc.du, 2)}%`],
   ['Dây AC và aptomat tổng', `${nhanDay(VAT_TU.ac)}, ${VAT_TU.ac.loai} ${VAT_TU.ac.cuc} ${VAT_TU.ac.inn} A, sụt áp ${so(VAT_TU.ac.du, 2)}% trên ${gon(S.ac_m)} m`]] : [];
 

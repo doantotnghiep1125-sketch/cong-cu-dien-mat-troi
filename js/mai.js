@@ -1,6 +1,7 @@
-// Tab 4: diện tích mái từ ảnh vệ tinh
+// Tab 3: diện tích mái từ ảnh vệ tinh
 import { $, S, KQ, esc, so, gon, goi, guiFile, dauXep, tamPin, the, canhBao, tuyChon, taiExcel, doi, khiCoKetQua } from './chung.js';
-import { MAU_CANH, bangExcelTieuChuan, bangKiem, chonCanh, chonVat, tcHienTai, tenTc, tomKiem } from './tieu-chuan.js';
+import { bangKhaoSat } from './hien-truong.js';
+import { MAU_CANH, laCi, bangExcelTieuChuan, bangKiem, chonCanh, chonVat, tcHienTai, tenTc, tomKiem } from './tieu-chuan.js';
 
 let A = null;             // ảnh đang mở: {anh, rong, cao, img}
 let cong_cu = 'thuoc', thuoc = [], dinh = [], vat = [], vat_tt = [], vat_dang = [], canh = null, kq = null, hen, luot = 0;
@@ -84,7 +85,7 @@ function capNhat() {
   }, 200);
 }
 const hinhMai = m => ({ dinh, vat_can: vat, mpp: m, nghieng: S.nghieng, lui_bien: S.lui_bien, noc: S.noc, hang: S.hang,
-  kieu: 'doc', vi_do: S.toa_do?.vi ?? S.vi_do, bac: S.bac, tc: tcHienTai(), canh, vat_tt });
+  kieu: 'doc', vi_do: S.toa_do?.vi ?? S.vi_do, bac: S.bac, tc: tcHienTai(), tu_do: !laCi(), khe: .02, canh, vat_tt });
 const trong = (v, p) => v.reduce((t, a, i) => { const b = v[(i + 1) % v.length]; return (a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0] ? !t : t; }, false);
 const loaiVat = () => ({ loai: $('mai-loai-vat').value || 'khac', cao: $('mai-cao-vat').value === '' ? '' : Math.max(0, Number($('mai-cao-vat').value)) });
 
@@ -108,7 +109,7 @@ export function veDanhSach() {
   if (!S.ds_mai.length) return;
   const n = S.ds_mai.reduce((a, m) => a + m.tam, 0), k = S.ds_mai.reduce((a, m) => a + m.kwp, 0), chua = S.ds_mai.reduce((a, m) => a + (m.tam_max ?? m.tam), 0);
   $('mai-ds').innerHTML = '<tr><th>Mái</th><th class="so">Diện tích (m²)</th><th class="so">Dùng được (m²)</th><th class="so">Nghiêng</th><th class="so">HOMER azimuth</th><th class="so">Số tấm</th><th class="so">Mái chứa được</th><th class="so">kWp</th><th>Tiêu chuẩn</th><th></th></tr>' + S.ds_mai.map((m, i) =>
-    `<tr><td>${esc(m.ten)}</td><td class="so">${so(m.mai_m2)}</td><td class="so">${so(m.dung_duoc_m2)}</td><td class="so">${gon(m.kieu === 'bang' ? m.nghieng_tam : m.nghieng)}°</td><td class="so">${so(m.homer)}°</td><td class="so">${so(m.tam)}</td><td class="so">${so(m.tam_max ?? m.tam)}</td><td class="so">${so(m.kwp, 1)}</td><td>${m.tc ? `${esc(tenTc(m.tc.loai))}<br>${tomKiem(m.kiem)}` : 'Chưa áp'}</td><td><button class="nut" data-xoa="${i}">Xóa</button></td></tr>`).join('')
+    `<tr><td>${esc(m.ten)}</td><td class="so">${so(m.mai_m2)}</td><td class="so">${so(m.dung_duoc_m2)}</td><td class="so">${gon(m.kieu === 'bang' ? m.nghieng_tam : m.nghieng)}°</td><td class="so">${so(m.homer)}°</td><td class="so">${so(m.tam)}</td><td class="so">${so(m.tam_max ?? m.tam)}</td><td class="so">${so(m.kwp, 1)}</td><td>${m.tc ? `${esc(tenTc(m.tc.loai))}<br>${tomKiem(m.kiem)}` : 'Không áp'}</td><td><button class="nut" data-xoa="${i}">Xóa</button></td></tr>`).join('')
     + `<tr><th>Cộng</th><th class="so">${so(S.ds_mai.reduce((a, m) => a + m.mai_m2, 0))}</th><th class="so">${so(S.ds_mai.reduce((a, m) => a + m.dung_duoc_m2, 0))}</th><th></th><th></th><th class="so">${so(n)}</th><th class="so">${so(chua)}</th><th class="so">${so(k, 1)}</th><th></th><th></th></tr>`;
   $('mai-so-sanh').innerHTML = !r || r.trong ? '' : r.tam > n ? canhBao([r.tam > chua ? `Đang chọn ${so(r.tam)} tấm nhưng các mái đã lưu chỉ chứa được ${so(chua)} tấm.` : `Đang chọn ${so(r.tam)} tấm nhưng mới xếp ${so(n)} tấm; các mái chứa được ${so(chua)} tấm. Bấm "Xếp lại mọi mái" để xếp cho đủ.`]) : canhBao([n === r.tam ? `Các mái đã lưu xếp đúng ${so(r.tam)} tấm đang chọn.` : `Các mái đã lưu đủ chỗ cho ${so(r.tam)} tấm đang chọn (đang xếp ${so(n)} tấm).`], 'la');
 }
@@ -118,7 +119,7 @@ async function tinhLaiMaiDaLuu() {
   const p = tamPin();
   let co_doi = false;
   for (const m of [...S.ds_mai]) {
-    const dau = dauXep(!!m.tc, p);
+    const dau = dauXep(!!(m.tc || m.tu_do), p);
     if (m.theo_tam === dau) continue;
     try { const r = await goi('mai/tinh', { ...m, bo: [], tam: p }); ghiKetQua(m, r, dau); co_doi = true; } catch { break; }
   }
@@ -128,11 +129,12 @@ async function tinhLaiMaiDaLuu() {
 /** Ghi kết quả xếp mới vào mái đã lưu. */
 function ghiKetQua(m, r, dau) {
   Object.assign(m, { tam: r.tam, kwp: r.kwp, dung_duoc_m2: r.dung_duoc_m2, bo: r.bo, theo_tam: dau });
+  if (r.tu_do) Object.assign(m, { bo_tay: false, tam_max: r.tong_o, kwp_max: r.kwp_toi_da });
   if (r.kiem) Object.assign(m, { bo_tay: false, kiem: r.kiem, mang_m: r.mang_m, so_nhom: r.nhom.length, tam_max: r.tong_o, kwp_max: r.kwp_toi_da });
 }
 /** Hai mặt dốc của cùng một mái: tách ra từ một hình vẽ, hoặc cùng diện tích và quay lưng vào nhau. */
 const haiMat = (m, n) => m.cap && m.cap === n.cap || Math.abs(Math.abs(m.homer - n.homer) - 180) < 3 && Math.abs(m.mai_m2 / n.mai_m2 - 1) < 0.03;
-/** Áp bộ tiêu chuẩn đang chọn cho mọi mái và chia số tấm ở tab 2 lần lượt vào từng mái. */
+/** Xếp lại mọi mái theo loại công trình đang chọn (C&I thì áp tiêu chuẩn) và chia số tấm ở tab 2 lần lượt vào từng mái. */
 async function xepLaiMoiMai() {
   const p = tamPin(), dau = dauXep(true, p), tc = tcHienTai(), thua = [];
   let con = KQ.r && !KQ.r.trong ? KQ.r.tam : null, ghi = 'Đã xếp lại các mái.';
@@ -140,11 +142,12 @@ async function xepLaiMoiMai() {
   try {
     for (const [i, m] of S.ds_mai.entries()) {
       if (m.dung === false) continue;
-      const doi_mat = tc.loai === 'ci' && con > 0 && S.ds_mai.some((n, j) => j > i && n.dung !== false && haiMat(m, n));      // hai mặt của một nhà xưởng: chia đều
+      const doi_mat = tc && con > 0 && S.ds_mai.some((n, j) => j > i && n.dung !== false && haiMat(m, n));      // hai mặt của một nhà xưởng: chia đều
       if (con === 0) { m.dung = false; thua.push(m.ten); continue; }
-      const y = { ...m, tc, canh: m.tc?.loai !== tc.loai ? null : m.canh, xep: m.tc?.loai !== tc.loai ? null : m.xep, can: doi_mat ? Math.ceil(con / 2) : con ?? 0, bo: [] };
+      const y = { ...m, tc, tu_do: !tc, canh: tc && m.tc ? m.canh : null, xep: tc && m.tc ? m.xep : null, can: doi_mat ? Math.ceil(con / 2) : con ?? 0, bo: [] };
       const r = await goi('mai/tinh', { ...y, tam: p });
-      Object.assign(m, { tc, canh: y.canh, xep: y.xep, can: y.can, muc: 'can' });
+      if (!tc) for (const k of ['kiem', 'mang_m', 'so_nhom']) delete m[k];
+      Object.assign(m, { tc, tu_do: !tc, canh: y.canh, xep: y.xep, can: y.can, muc: 'can' });
       ghiKetQua(m, r, dau);
       if (con != null) con = Math.max(0, con - r.tam);
     }
@@ -228,6 +231,6 @@ export function khoiTao() {
   };
   $('mai-ds').addEventListener('click', e => { const i = e.target.dataset.xoa; if (i != null) { S.ds_mai.splice(i, 1); doi(); } });
   $('mai-gioi-han').onclick = () => { S.so_tam = sucChua(); doi(); };
-  $('mai-excel').onclick = () => taiExcel('dien_tich_mai.xlsx', { 'Mai': [['Mái', 'Diện tích (m²)', 'Dùng được (m²)', 'Độ nghiêng (°)', 'HOMER azimuth (°)', 'Số tấm', 'Công suất (kWp)'], ...S.ds_mai.map(m => [m.ten, +m.mai_m2.toFixed(1), +m.dung_duoc_m2.toFixed(1), m.nghieng, m.homer, m.tam, +m.kwp.toFixed(2)])], ...bangExcelTieuChuan() });
+  $('mai-excel').onclick = () => taiExcel('dien_tich_mai.xlsx', { 'Mai': [['Mái', 'Diện tích (m²)', 'Dùng được (m²)', 'Độ nghiêng (°)', 'HOMER azimuth (°)', 'Số tấm', 'Công suất (kWp)'], ...S.ds_mai.map(m => [m.ten, +m.mai_m2.toFixed(1), +m.dung_duoc_m2.toFixed(1), m.nghieng, m.homer, m.tam, +m.kwp.toFixed(2)])], ...bangExcelTieuChuan(), ...bangKhaoSat() });
   khiCoKetQua(async () => { await tinhLaiMaiDaLuu(); veDanhSach(); capNhat(); choKetQua?.(); choKetQua = null; });
 }

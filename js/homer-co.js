@@ -77,7 +77,7 @@ export function timMay(kw, may, danh_muc) {
 }
 
 /**
- * Số bộ pin 0, 1, 2, 3... đến số bộ đề xuất: số bộ ở tab 3, hoặc số bộ đủ chứa điện dư ban ngày cho buổi tối ở cỡ PV lớn nhất nếu nhiều hơn.
+ * Số bộ pin 0, 1, 2, 3... đến số bộ đề xuất: số bộ ở tab 4, hoặc số bộ đủ chứa điện dư ban ngày cho buổi tối ở cỡ PV lớn nhất nếu nhiều hơn.
  * Trả về { ds, tren, can }: can là điện chuyển được từ ngày sang đêm (kWh/ngày, mức mà 90% số ngày không vượt).
  */
 export function coPin({ sl, kwh, dod, tai, nang, kwp, max, toi_da }) {

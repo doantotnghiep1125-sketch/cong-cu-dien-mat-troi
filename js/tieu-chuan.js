@@ -1,10 +1,12 @@
-// Tab 4: chọn bộ tiêu chuẩn lắp đặt (dân dụng hoặc C&I) và hiện kết quả đối chiếu. Số liệu và nguồn ở xu_ly/tieu_chuan.py.
+// Tab 3: chọn loại công trình. C&I xếp theo bảng Tiêu chuẩn lắp đặt và có kết quả đối chiếu; dân dụng không áp tiêu chuẩn. Số liệu và nguồn ở xu_ly/tieu_chuan.py.
 import { $, S, DM, esc, so, gon, luu, tuyChon } from './chung.js';
 
 const TC = () => DM.tieu_chuan;
 export const loaiTc = () => S.tc_loai || (S.loai === 'sinh_hoat' ? 'dan_dung' : 'ci');      // chưa chọn thì theo loại khách ở tab 1
 const suaTc = () => ((S.tc_sua ||= {})[loaiTc()] ||= {});
-export const tcHienTai = () => ({ loai: loaiTc(), sua: { ...suaTc() } });
+export const laCi = () => loaiTc() === 'ci';
+/** Bộ tiêu chuẩn gửi kèm khi xếp tấm; null: dân dụng, xếp tự do theo khoảng chừa người dùng nhập. */
+export const tcHienTai = () => laCi() ? { loai: 'ci', sua: { ...suaTc() } } : null;
 export const tenTc = l => TC().loai[l] || 'Chưa áp';
 export const chonCanh = v => tuyChon(Object.entries(TC().canh), v);
 export const chonVat = v => tuyChon(Object.entries(TC().vat_can), v);
@@ -21,6 +23,8 @@ const baoDoi = () => document.dispatchEvent(new Event('doi-tieu-chuan'));
 export function veTieuChuan() {
   const l = loaiTc(), sua = suaTc(), g = k => sua[k] ?? TC().tham_so.find(t => t.khoa === k)[l].gt;
   document.querySelectorAll('#tc-loai button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === l)));
+  document.querySelectorAll('[data-tc]').forEach(e => { e.hidden = e.dataset.tc !== l; });
+  if (l !== 'ci') { $('tc-tom').textContent = 'Không áp tiêu chuẩn lắp đặt. Khoảng chừa mép mái và khe giữa hai tấm nhập riêng cho từng mái.'; return; }
   $('tc-tom').textContent = `Đang áp dụng: mép mái đến tấm pin ${gon(g('mep'))} m, khe giữa hai tấm ${gon(g('khe') * 100)} cm, mỗi nhóm tối đa ${gon(g('nhom'))} × ${gon(g('nhom'))} m, các nhóm cách nhau ${gon(g('khe_nhom'))} m, lối kỹ thuật có máng DC rộng ${gon(g('loi_mang'))} m, `
     + `cách lan can ${gon(g('lan_can'))} m, cách lối ra mái ${gon(g('loi_ra'))} m, cách nóc mỗi bên ${gon(g('noc'))} m${g('loi_doc') ? `, chừa lối đi ${gon(g('loi_doc'))} m từ diềm lên nóc` : ''}.`;
   if (!$('tc-bang').contains(document.activeElement)) {
@@ -57,6 +61,7 @@ export function baoCaoTieuChuan() {
 
 /** Các bảng để xuất Excel. */
 export function bangExcelTieuChuan() {
+  if (!laCi()) return {};
   const l = loaiTc(), sua = suaTc(), n = TC().nguon;
   return {
     'Tieu chuan': [['Khoảng cách', 'Giá trị đang dùng (m)', 'Giá trị gốc (m)', 'Mức', 'Nguồn'], ...TC().tham_so.map(t => [t.ten, sua[t.khoa] ?? t[l].gt, t[l].gt, CAN_CU[t[l].muc](l), n[t[l].nguon].ten])],

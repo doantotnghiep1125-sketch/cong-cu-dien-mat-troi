@@ -1,4 +1,4 @@
-// Tab 3: chọn inverter, pin lưu trữ, vật tư và lập bảng báo giá
+// Tab 4: chọn inverter, pin lưu trữ, vật tư và lập bảng báo giá
 import { $, S, DM, KQ, esc, so, gon, tien, ds, tim, gia, tamPin, tamMoiDay, tuyChon, canhBao, taiExcel, doi, luu, khiCoKetQua } from './chung.js';
 import { bangTietKiem, theTien } from './cong-suat.js';
 import { AC, DC, maAC, maDC, maCap, nhanDay, tinhAC, tinhDC, thanhPhanTu, K_NHIET, K_NHOM } from './vat-tu.js';
@@ -75,7 +75,7 @@ function veInverter(r) {
   $('bg-inv').innerHTML = S.inv.map((x, i) => {
     const v = tim('inverter', x.ma);
     return `<div class="dong"><label class="rong">Model<select data-i="${i}" data-k="ma">${tuyChon(L.map(a => [a.ma, a.ten]), x.ma)}</select></label><label>Số bộ<input type="number" min="1" max="1000" data-i="${i}" data-k="sl" value="${x.sl}"></label>${S.inv.length > 1 ? `<button class="nut" data-xoa="${i}">Bỏ</button>` : ''}</div>`
-      + (v ? `<p class="ghi-chu">${gon(v.kw)} kW · ${v.mppt} MPPT × ${v.day} dây · tối đa ${tamMoiDay(v)} tấm/dây${v.vdc ? '' : ' (ước tính theo danh mục)'}</p>${v.thong_so ? `<details><summary>Thông số kỹ thuật</summary><pre class="thong-so">${esc(v.thong_so)}</pre></details>` : ''}${S.rieng.inverter.some(a => a.ma === v.ma) ? `<button class="nut" data-xoa-model="${v.ma}">Xóa model này</button>` : ''}` : '');
+      + (v ? `<p class="ghi-chu">${gon(v.kw)} kW, ${v.mppt} MPPT × ${v.day} dây, tối đa ${tamMoiDay(v)} tấm/dây${v.vdc ? '' : ' (ước tính theo danh mục)'}</p>${v.thong_so ? `<details><summary>Thông số kỹ thuật</summary><pre class="thong-so">${esc(v.thong_so)}</pre></details>` : ''}${S.rieng.inverter.some(a => a.ma === v.ma) ? `<button class="nut" data-xoa-model="${v.ma}">Xóa model này</button>` : ''}` : '');
   }).join('');
   $('bg-inv-them').disabled = S.inv.length >= 5;
   $('bg-inv-tu-dong').disabled = !S.inv_tay;
@@ -102,7 +102,7 @@ function veVatTu(r) {
     : giaGoc(S.ban_kinh) ? 'Đơn giá tham khảo tính theo kWp, gồm nhân công lắp đặt và vận chuyển. Nhập vào ô trên nếu giá của bạn khác.'
     : 'Danh mục chưa có giá tham khảo cho bán kính này. Hãy nhập đơn giá theo kWp; nếu để trống, bảng báo giá sẽ thiếu hạng mục thi công.';
   // dây
-  const nhan = (k, ma) => { const g = gia(ma, giaGoc(ma)); return `${nhanDay(k)}${g ? ' · ' + so(g) + ' đ/m' : ' · chưa có giá'}`; };
+  const nhan = (k, ma) => { const g = gia(ma, giaGoc(ma)); return `${nhanDay(k)}${g ? ', ' + so(g) + ' đ/m' : ', chưa có giá'}`; };
   $('bg-dc').innerHTML = tuyChon([['', 'Đề xuất: ' + nhan(V.dcTD, V.dcTD.ma)], ...DC.map(d => [maDC(d[0]), nhan({ s: d[0], n: 1 }, maDC(d[0]))])], S.day_dc);
   $('bg-ac').innerHTML = tuyChon([['', 'Đề xuất: ' + nhan(V.acTD, V.acTD.ma_gia)], ...AC.filter(d => giaGoc(maCap(d[0], S.pha)) || S.day_ac === maAC(d[0])).map(d => [maAC(d[0]), nhan({ s: d[0], n: 1 }, maCap(d[0], S.pha))])], S.day_ac);
   const mot = S.pha === '1', p = dc.p, ghi = [], loi = [];

@@ -2,7 +2,7 @@
 // (tiền điện vào ô nhập, hóa đơn qua phần trích xuất hóa đơn, file số đo qua phần dữ liệu đo thô), và lưu, mở lại, xóa khách hàng.
 // Yêu cầu có thể nằm ở nhiều nơi cùng lúc (cột nguon): 'may' là máy chủ chay.py, 'drive' là Google Drive qua Apps Script,
 // 'tai_cho' là trình duyệt này (điền tại chỗ hoặc mở từ file). Khách đã lưu mà không có yêu cầu thì nguon là 'luu'.
-import { $, S, DM, KQ, MAC_DINH, esc, so, gon, tien, baoLoi, luu, tinhNgay, TRINH_DUYET, CONG_KHAI } from './chung.js';
+import { $, S, DM, KQ, MAC_DINH, esc, so, gon, tien, baoLoi, luu, moTab, tinhNgay, TRINH_DUYET, CONG_KHAI } from './chung.js';
 import * as NOI from './noi-nhan.js';
 import * as KHO from './kho-tam.js';
 import { docHoaDon, dungKetQua } from './hoa-don.js';
@@ -79,7 +79,7 @@ async function taiDs(im) {
   $('yc-moi').innerHTML = `<span><b>${esc(vua[0].ten)}</b> vừa gửi yêu cầu khảo sát${vua.length > 1 ? `, và ${vua.length - 1} khách khác` : ''}.</span><button class="nut nho-nut" data-nap="${esc(vua[0].ma)}">Đưa vào tab 1</button>`;
 }
 /** Công cụ còn nguyên số mặc định, chưa làm cho ai: yêu cầu mới được đưa thẳng vào tab 1. */
-const chuaLam = () => !S.yeu_cau && !S.khach_ma && S.kieu === MAC_DINH.kieu && S.tien === MAC_DINH.tien && S.so_tam == null && !S.tho && !S.hd_thang.length && !S.hd_doc.length && !S.ds_mai.length && !S.mai_tay.length && !S.toa_do && !S.kh?.ten;
+const chuaLam = () => !S.yeu_cau && !S.khach_ma && S.kieu === MAC_DINH.kieu && S.tien === MAC_DINH.tien && S.so_tam == null && !S.tho && !S.hd_thang.length && !S.hd_doc.length && !S.ds_mai.length && !S.mai_tay.length && !S.toa_do && !S.kh?.ten && !S.bo_anh && !S.ks;
 async function napMa(ma) {
   try { await moYeuCau(await layMot(ma)); } catch (l) { baoLoi(l.message); }
 }
@@ -138,7 +138,7 @@ function lamSach(y) {
 const maDang = () => S.yeu_cau?.ma || S.khach_ma || null;
 /** Các ô thuộc về một khách, đưa về trống. Đơn giá, thiết bị tự thêm và tên đơn vị là của nhân viên nên giữ lại. */
 const oTrong = () => ({
-  ds_mai: [], mai_tay: [], hd_thang: [], so_tam: null, tho: null, nguon_tai: 'hoa_don', hd_doc: [], hd_uu: 'hd', doi_chieu: null, hieu_chinh: 'khong', inv_tay: false, bess_tay: false, bt: null, bt_L: 0, bt_lech: false, khao_sat: {}, tc_loai: null, tc_sua: {}, tc_xn: {},
+  ds_mai: [], mai_tay: [], hd_thang: [], so_tam: null, tho: null, nguon_tai: 'hoa_don', hd_doc: [], hd_uu: 'hd', doi_chieu: null, hieu_chinh: 'khong', inv_tay: false, bess_tay: false, bt: null, bt_L: 0, bt_lech: false, bo_anh: null, ks: null, tc_loai: null, tc_sua: {}, tc_xn: {},
   homer: { ...(S.homer || {}), gio: null, toi_uu: null, chon: 0, da_doc: {}, kwp_tay: null, xuat_luc: 0, inv_truoc: null },
   hm: Object.fromEntries(['lai', 'lp', 'vd'].filter(k => S.hm?.[k] != null).map(k => [k, S.hm[k]])),      // chi phí HOMER nhập tay là của khách trước
   kh: { ten: '', dia_chi: '', sdt: '', email: '', don_vi: S.kh?.don_vi || '' }, yeu_cau: null, khach_ma: null, toa_do: null,
@@ -156,8 +156,11 @@ async function luuKhach() {
 async function catHienTai() {
   if (chuaLam()) return;
   if (maDang()) return luuKhach();
-  try { localStorage.setItem(KHOA_TRUOC, JSON.stringify(S)); } catch { /* bộ nhớ đầy */ }
+  const cu = boAnhTruoc();
+  try { localStorage.setItem(KHOA_TRUOC, JSON.stringify(S)); } catch { return; /* bộ nhớ đầy */ }
+  if (cu && cu !== S.bo_anh && !(await KHO.dsKhach()).some(x => x.S?.bo_anh === cu)) await KHO.xoaBoAnh(cu);      // phần cất trước đó bị thay thì ảnh của nó cũng không còn ai dùng
 }
+const boAnhTruoc = () => { try { return JSON.parse(localStorage.getItem(KHOA_TRUOC))?.bo_anh; } catch { return null; } };
 const napLai = () => { luu(); location.hash = 'dien'; location.reload(); };      // nạp lại trang để mọi tab vẽ lại theo khách mới
 async function moLai(ma) {
   const x = await KHO.layKhach(ma);
@@ -203,10 +206,12 @@ async function bamXoa(ma) {
   const x = DS.find(x => x.ma === ma), dang = ma === maDang();
   if (!x) return;
   const muc = [{ may: 'Yêu cầu khách gửi cùng ảnh, hóa đơn lưu trên máy này. Không lấy lại được.', tai_cho: 'Yêu cầu khách gửi lưu trong trình duyệt này. Không lấy lại được.', drive: 'Yêu cầu khách gửi trong Google Sheet và Google Drive. Ảnh và file nằm trong Thùng rác Drive thêm 30 ngày.' }[x.nguon],
-    x.luc_luu && 'Phần tính toán đã lưu của khách này. Không lấy lại được.', dang && 'Khách này đang mở, nên các ô ở 7 tab sẽ về trống.'].filter(Boolean);
+    x.luc_luu && 'Phần tính toán và ảnh công trình đã lưu của khách này. Không lấy lại được.', dang && 'Khách này đang mở, nên các ô ở 7 tab sẽ về trống.'].filter(Boolean);
   if (!await hoi(`Xóa ${x.ten}?`, `<p>Những thứ bị xóa:</p><ul>${muc.map(m => `<li>${m}</li>`).join('')}</ul>`, 'Xóa khách hàng', 'xoa')) return;
   await NGUON[x.nguon].xoa(ma);
+  const bo = new Set([(await KHO.layKhach(ma))?.S?.bo_anh, dang && S.bo_anh].filter(Boolean));
   await KHO.xoaKhach(ma);
+  for (const b of bo) await KHO.xoaBoAnh(b);
   KHACH.delete(ma);
   try { const t = JSON.parse(localStorage.getItem(KHOA_TRUOC)); if (t && (t.yeu_cau?.ma || t.khach_ma) === ma) localStorage.removeItem(KHOA_TRUOC); } catch { /* hỏng thì bỏ */ }
   if (dang) { Object.assign(S, oTrong(), { kieu: MAC_DINH.kieu, tien: MAC_DINH.tien, kwh: MAC_DINH.kwh }); return napLai(); }
@@ -215,7 +220,7 @@ async function bamXoa(ma) {
   veDs(); veDang();
 }
 async function khachMoi() {
-  if (chuaLam()) return document.querySelector('[data-s=tien]')?.focus();
+  if (chuaLam()) { moTab('dien'); return document.querySelector('[data-s=tien]')?.focus(); }
   await catHienTai();
   Object.assign(S, oTrong(), { kieu: MAC_DINH.kieu, tien: MAC_DINH.tien, kwh: MAC_DINH.kwh });
   napLai();
@@ -300,7 +305,9 @@ export async function danhDau(ma, trang_thai) {
 function veDang() {
   const yc = S.yeu_cau || {}, k = S.kh || {}, da_luu = KHACH.get(maDang())?.luc_luu;
   $('yc-dang').hidden = !maDang();
-  if (maDang()) $('yc-dang').innerHTML = `<span>Đang khảo sát</span><b>${esc(k.ten)}</b><p>${[k.sdt, k.dia_chi, yc.ma && 'mã ' + yc.ma].filter(Boolean).map(esc).join(' · ')}</p><p>${da_luu ? `Lưu lần cuối ${esc(ngay(da_luu))}.` : 'Chưa lưu.'}</p>${yc.mai_ll?.length ? '<p>Phần mái khách khoanh hiện bằng nét đứt màu hồng ở tab 4.</p>' : ''}${yc.ghi_chu ? `<p>Ghi chú của khách: “${esc(yc.ghi_chu)}”</p>` : ''}${yc.da_nap?.length ? `<ul aria-live="polite">${yc.da_nap.map(x => `<li${x.xem ? ' class="can-xem"' : ''}><span>${esc(x.ten)}</span><b>${esc(x.chu)}</b></li>`).join('')}</ul>` : ''}`;
+  $('da-ten').textContent = k.ten || 'Dự án chưa đặt tên';
+  $('da-luu').textContent = da_luu ? `Lưu lúc ${ngay(da_luu)}` : 'Chưa lưu';
+  if (maDang()) $('yc-dang').innerHTML = `<span>Đang khảo sát</span><b>${esc(k.ten)}</b><p>${[k.sdt, k.dia_chi, yc.ma && 'mã ' + yc.ma].filter(Boolean).map(esc).join(', ')}</p><p>${da_luu ? `Lưu lần cuối ${esc(ngay(da_luu))}.` : 'Chưa lưu.'}</p>${yc.mai_ll?.length ? '<p>Phần mái khách khoanh hiện bằng nét đứt màu hồng ở tab 3.</p>' : ''}${yc.ghi_chu ? `<p>Ghi chú của khách: “${esc(yc.ghi_chu)}”</p>` : ''}${yc.da_nap?.length ? `<ul aria-live="polite">${yc.da_nap.map(x => `<li${x.xem ? ' class="can-xem"' : ''}><span>${esc(x.ten)}</span><b>${esc(x.chu)}</b></li>`).join('')}</ul>` : ''}`;
   let truoc = null;
   try { truoc = JSON.parse(localStorage.getItem(KHOA_TRUOC)); } catch { /* hỏng thì bỏ */ }
   $('yc-truoc').hidden = !truoc;
